@@ -1,0 +1,2952 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Алгоритмы сортировки на Java — Интерактивная методичка (Механика • Дата-флоу • Компоненты • Код)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #0b0f17;
+      --bg-panel: #111827;
+      --bg-card: #1e293b;
+      --border-subtle: #1f2937;
+      --accent-blue: #38bdf8;
+      --accent-amber: #fbbf24;
+      --accent-emerald: #34d399;
+      --accent-rose: #fb7185;
+      --accent-purple: #c084fc;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: #e2e8f0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-feature-settings: "liga" 0;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Active code line styling */
+    .code-line {
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+      position: relative;
+    }
+    .code-line.active-line {
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.22) 0%, rgba(56, 189, 248, 0.05) 100%) !important;
+      box-shadow: inset 3px 0 0 #38bdf8;
+    }
+    .code-line.active-line .line-num {
+      color: #38bdf8;
+      font-weight: 700;
+    }
+
+    /* Component border decorations */
+    .comp-c1 { border-left: 3px solid #60a5fa; background-color: rgba(96, 165, 250, 0.05); }
+    .comp-c2 { border-left: 3px solid #c084fc; background-color: rgba(192, 132, 252, 0.05); }
+    .comp-c3 { border-left: 3px solid #fbbf24; background-color: rgba(251, 191, 36, 0.05); }
+    .comp-c4 { border-left: 3px solid #f87171; background-color: rgba(248, 113, 113, 0.06); }
+    .comp-c5 { border-left: 3px solid #34d399; background-color: rgba(52, 211, 153, 0.06); }
+    .comp-c6 { border-left: 3px solid #2dd4bf; background-color: rgba(45, 212, 191, 0.05); }
+
+    /* Array cell animations */
+    .array-cell {
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .bar-fill {
+      transition: height 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease;
+    }
+
+    /* Syntax colors */
+    .syn-kw { color: #f472b6; font-weight: 500; }
+    .syn-type { color: #38bdf8; }
+    .syn-fn { color: #60a5fa; }
+    .syn-num { color: #fbbf24; }
+    .syn-cmt { color: #64748b; font-style: italic; }
+    .syn-var { color: #e2e8f0; }
+
+    /* Pulse indicator */
+    @keyframes subtlePulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    .pulse-badge {
+      animation: subtlePulse 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- TOP HEADER & NAVIGATION -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-2.5">
+    <div class="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand & Concept -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 font-mono-code font-bold text-white text-sm">
+          {J}
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-slate-100 text-base sm:text-lg tracking-tight">Алгоритмы сортировки в Java</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-sky-500/10 text-sky-400 border border-sky-500/20">
+              Механика → Дата-флоу → Компоненты → Код
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Интерактивная пошаговая методичка: учимся читать код логическими компонентами, а не строками</p>
+        </div>
+      </div>
+
+      <!-- Algorithm Main Tabs -->
+      <nav id="algoTabs" class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
+        <!-- Populated by JS -->
+      </nav>
+
+      <!-- Theory & Complexity Modal Trigger -->
+      <div class="flex items-center gap-2">
+        <button id="btnToggleTheory" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span>Теория Паттерна и Сложность O(n)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- COLLAPSIBLE THEORY & COMPLEXITY DRAWER -->
+  <section id="theoryDrawer" class="hidden bg-slate-900/95 border-b border-slate-800 px-4 py-5 transition-all">
+    <div class="max-w-[1800px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: Pattern Philosophy -->
+      <div class="lg:col-span-5 bg-slate-950/70 rounded-xl p-4 border border-slate-800/80 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-400">Ключевая методология курса</span>
+            <span class="text-[11px] text-slate-400 font-mono-code">ПАТТЕРН = 3 ЧАСТИ</span>
+          </div>
+          <h2 class="text-base font-bold text-slate-100 mb-3">Как перестать видеть в коде «кашу из индексов, плюсов и минусов»?</h2>
+          <p class="text-xs text-slate-300 leading-relaxed mb-3">
+            Любой алгоритм состоит из трёх неразрывных частей. Они совместно образуют <strong class="text-amber-300">ПАТТЕРН</strong> ровно в тот момент, когда мы с помощью моделирования на этапе дата-флоу выделяем <strong class="text-sky-300">КОМПОНЕНТЫ алгоритма</strong>:
+          </p>
+          <div class="space-y-2 text-xs">
+            <div class="p-2.5 rounded-lg bg-slate-900 border-l-2 border-sky-400">
+              <strong class="text-sky-300">1. Логическая механика:</strong> Идея движения (например: «заставляем большее число всплывать вправо» или «ищем минимум и ставим в начало»).
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-900 border-l-2 border-purple-400">
+              <strong class="text-purple-300">2. Дата-флоу (Data Flow):</strong> Траектория изменения массива по проходам и шагам. Именно здесь проявляются <em>компоненты</em> (проходы, шаги, отсечение хвоста, сдвиг, партиционирование).
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-900 border-l-2 border-emerald-400">
+              <strong class="text-emerald-300">3. Реализация в виде кода:</strong> Код может быть написан по-разному (<code class="font-mono-code text-amber-300">while</code> или <code class="font-mono-code text-amber-300">for</code>, короткие <code class="font-mono-code text-amber-300">i/j</code> или длинные имена, рекурсия или стек), но <strong>компоненты в нём всегда одни и те же!</strong>
+            </div>
+          </div>
+        </div>
+        <div class="mt-3 pt-2.5 border-t border-slate-800/80 text-[11px] text-slate-400 italic">
+          Совет: никогда не читайте код строками с вопросом «что здесь происходит?». Находите начало логического блока, ведите взгляд до его конца и спрашивайте: «Каким компонентом этот кусок является?».
+        </div>
+      </div>
+
+      <!-- Right: Complexity Table -->
+      <div class="lg:col-span-7 bg-slate-950/70 rounded-xl p-4 border border-slate-800/80">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-100">Сводная таблица асимптотической сложности</h3>
+          <button id="btnCloseTheory" class="text-xs text-slate-400 hover:text-slate-200 px-2 py-1 rounded bg-slate-800">Закрыть ✕</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse font-mono-code text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2 px-3">Алгоритм</th>
+                <th class="py-2 px-3">Лучший</th>
+                <th class="py-2 px-3">Средний</th>
+                <th class="py-2 px-3">Худший</th>
+                <th class="py-2 px-3">Память</th>
+                <th class="py-2 px-3 font-sans">Особенность механики</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/60">
+              <tr class="hover:bg-slate-900/60">
+                <td class="py-2 px-3 font-semibold text-sky-400">01. Пузырьковая</td>
+                <td class="py-2 px-3 text-emerald-400">O(n) <span class="text-[10px] text-slate-500">(с флагом)</span></td>
+                <td class="py-2 px-3 text-rose-400">O(n²)</td>
+                <td class="py-2 px-3 text-rose-400">O(n²)</td>
+                <td class="py-2 px-3 text-emerald-400">O(1)</td>
+                <td class="py-2 px-3 font-sans text-slate-300">Всплытие максимума в хвост обменами</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="py-2 px-3 font-semibold text-sky-400">02. Выбором</td>
+                <td class="py-2 px-3 text-rose-400">O(n²)</td>
+                <td class="py-2 px-3 text-rose-400">O(n²)</td>
+                <td class="py-2 px-3 text-rose-400">O(n²)</td>
+                <td class="py-2 px-3 text-emerald-400">O(1)</td>
+                <td class="py-2 px-3 font-sans text-slate-300">Поиск minIndex + 1 обмен за проход</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="py-2 px-3 font-semibold text-sky-400">03. Вставками</td>
+                <td class="py-2 px-3 text-emerald-400">O(n)</td>
+                <td class="py-2 px-3 text-rose-400">O(n²)</td>
+                <td class="py-2 px-3 text-rose-400">O(n²)</td>
+                <td class="py-2 px-3 text-emerald-400">O(1)</td>
+                <td class="py-2 px-3 font-sans text-slate-300">Сдвиг сортированной части вправо и вставка</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="py-2 px-3 font-semibold text-sky-400">04. Быстрая (Quick)</td>
+                <td class="py-2 px-3 text-amber-300">O(n log n)</td>
+                <td class="py-2 px-3 text-amber-300">O(n log n)</td>
+                <td class="py-2 px-3 text-rose-400">O(n²)</td>
+                <td class="py-2 px-3 text-sky-300">O(log n)</td>
+                <td class="py-2 px-3 font-sans text-slate-300">Партиционирование вокруг пивота + рекурсия/стек</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="py-2 px-3 font-semibold text-sky-400">05. Слиянием (Merge)</td>
+                <td class="py-2 px-3 text-amber-300">O(n log n)</td>
+                <td class="py-2 px-3 text-amber-300">O(n log n)</td>
+                <td class="py-2 px-3 text-amber-300">O(n log n)</td>
+                <td class="py-2 px-3 text-amber-400">O(n)</td>
+                <td class="py-2 px-3 font-sans text-slate-300">Деление пополам до базы + сборка из 2 подмассивов</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="py-2 px-3 font-semibold text-sky-400">06. Пирамидальная (Heap)</td>
+                <td class="py-2 px-3 text-amber-300">O(n log n)</td>
+                <td class="py-2 px-3 text-amber-300">O(n log n)</td>
+                <td class="py-2 px-3 text-amber-300">O(n log n)</td>
+                <td class="py-2 px-3 text-emerald-400">O(1) <span class="text-[10px] text-slate-500">(in-place)</span></td>
+                <td class="py-2 px-3 font-sans text-slate-300">Дерево Max-Heap (siftDown) + извлечение корня в конец</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60 opacity-75">
+                <td class="py-1.5 px-3 text-slate-400">Timsort (справочно)</td>
+                <td class="py-1.5 px-3 text-emerald-400">O(n)</td>
+                <td class="py-1.5 px-3 text-amber-300">O(n log n)</td>
+                <td class="py-1.5 px-3 text-amber-300">O(n log n)</td>
+                <td class="py-1.5 px-3 text-amber-400">O(n)</td>
+                <td class="py-1.5 px-3 font-sans text-slate-400">Гибрид: InsertionSort на run-ах + MergeSort</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60 opacity-75">
+                <td class="py-1.5 px-3 text-slate-400">Introsort (справочно)</td>
+                <td class="py-1.5 px-3 text-amber-300">O(n log n)</td>
+                <td class="py-1.5 px-3 text-amber-300">O(n log n)</td>
+                <td class="py-1.5 px-3 text-amber-300">O(n log n)</td>
+                <td class="py-1.5 px-3 text-sky-300">O(log n)</td>
+                <td class="py-1.5 px-3 font-sans text-slate-400">Гибрид: QuickSort + HeapSort + InsertionSort</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUB-HEADER: VARIATION SWITCHER & PLAYBACK CONTROLS -->
+  <div class="bg-slate-900/80 border-b border-slate-800/80 px-4 py-2.5">
+    <div class="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Left: Sub-variations for selected file -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="currentFileBadge" class="px-2.5 py-1 rounded-md bg-slate-800 text-amber-300 font-mono-code text-xs font-semibold border border-slate-700">
+          x01_BubbleSort.java
+        </span>
+        <div id="variationTabs" class="flex flex-wrap items-center gap-1.5">
+          <!-- Populated by JS -->
+        </div>
+        <!-- Special Option Toggles (e.g., Bubble Early Exit preset or QuickSort Threshold) -->
+        <div id="specialToggleContainer" class="flex items-center gap-1.5 ml-1"></div>
+      </div>
+
+      <!-- Right: Playback Transport & Step Counter -->
+      <div class="flex flex-wrap items-center gap-2 bg-slate-950/90 px-3 py-1.5 rounded-xl border border-slate-800">
+        <button id="btnReset" title="В начало (Сброс)" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition text-xs flex items-center gap-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span class="hidden sm:inline">Сброс</span>
+        </button>
+
+        <button id="btnPrev" title="Шаг назад (←)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition flex items-center gap-1">
+          <span>←</span> <span class="hidden md:inline">Шаг назад</span>
+        </button>
+
+        <button id="btnPlayPause" title="Старт / Пауза (Пробел)" class="px-3.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition flex items-center gap-1.5 shadow-md shadow-sky-500/20">
+          <span id="playIcon">▶</span>
+          <span id="playText">Автошаг</span>
+        </button>
+
+        <button id="btnNext" title="Шаг вперёд (→)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition flex items-center gap-1">
+          <span class="hidden md:inline">Шаг вперёд</span> <span>→</span>
+        </button>
+
+        <button id="btnNextPass" title="Перейти к следующему проходу / ключевой фазе" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 text-xs font-medium transition flex items-center gap-1">
+          <span>След. проход ⏭</span>
+        </button>
+
+        <div class="h-4 w-[1px] bg-slate-800 mx-1"></div>
+
+        <!-- Scrubber & Step Number -->
+        <div class="flex items-center gap-2">
+          <input id="stepSlider" type="range" min="0" max="10" value="0" class="w-24 sm:w-32 accent-sky-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg" />
+          <span id="stepCounter" class="font-mono-code text-xs text-slate-300 min-w-[72px] text-right">0 / 0</span>
+        </div>
+
+        <div class="h-4 w-[1px] bg-slate-800 mx-1 hidden sm:block"></div>
+
+        <!-- Speed Selector -->
+        <div class="hidden sm:flex items-center gap-1 text-xs text-slate-400">
+          <span>Скорость:</span>
+          <select id="speedSelect" class="bg-slate-900 text-slate-200 border border-slate-700 rounded px-1.5 py-0.5 text-xs font-mono-code focus:outline-none focus:border-sky-500">
+            <option value="1300">0.5x</option>
+            <option value="800" selected>1x</option>
+            <option value="420">2x</option>
+            <option value="180">4x</option>
+          </select>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE: 2-COLUMN IDE + HYBRID VISUALIZER LAYOUT -->
+  <main class="flex-1 max-w-[1800px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    
+    <!-- LEFT COLUMN (5 cols): JAVA CODE VIEWER + COMPONENT MARKUP -->
+    <section class="lg:col-span-5 flex flex-col bg-slate-900/90 rounded-2xl border border-slate-800/90 shadow-xl overflow-hidden">
+      
+      <!-- Code Header Bar -->
+      <div class="bg-slate-950/90 px-4 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <div class="flex gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+          </div>
+          <span id="codeHeaderTitle" class="font-mono-code text-xs font-semibold text-slate-200 ml-1">bubbleSort(int[] arr)</span>
+        </div>
+
+        <!-- Toggles for Component Markup & Author Comments -->
+        <div class="flex items-center gap-2">
+          <button id="btnToggleComponents" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30 transition flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            <span>Компоненты: ВКЛ</span>
+          </button>
+          <button id="btnToggleComments" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+            <span>Комментарии: ВКЛ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Component Legend Bar (Visible when Components Mode is ON) -->
+      <div id="componentLegend" class="bg-slate-950/60 px-3 py-2 border-b border-slate-800/80 flex flex-wrap items-center gap-1.5 text-[11px]">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Live Variables Watch Bar -->
+      <div class="bg-slate-950/90 px-3.5 py-2 border-b border-slate-800/80 flex flex-wrap items-center gap-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Переменные:</span>
+        <div id="varsWatchBar" class="flex flex-wrap items-center gap-1.5 font-mono-code text-xs">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Code Lines Container -->
+      <div id="codeContainer" class="p-2 sm:p-3 overflow-x-auto font-mono-code text-xs sm:text-[13px] leading-relaxed select-text max-h-[620px] overflow-y-auto">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Author's Note Footer under Code -->
+      <div id="authorCodeNote" class="bg-slate-950/80 px-4 py-2.5 border-t border-slate-800 text-xs text-slate-400 leading-relaxed">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN (7 cols): STEP EXPLANATION (4 CARDS) + HYBRID VISUALIZATION (STAGE + DATA FLOW LOG) -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+
+      <!-- 1. FOUR-PART STEP EXPLANATION PANEL -->
+      <div class="bg-slate-900/90 rounded-2xl border border-slate-800/90 shadow-xl overflow-hidden">
+        <!-- Top Bar of Step Explanation -->
+        <div class="bg-slate-950/90 px-4 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="stepPhaseBadge" class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+              Инициализация
+            </span>
+            <h2 id="stepTitle" class="text-sm font-bold text-slate-100">Подготовка к выполнению алгоритма</h2>
+          </div>
+          <span id="activeComponentBadge" class="text-xs font-mono-code px-2.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+            Компонент: Вход в метод
+          </span>
+        </div>
+
+        <!-- 4 Cards Grid: Что делается / Зачем / На что влияет / Как реализуется -->
+        <div class="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Card 1: ЧТО ДЕЛАЕТСЯ -->
+          <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800/90 border-l-4 border-l-sky-400">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">1. Что делается (Действие)</span>
+              <span class="text-[10px] font-mono-code text-slate-500">Операция</span>
+            </div>
+            <p id="expWhat" class="text-xs sm:text-[13px] text-slate-200 leading-relaxed"></p>
+          </div>
+
+          <!-- Card 2: ЗАЧЕМ -->
+          <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800/90 border-l-4 border-l-amber-400">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">2. Зачем (Логический смысл)</span>
+              <span class="text-[10px] font-mono-code text-slate-500">Механика</span>
+            </div>
+            <p id="expWhy" class="text-xs sm:text-[13px] text-slate-200 leading-relaxed"></p>
+          </div>
+
+          <!-- Card 3: НА ЧТО ВЛИЯЕТ -->
+          <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800/90 border-l-4 border-l-emerald-400">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">3. На что влияет (Дата-флоу)</span>
+              <span class="text-[10px] font-mono-code text-slate-500">Состояние</span>
+            </div>
+            <p id="expImpact" class="text-xs sm:text-[13px] text-slate-200 leading-relaxed"></p>
+          </div>
+
+          <!-- Card 4: КАК РЕАЛИЗУЕТСЯ -->
+          <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800/90 border-l-4 border-l-purple-400">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-purple-400">4. Как реализуется в Java</span>
+              <span class="text-[10px] font-mono-code text-slate-500">Синтаксис</span>
+            </div>
+            <p id="expHow" class="text-xs sm:text-[13px] text-slate-200 leading-relaxed font-mono-code"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. UPPER INTERACTIVE STAGE (ДИНАМИЧЕСКАЯ СЦЕНА ДАННЫХ) -->
+      <div class="bg-slate-900/90 rounded-2xl border border-slate-800/90 shadow-xl overflow-hidden">
+        <div class="bg-slate-950/90 px-4 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Часть А: Динамическая сцена массива и структур данных</h3>
+          </div>
+          <!-- Color Legend -->
+          <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span> Сравнение</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span> Обмен / Сдвиг</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-purple-500 inline-block"></span> Пивот / Ключ / Min</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Отсортировано</span>
+          </div>
+        </div>
+
+        <div class="p-4 flex flex-col gap-4">
+          <!-- Main Array Stage -->
+          <div id="arrayStage" class="min-h-[195px] bg-slate-950/60 rounded-xl p-4 border border-slate-800/70 flex flex-col items-center justify-end relative">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Auxiliary Structure Stage (Call stack, Insertion buffer, Merge subarrays, or Binary Heap Tree) -->
+          <div id="auxStage" class="bg-slate-950/60 rounded-xl p-3.5 border border-slate-800/70">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. LOWER DATA FLOW TABLE / HISTORY LOG (ТАБЛИЦА ДАТА-ФЛОУ) -->
+      <div class="bg-slate-900/90 rounded-2xl border border-slate-800/90 shadow-xl overflow-hidden">
+        <div class="bg-slate-950/90 px-4 py-2 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Часть Б: Таблица Дата-Флоу (История проходов и ключевых состояний)</h3>
+          </div>
+          <span class="text-[11px] text-slate-400">Нажмите на любую строку, чтобы перейти к этому моменту</span>
+        </div>
+
+        <div id="dataFlowLog" class="p-3 max-h-[250px] overflow-y-auto space-y-1.5 font-mono-code text-xs">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    /*************************************************************************
+     * 1. МЕТАДАННЫЕ АЛГОРИТМОВ, ИХ ВАРИАЦИЙ, СТРОК КОДА И КОМПОНЕНТОВ
+     *************************************************************************/
+    const ALGORITHMS = [
+      {
+        id: 'bubble',
+        shortTitle: '01. Пузырьковая',
+        fileName: 'x01_BubbleSort.java',
+        defaultArr: [5, 3, 8, 1, 2],
+        variations: [
+          {
+            id: 'bubble_base',
+            title: '1. Базовая (без флага)',
+            methodSignature: 'bubbleSort(int[] arr)',
+            authorNote: 'Базовая версия из 4 компонентов: (1) внешний цикл проходов, (2) внутренний цикл шагов с отсечением уже всплывшего хвоста (n - i - 1), (3) сравнение соседей, (4) обмен местами (swap).',
+            components: [
+              { id: 'c1', name: 'Компонент 1: Проходы (i)', cls: 'comp-c1', badgeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
+              { id: 'c2', name: 'Компонент 2: Шаги + отсечение хвоста (n - i - 1)', cls: 'comp-c2', badgeCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
+              { id: 'c3', name: 'Компонент 3: Сравнение', cls: 'comp-c3', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+              { id: 'c4', name: 'Компонент 4: Взаимозамена (swap)', cls: 'comp-c4', badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40' }
+            ],
+            code: [
+              { ln: 1, text: 'public static void bubbleSort(int[] arr) {', comp: null },
+              { ln: 2, text: '  int n = arr.length;', comp: null, cmt: '// длина массива' },
+              { ln: 3, text: '  for (int i = 0; i < n - 1; i++) {', comp: 'c1', compLabel: '(1) Проходы по массиву', cmt: '// внешний цикл' },
+              { ln: 4, text: '    for (int j = 0; j < n - i - 1; j++) {', comp: 'c2', compLabel: '(2) Шаги + не трогаем хвост (n-i-1)', cmt: '// шаги внутри прохода' },
+              { ln: 5, text: '      if (arr[j] > arr[j + 1]) {', comp: 'c3', compLabel: '(3) Сравнение соседей', cmt: '// если левый больше правого' },
+              { ln: 6, text: '        int temp = arr[j];', comp: 'c4', compLabel: '(4) Взаимозамена элементов', cmt: '// сохраняем во временную' },
+              { ln: 7, text: '        arr[j] = arr[j + 1];', comp: 'c4' },
+              { ln: 8, text: '        arr[j + 1] = temp;', comp: 'c4' },
+              { ln: 9, text: '      }', comp: 'c3' },
+              { ln: 10, text: '    }', comp: 'c2' },
+              { ln: 11, text: '  }', comp: 'c1' },
+              { ln: 12, text: '}', comp: null }
+            ]
+          },
+          {
+            id: 'bubble_opt',
+            title: '2. С флагом (bubbleSortOptimized)',
+            methodSignature: 'bubbleSortOptimized(int[] arr)',
+            authorNote: 'Появляется 5-й компонент — оптимизационный флаг swapped. Если за весь проход не случилось ни одного обмена, массив уже отсортирован и мы делаем ранний выход (break). Это даёт O(n) в лучшем случае!',
+            components: [
+              { id: 'c5', name: 'Компонент 5: Флаг оптимизации (swapped)', cls: 'comp-c5', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
+              { id: 'c1', name: 'Компонент 1: Проходы (i)', cls: 'comp-c1', badgeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
+              { id: 'c2', name: 'Компонент 2: Шаги + отсечение хвоста', cls: 'comp-c2', badgeCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
+              { id: 'c3', name: 'Компонент 3: Сравнение', cls: 'comp-c3', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+              { id: 'c4', name: 'Компонент 4: Взаимозамена (swap)', cls: 'comp-c4', badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40' }
+            ],
+            code: [
+              { ln: 1, text: 'public static void bubbleSortOptimized(int[] arr) {', comp: null },
+              { ln: 2, text: '  int n = arr.length;', comp: null },
+              { ln: 3, text: '  boolean swapped;', comp: 'c5', compLabel: '(5) Объявление флага оптимизации', cmt: '// флаг для оптимизации' },
+              { ln: 4, text: '  for (int i = 0; i < n - 1; i++) {', comp: 'c1', compLabel: '(1) Проходы', cmt: '// проходы' },
+              { ln: 5, text: '    swapped = false;', comp: 'c5', cmt: '// сбрасываем флаг перед проходом' },
+              { ln: 6, text: '    for (int j = 0; j < n - i - 1; j++) {', comp: 'c2', compLabel: '(2) Шаги + отсечение хвоста', cmt: '// шаги + оптимизация хвоста' },
+              { ln: 7, text: '      if (arr[j] > arr[j + 1]) {', comp: 'c3', compLabel: '(3) Сравнение', cmt: '// сравнение' },
+              { ln: 8, text: '        int temp = arr[j];', comp: 'c4', compLabel: '(4) Взаимозамена + взведение флага', cmt: '// взаимо-замена' },
+              { ln: 9, text: '        arr[j] = arr[j + 1];', comp: 'c4' },
+              { ln: 10, text: '        arr[j + 1] = temp;', comp: 'c4' },
+              { ln: 11, text: '        swapped = true;', comp: 'c5', cmt: '// обмен был!' },
+              { ln: 12, text: '      }', comp: 'c3' },
+              { ln: 13, text: '    }', comp: 'c2' },
+              { ln: 14, text: '    if (!swapped) break;', comp: 'c5', compLabel: '(5) Ранний выход по флагу', cmt: '// ранний выход если обменов не было' },
+              { ln: 15, text: '  }', comp: 'c1' },
+              { ln: 16, text: '}', comp: null }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'selection',
+        shortTitle: '02. Выбором',
+        fileName: 'x02_SelectionSort.java',
+        defaultArr: [5, 3, 8, 1, 2],
+        variations: [
+          {
+            id: 'selection_base',
+            title: '1. Классическая (selectionSort)',
+            methodSignature: 'selectionSort(int[] arr)',
+            authorNote: 'На каждом проходе мы делаем ровно две вещи: (1) ищем индекс минимального элемента в оставшейся части массива и (2) одним обменом ставим его в начало сортируемого диапазона (в позицию i).',
+            components: [
+              { id: 'c1', name: 'Компонент 1: Проходы + сдвиг левой границы (i)', cls: 'comp-c1', badgeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
+              { id: 'c2', name: 'Компонент 2: Поиск минимума (minIndex)', cls: 'comp-c3', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+              { id: 'c4', name: 'Компонент 3: Установка минимума в начало (swap)', cls: 'comp-c4', badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40' }
+            ],
+            code: [
+              { ln: 1, text: 'public static void selectionSort(int[] arr) {', comp: null },
+              { ln: 2, text: '  int n = arr.length;', comp: null, cmt: '// конечный индекс диапазона' },
+              { ln: 3, text: '  for (int i = 0; i < n - 1; i++) {', comp: 'c1', compLabel: 'Проходы (i — начало диапазона)', cmt: '// проходы' },
+              { ln: 4, text: '    int minIndex = i;', comp: 'c2', compLabel: '(1) Поиск минимума в несортированной части', cmt: '// (1) ищем минимум' },
+              { ln: 5, text: '    for (int j = i + 1; j < n; j++) {', comp: 'c2' },
+              { ln: 6, text: '      if (arr[j] < arr[minIndex]) {', comp: 'c2' },
+              { ln: 7, text: '        minIndex = j;', comp: 'c2', cmt: '// запомнили новый индекс минимума' },
+              { ln: 8, text: '      }', comp: 'c2' },
+              { ln: 9, text: '    }', comp: 'c2' },
+              { ln: 10, text: '    if (minIndex != i) {', comp: 'c4', compLabel: '(2) Установка минимума в позицию i', cmt: '// (2) ставим минимум на место' },
+              { ln: 11, text: '      int temp = arr[i];', comp: 'c4' },
+              { ln: 12, text: '      arr[i] = arr[minIndex];', comp: 'c4' },
+              { ln: 13, text: '      arr[minIndex] = temp;', comp: 'c4' },
+              { ln: 14, text: '    }', comp: 'c4' },
+              { ln: 15, text: '  }', comp: 'c1' },
+              { ln: 16, text: '}', comp: null }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'insertion',
+        shortTitle: '03. Вставками',
+        fileName: 'x03_InsertionSort.java',
+        defaultArr: [5, 3, 8, 1, 2],
+        variations: [
+          {
+            id: 'insertion_while',
+            title: '1. Базовая (while + i/j)',
+            methodSignature: 'insertionSort(int[] arr)',
+            authorNote: 'Классическая запись с while(j >= 0 && arr[j] > current). Без понимания дата-флоу (что мы берем current и сдвигаем элементы отсортированной части вправо, освобождая слот) этот код визуально кажется ребусом.',
+            components: [
+              { id: 'c1', name: 'Компонент 1: Проходы (i от 1 до n)', cls: 'comp-c1', badgeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
+              { id: 'c2', name: 'Компонент 2: Извлечение элемента и граница (current, j)', cls: 'comp-c2', badgeCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
+              { id: 'c3', name: 'Компонент 3: Шаги и сдвиг вправо (while)', cls: 'comp-c3', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+              { id: 'c5', name: 'Компонент 4: Вставка в найденную позицию', cls: 'comp-c5', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' }
+            ],
+            code: [
+              { ln: 1, text: 'public static void insertionSort(int[] arr) {', comp: null },
+              { ln: 2, text: '  int n = arr.length;', comp: null },
+              { ln: 3, text: '  for (int i = 1; i < n; i++) {', comp: 'c1', compLabel: '(1) Проходы по несортированной части', cmt: '// это наши проходы' },
+              { ln: 4, text: '    int current = arr[i];', comp: 'c2', compLabel: '(2) Элемент для вставки + граница j', cmt: '// элемент который будем двигать' },
+              { ln: 5, text: '    int j = i - 1;', comp: 'c2', cmt: '// граница сортированного массива' },
+              { ln: 6, text: '    while (j >= 0 && arr[j] > current) {', comp: 'c3', compLabel: '(3) Шаги и сдвиги вправо', cmt: '// шаги и сдвиги вправо' },
+              { ln: 7, text: '      arr[j + 1] = arr[j];', comp: 'c3', cmt: '// копируем больший элемент вправо' },
+              { ln: 8, text: '      j--;', comp: 'c3', cmt: '// идем влево по отсортированной части' },
+              { ln: 9, text: '    }', comp: 'c3' },
+              { ln: 10, text: '    arr[j + 1] = current;', comp: 'c5', compLabel: '(4) Вставка в правильную позицию', cmt: '// вставка в освободившееся место' },
+              { ln: 11, text: '  }', comp: 'c1' },
+              { ln: 12, text: '}', comp: null }
+            ]
+          },
+          {
+            id: 'insertion_readable',
+            title: '2. Читаемая (говорящие имена)',
+            methodSignature: 'insertionSortReadable(int[] array)',
+            authorNote: 'Тот же самый алгоритм, но с говорящими именами переменных: elementToInsert, sortedPartEndIndex, insertionPosition. Сразу видно, какой компонент за что отвечает!',
+            components: [
+              { id: 'c1', name: 'Компонент 1: Проходы (currentIndex)', cls: 'comp-c1', badgeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
+              { id: 'c2', name: 'Компонент 2: Элемент и конец сорт. части', cls: 'comp-c2', badgeCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
+              { id: 'c3', name: 'Компонент 3: Сдвиг элементов вправо', cls: 'comp-c3', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+              { id: 'c5', name: 'Компонент 4: Вычисление позиции и вставка', cls: 'comp-c5', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' }
+            ],
+            code: [
+              { ln: 1, text: 'public static void insertionSortReadable(int[] array) {', comp: null },
+              { ln: 2, text: '  int arrayLength = array.length;', comp: null },
+              { ln: 3, text: '  for (int currentIndex = 1; currentIndex < arrayLength; currentIndex++) {', comp: 'c1', compLabel: '(1) Проходы' },
+              { ln: 4, text: '    int elementToInsert = array[currentIndex];', comp: 'c2', compLabel: '(2) Идентификация элемента и границы' },
+              { ln: 5, text: '    int sortedPartEndIndex = currentIndex - 1;', comp: 'c2' },
+              { ln: 6, text: '    while (sortedPartEndIndex >= 0 && array[sortedPartEndIndex] > elementToInsert) {', comp: 'c3', compLabel: '(3) Сдвиг отсортированных элементов' },
+              { ln: 7, text: '      array[sortedPartEndIndex + 1] = array[sortedPartEndIndex];', comp: 'c3' },
+              { ln: 8, text: '      sortedPartEndIndex--;', comp: 'c3' },
+              { ln: 9, text: '    }', comp: 'c3' },
+              { ln: 10, text: '    int insertionPosition = sortedPartEndIndex + 1;', comp: 'c5', compLabel: '(4) Явная позиция вставки' },
+              { ln: 11, text: '    array[insertionPosition] = elementToInsert;', comp: 'c5' },
+              { ln: 12, text: '  }', comp: 'c1' },
+              { ln: 13, text: '}', comp: null }
+            ]
+          },
+          {
+            id: 'insertion_for',
+            title: '3. Рекомендуемая (через for + break)',
+            methodSignature: 'insertionSortFor(int[] arr)',
+            authorNote: 'Рекомендация автора: пишем через понятный цикл for справа налево по отсортированной части и явно отслеживаем finalInsertionPosition. Никакой «каши из && и --».',
+            components: [
+              { id: 'c1', name: 'Компонент 1: Проходы (unsortedIndex)', cls: 'comp-c1', badgeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
+              { id: 'c2', name: 'Компонент 2: Подготовка элемента и позиции', cls: 'comp-c2', badgeCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
+              { id: 'c3', name: 'Компонент 3: Шаги через for + сдвиг или break', cls: 'comp-c3', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+              { id: 'c5', name: 'Компонент 4: Вставка в finalInsertionPosition', cls: 'comp-c5', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' }
+            ],
+            code: [
+              { ln: 1, text: 'public static void insertionSortFor(int[] arr) {', comp: null },
+              { ln: 2, text: '  int arrayLength = arr.length;', comp: null },
+              { ln: 3, text: '  for (int unsortedIndex = 1; unsortedIndex < arrayLength; unsortedIndex++) {', comp: 'c1', compLabel: '(1) Проходы', cmt: '// проходы' },
+              { ln: 4, text: '    int elementToInsert = arr[unsortedIndex];', comp: 'c2', compLabel: '(2) Элемент и стартовая позиция вставки', cmt: '// элемент который будем двигать' },
+              { ln: 5, text: '    int finalInsertionPosition = unsortedIndex;', comp: 'c2', cmt: '// рассчитываемое место вставки' },
+              { ln: 6, text: '    for (int sortedIndex = unsortedIndex - 1; sortedIndex >= 0; sortedIndex--) {', comp: 'c3', compLabel: '(3) Шаги справа налево (for)', cmt: '// идем по отсортированной части' },
+              { ln: 7, text: '      if (arr[sortedIndex] > elementToInsert) {', comp: 'c3' },
+              { ln: 8, text: '        arr[sortedIndex + 1] = arr[sortedIndex];', comp: 'c3', cmt: '// двигаем элемент освобождая позицию' },
+              { ln: 9, text: '        finalInsertionPosition = sortedIndex;', comp: 'c3' },
+              { ln: 10, text: '      } else {', comp: 'c3' },
+              { ln: 11, text: '        break;', comp: 'c3', cmt: '// место вставки нашлось — выходим' },
+              { ln: 12, text: '      }', comp: 'c3' },
+              { ln: 13, text: '    }', comp: 'c3' },
+              { ln: 14, text: '    arr[finalInsertionPosition] = elementToInsert;', comp: 'c5', compLabel: '(4) Вставка в окончательную позицию', cmt: '// вставка в окончательную позицию' },
+              { ln: 15, text: '  }', comp: 'c1' },
+              { ln: 16, text: '}', comp: null }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'quick',
+        shortTitle: '04. Быстрая (Quick)',
+        fileName: 'x04_QuickSort.java',
+        defaultArr: [5, 3, 8, 1, 2],
+        variations: [
+          {
+            id: 'quick_base',
+            title: '1. Базовая рекурсивная (QuickSortBase)',
+            methodSignature: 'QuickSortBase.quickSort(int[] arr)',
+            authorNote: '4 компонента быстрой сортировки: (1) выбор пивота, (2) партиционирование — переброска элементов <= pivot влево через i/j и установка пивота на своё финальное место, (3) рекурсивные вызовы для левого и правого подмассивов.',
+            components: [
+              { id: 'c1', name: 'Компонент 1: Рекурсивное управление и база (low >= high)', cls: 'comp-c1', badgeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
+              { id: 'c2', name: 'Компонент 2: Выбор пивота (arr[high])', cls: 'comp-c2', badgeCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
+              { id: 'c3', name: 'Компонент 3: Партиционирование вокруг пивота', cls: 'comp-c3', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+              { id: 'c5', name: 'Компонент 4: Установка пивота на финальное место', cls: 'comp-c5', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' }
+            ],
+            code: [
+              { ln: 1, text: 'private static void quickSort(int[] arr, int low, int high) {', comp: 'c1', compLabel: '(1) Рекурсивная функция + базовый случай' },
+              { ln: 2, text: '  if (low >= high) return;', comp: 'c1', cmt: '// базовый случай рекурсии' },
+              { ln: 3, text: '  int pivotIndex = partition(arr, low, high);', comp: 'c1', cmt: '// ищем пивот и сортируемся вокруг него' },
+              { ln: 4, text: '  quickSort(arr, low, pivotIndex - 1);', comp: 'c1', cmt: '// рекурсия для левого подмассива' },
+              { ln: 5, text: '  quickSort(arr, pivotIndex + 1, high);', comp: 'c1', cmt: '// рекурсия для правого подмассива' },
+              { ln: 6, text: '}', comp: 'c1' },
+              { ln: 7, text: 'private static int partition(int[] arr, int low, int high) {', comp: null },
+              { ln: 8, text: '  int pivot = arr[high];', comp: 'c2', compLabel: '(2) Пивот = последний элемент', cmt: '// пивот = последний элемент' },
+              { ln: 9, text: '  int i = low - 1;', comp: 'c3', compLabel: '(3) Сортировка вокруг пивота (i/j)', cmt: '// граница элементов <= pivot' },
+              { ln: 10, text: '  for (int j = low; j < high; j++) {', comp: 'c3' },
+              { ln: 11, text: '    if (arr[j] <= pivot) {', comp: 'c3' },
+              { ln: 12, text: '      i++;', comp: 'c3' },
+              { ln: 13, text: '      swap(arr, i, j);', comp: 'c3', cmt: '// <- двигаются элементы вокруг пивота' },
+              { ln: 14, text: '    }', comp: 'c3' },
+              { ln: 15, text: '  }', comp: 'c3' },
+              { ln: 16, text: '  swap(arr, i + 1, high);', comp: 'c5', compLabel: '(4) Сдвиг пивота в позицию i + 1', cmt: '// <- сдвигается сам пивот' },
+              { ln: 17, text: '  return i + 1;', comp: 'c5', cmt: '// возвращаем индекс нового пивота' },
+              { ln: 18, text: '}', comp: null }
+            ]
+          },
+          {
+            id: 'quick_opt',
+            title: '2. Оптимизированная (Медиана 3 + Вставки)',
+            methodSignature: 'QuickSortOptimized.quickSort(int[] arr)',
+            authorNote: 'Две промышленные оптимизации: (1) на малых подмассивах (high - low < THRESHOLD) вызывается сортировка вставками; (2) пивот выбирается как медиана из трёх элементов (low, mid, high), чтобы избежать худшего случая O(n²).',
+            components: [
+              { id: 'c5', name: 'Компонент 1: Отсечение малых подмассивов (InsertionSort)', cls: 'comp-c5', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
+              { id: 'c2', name: 'Компонент 2: Медиана из трёх (medianOfThree)', cls: 'comp-c2', badgeCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
+              { id: 'c3', name: 'Компонент 3: Партиционирование (partition)', cls: 'comp-c3', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+              { id: 'c1', name: 'Компонент 4: Рекурсивные вызовы', cls: 'comp-c1', badgeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' }
+            ],
+            code: [
+              { ln: 1, text: 'private static void quickSort(int[] arr, int low, int high) {', comp: null },
+              { ln: 2, text: '  if (high - low < INSERTION_SORT_THRESHOLD) {', comp: 'c5', compLabel: '(1) Переход на InsertionSort для малых подмассивов' },
+              { ln: 3, text: '    insertionSort(arr, low, high);', comp: 'c5' },
+              { ln: 4, text: '    return;', comp: 'c5' },
+              { ln: 5, text: '  }', comp: 'c5' },
+              { ln: 6, text: '  if (low < high) {', comp: 'c1' },
+              { ln: 7, text: '    int median = medianOfThree(arr, low, high);', comp: 'c2', compLabel: '(2) Выбор удачного пивота (медиана трёх)' },
+              { ln: 8, text: '    swap(arr, median, high);', comp: 'c2', cmt: '// прячем медиану в конец как пивот' },
+              { ln: 9, text: '    int pivotIndex = partition(arr, low, high);', comp: 'c3', compLabel: '(3) Стандартное партиционирование' },
+              { ln: 10, text: '    quickSort(arr, low, pivotIndex - 1);', comp: 'c1', compLabel: '(4) Рекурсия влево и вправо' },
+              { ln: 11, text: '    quickSort(arr, pivotIndex + 1, high);', comp: 'c1' },
+              { ln: 12, text: '  }', comp: 'c1' },
+              { ln: 13, text: '}', comp: null },
+              { ln: 14, text: 'private static int medianOfThree(int[] arr, int low, int high) {', comp: 'c2' },
+              { ln: 15, text: '  int mid = low + (high - low) / 2;', comp: 'c2' },
+              { ln: 16, text: '  if (arr[low] > arr[mid]) swap(arr, low, mid);', comp: 'c2' },
+              { ln: 17, text: '  if (arr[low] > arr[high]) swap(arr, low, high);', comp: 'c2' },
+              { ln: 18, text: '  if (arr[mid] > arr[high]) swap(arr, mid, high);', comp: 'c2' },
+              { ln: 19, text: '  return mid;', comp: 'c2' },
+              { ln: 20, text: '}', comp: 'c2' }
+            ]
+          },
+          {
+            id: 'quick_iter',
+            title: '3. Итеративная со стеком (QuickSortIterative)',
+            methodSignature: 'QuickSortIterative.quickSort(int[] arr)',
+            authorNote: 'Устранение рекурсии: вместо системного стека вызовов заводим явный Stack<Integer>, куда кладём границы (low, high). Цикл while(!stack.isEmpty()) заменяет базовый случай рекурсии, а partition остаётся абсолютно тем же!',
+            components: [
+              { id: 'c2', name: 'Компонент 1: Инициализация Stack<Integer>', cls: 'comp-c2', badgeCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
+              { id: 'c1', name: 'Компонент 2: Цикл пока стек не пуст + pop границ', cls: 'comp-c1', badgeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
+              { id: 'c3', name: 'Компонент 3: Вызов partition(arr, low, high)', cls: 'comp-c3', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+              { id: 'c5', name: 'Компонент 4: Push новых подмассивов в стек', cls: 'comp-c5', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' }
+            ],
+            code: [
+              { ln: 1, text: 'public static void quickSort(int[] arr) {', comp: null },
+              { ln: 2, text: '  Stack<Integer> stack = new Stack<>();', comp: 'c2', compLabel: '(1) Создание ручного стека границ' },
+              { ln: 3, text: '  int low = 0, high = arr.length - 1;', comp: 'c2' },
+              { ln: 4, text: '  stack.push(low); stack.push(high);', comp: 'c2', cmt: '// кладём начальный диапазон [0..n-1]' },
+              { ln: 5, text: '  while (!stack.isEmpty()) {', comp: 'c1', compLabel: '(2) Базовый кейс: !stack.isEmpty()', cmt: '// пока есть задачи в стеке' },
+              { ln: 6, text: '    high = stack.pop(); low = stack.pop();', comp: 'c1', cmt: '// достаём границы текущего подмассива' },
+              { ln: 7, text: '    int pivotIndex = partition(arr, low, high);', comp: 'c3', compLabel: '(3) Партиционирование подмассива' },
+              { ln: 8, text: '    if (pivotIndex - 1 > low) {', comp: 'c5', compLabel: '(4) Отправка левого/правого диапазонов в стек' },
+              { ln: 9, text: '      stack.push(low); stack.push(pivotIndex - 1);', comp: 'c5' },
+              { ln: 10, text: '    }', comp: 'c5' },
+              { ln: 11, text: '    if (pivotIndex + 1 < high) {', comp: 'c5' },
+              { ln: 12, text: '      stack.push(pivotIndex + 1); stack.push(high);', comp: 'c5' },
+              { ln: 13, text: '    }', comp: 'c5' },
+              { ln: 14, text: '  }', comp: 'c1' },
+              { ln: 15, text: '}', comp: null }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'merge',
+        shortTitle: '05. Слиянием (Merge)',
+        fileName: 'x05_MergeSort.java',
+        defaultArr: [5, 3, 8, 1, 2, 7, 6, 4],
+        variations: [
+          {
+            id: 'merge_base',
+            title: '1. Классическая рекурсивная (MergeSort)',
+            methodSignature: 'MergeSort.mergeSort(int[] arr)',
+            authorNote: 'Две фазы: (1) рекурсивное проваливание вниз с делением пополам mid = left + (right - left) / 2 до единичных элементов; (2) сборка (merge) двух отсортированных половинок leftArr и rightArr обратно в исходный массив arr.',
+            components: [
+              { id: 'c1', name: 'Компонент 1: Рекурсивная разбивка по mid', cls: 'comp-c1', badgeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
+              { id: 'c2', name: 'Компонент 2: Временные массивы leftArr / rightArr', cls: 'comp-c2', badgeCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
+              { id: 'c3', name: 'Компонент 3: Слияние с выбором минимума (i, j -> k)', cls: 'comp-c3', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+              { id: 'c5', name: 'Компонент 4: Докопирование остатков (хвостов)', cls: 'comp-c5', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' }
+            ],
+            code: [
+              { ln: 1, text: 'private static void mergeSort(int[] arr, int left, int right) {', comp: 'c1', compLabel: '(1) Рекурсивная разбивка подмассивов' },
+              { ln: 2, text: '  if (left < right) {', comp: 'c1', cmt: '// базовый случай' },
+              { ln: 3, text: '    int mid = left + (right - left) / 2;', comp: 'c1', cmt: '// середина для разбивки' },
+              { ln: 4, text: '    mergeSort(arr, left, mid);', comp: 'c1', cmt: '// делим левую половину' },
+              { ln: 5, text: '    mergeSort(arr, mid + 1, right);', comp: 'c1', cmt: '// делим правую половину' },
+              { ln: 6, text: '    merge(arr, left, mid, right);', comp: 'c1', cmt: '// объединение отсортированных половинок' },
+              { ln: 7, text: '  }', comp: 'c1' },
+              { ln: 8, text: '}', comp: 'c1' },
+              { ln: 9, text: 'private static void merge(int[] arr, int left, int mid, int right) {', comp: null },
+              { ln: 10, text: '  int[] leftArr = new int[mid - left + 1];', comp: 'c2', compLabel: '(2) Создание и копирование в leftArr и rightArr' },
+              { ln: 11, text: '  int[] rightArr = new int[right - mid];', comp: 'c2' },
+              { ln: 12, text: '  System.arraycopy(arr, left, leftArr, 0, leftArr.length);', comp: 'c2' },
+              { ln: 13, text: '  System.arraycopy(arr, mid + 1, rightArr, 0, rightArr.length);', comp: 'c2' },
+              { ln: 14, text: '  int i = 0, j = 0, k = left;', comp: 'c3', compLabel: '(3) Слияние двух подмассивов в исходный arr[k]' },
+              { ln: 15, text: '  while (i < leftArr.length && j < rightArr.length) {', comp: 'c3' },
+              { ln: 16, text: '    if (leftArr[i] <= rightArr[j]) { arr[k] = leftArr[i]; i++; }', comp: 'c3', cmt: '// берем из левого' },
+              { ln: 17, text: '    else { arr[k] = rightArr[j]; j++; }', comp: 'c3', cmt: '// берем из правого' },
+              { ln: 18, text: '    k++;', comp: 'c3' },
+              { ln: 19, text: '  }', comp: 'c3' },
+              { ln: 20, text: '  while (i < leftArr.length) { arr[k++] = leftArr[i++]; }', comp: 'c5', compLabel: '(4) Копирование оставшихся хвостов', cmt: '// остатки левого' },
+              { ln: 21, text: '  while (j < rightArr.length) { arr[k++] = rightArr[j++]; }', comp: 'c5', cmt: '// остатки правого' },
+              { ln: 22, text: '}', comp: null }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'heap',
+        shortTitle: '06. Пирамидальная (Heap)',
+        fileName: 'x06_HeapSort.java',
+        defaultArr: [5, 3, 8, 1, 2, 7, 6, 4],
+        variations: [
+          {
+            id: 'heap_handmade',
+            title: '1. Самодельная куча (HandMadeHeapSort)',
+            methodSignature: 'HandMadeHeapSort.heapSort(int[] arr)',
+            authorNote: 'Классическая пирамидальная сортировка in-place с памятью O(1): (1) строим Max-Heap прямо в массиве (buildMaxHeap от size/2 - 1 до 0), (2) на каждом шаге меняем корень-максимум heap[0] с концом кучи и просеиваем новый корень вниз (siftDown).',
+            components: [
+              { id: 'c1', name: 'Компонент 1: Построение Max-Heap (buildMaxHeap)', cls: 'comp-c1', badgeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
+              { id: 'c4', name: 'Компонент 2: Извлечение максимума в конец (extractMax)', cls: 'comp-c4', badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40' },
+              { id: 'c3', name: 'Компонент 3: Просеивание вниз (siftDown: 2*i+1, 2*i+2)', cls: 'comp-c3', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' }
+            ],
+            code: [
+              { ln: 1, text: 'public void heapSort(int[] arr) {', comp: null },
+              { ln: 2, text: '  this.heap = arr; this.size = arr.length;', comp: null },
+              { ln: 3, text: '  buildMaxHeap();', comp: 'c1', compLabel: '(1) Первичная сборка Max-Heap из массива' },
+              { ln: 4, text: '  for (int i = size - 1; i > 0; i--) {', comp: 'c4', compLabel: '(2) Цикл извлечения корня-максимума в хвост i' },
+              { ln: 5, text: '    extractMaxToPosition(i);', comp: 'c4' },
+              { ln: 6, text: '  }', comp: 'c4' },
+              { ln: 7, text: '}', comp: null },
+              { ln: 8, text: 'private void buildMaxHeap() {', comp: 'c1' },
+              { ln: 9, text: '  for (int i = size / 2 - 1; i >= 0; i--) siftDown(i);', comp: 'c1', cmt: '// от последнего родителя к корню' },
+              { ln: 10, text: '}', comp: 'c1' },
+              { ln: 11, text: 'private void extractMaxToPosition(int pos) {', comp: 'c4' },
+              { ln: 12, text: '  swap(0, pos); size--; siftDown(0);', comp: 'c4', cmt: '// корень в конец, уменьшаем кучу, чиним корень' },
+              { ln: 13, text: '}', comp: 'c4' },
+              { ln: 14, text: 'private void siftDown(int i) {', comp: 'c3', compLabel: '(3) Восстановление свойства кучи (просеивание)' },
+              { ln: 15, text: '  int maxIndex = i, left = 2 * i + 1, right = 2 * i + 2;', comp: 'c3' },
+              { ln: 16, text: '  if (left < size && heap[left] > heap[maxIndex]) maxIndex = left;', comp: 'c3' },
+              { ln: 17, text: '  if (right < size && heap[right] > heap[maxIndex]) maxIndex = right;', comp: 'c3' },
+              { ln: 18, text: '  if (maxIndex != i) { swap(i, maxIndex); siftDown(maxIndex); }', comp: 'c3' },
+              { ln: 19, text: '}', comp: 'c3' }
+            ]
+          },
+          {
+            id: 'heap_system',
+            title: '2. Системная PriorityQueue (HeapSortWithSystemHeap)',
+            methodSignature: 'HeapSortWithSystemHeap.heapSortAscending(int[] arr)',
+            authorNote: 'Наглядная демонстрация идеи кучи через стандартную коллекцию PriorityQueue: (1) закидываем все числа в кучу методом offer(), (2) достаём их в отсортированном порядке через poll(). Отлично для понимания корреляции с ручной кучей!',
+            components: [
+              { id: 'c2', name: 'Компонент 1: Создание PriorityQueue (minHeap / maxHeap)', cls: 'comp-c2', badgeCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
+              { id: 'c1', name: 'Компонент 2: Наполнение кучи (offer)', cls: 'comp-c1', badgeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
+              { id: 'c5', name: 'Компонент 3: Извлечение по порядку (poll)', cls: 'comp-c5', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' }
+            ],
+            code: [
+              { ln: 1, text: 'public static void heapSortSystem(int[] arr) {', comp: null },
+              { ln: 2, text: '  PriorityQueue<Integer> heap = new PriorityQueue<>();', comp: 'c2', compLabel: '(1) Инициализация системной кучи', cmt: '// или Collections.reverseOrder() для убывания' },
+              { ln: 3, text: '  for (int num : arr) {', comp: 'c1', compLabel: '(2) Загрузка всех элементов в кучу (offer)', cmt: '// всё в кучу!' },
+              { ln: 4, text: '    heap.offer(num);', comp: 'c1', cmt: '// внутри происходит siftUp' },
+              { ln: 5, text: '  }', comp: 'c1' },
+              { ln: 6, text: '  for (int i = 0; i < arr.length; i++) {', comp: 'c5', compLabel: '(3) Извлечение корня кучи в массив (poll)', cmt: '// извлекаем отсортированными' },
+              { ln: 7, text: '    arr[i] = heap.poll();', comp: 'c5', cmt: '// внутри извлекается корень и делается siftDown' },
+              { ln: 8, text: '  }', comp: 'c5' },
+              { ln: 9, text: '}', comp: null }
+            ]
+          }
+        ]
+      }
+    ];
+
+    /*************************************************************************
+     * 2. ГЛОБАЛЬНОЕ СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+     *************************************************************************/
+    const state = {
+      algoIdx: 0,
+      varIdx: 0,
+      steps: [],
+      currentStepIdx: 0,
+      showComponents: true,
+      showComments: true,
+      isPlaying: false,
+      playTimer: null,
+      playSpeed: 800,
+      // Специальные учебные переключатели для демонстрации веток кода
+      bubblePresetNearlySorted: false, // для демонстрации раннего выхода по !swapped
+      quickOptLowThreshold: false,     // порог 3 вместо 10 чтобы увидеть и медиану, и insertionSort
+      heapSystemDescending: false      // сортировка по убыванию в PriorityQueue
+    };
+
+    /*************************************************************************
+     * 3. ГЕНЕРАТОРЫ ПОШАГОВЫХ ТРАССИРОВОК (STEP ENGINES ДЛЯ ВСЕХ ВАРИАЦИЙ)
+     *************************************************************************/
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function createStep({
+      line,
+      phase,
+      title,
+      compName,
+      what,
+      why,
+      impact,
+      how,
+      arr,
+      vars = {},
+      pointers = {},
+      highlights = {}, // { comparing: [], swapping: [], sorted: [], pivot: null, activeRange: null }
+      aux = null,
+      logEntry = null,
+      isPassMilestone = false
+    }) {
+      return {
+        line,
+        phase,
+        title,
+        compName,
+        what,
+        why,
+        impact,
+        how,
+        arr: [...arr],
+        vars: clone(vars),
+        pointers: clone(pointers),
+        highlights: {
+          comparing: highlights.comparing || [],
+          swapping: highlights.swapping || [],
+          sorted: highlights.sorted || [],
+          pivot: highlights.pivot !== undefined ? highlights.pivot : null,
+          activeRange: highlights.activeRange || null
+        },
+        aux: aux ? clone(aux) : null,
+        logEntry,
+        isPassMilestone
+      };
+    }
+
+    // Форматирование снимка массива для лога Data Flow
+    function formatArrLog(arr, accentIndices = [], sortedIndices = []) {
+      return '[' + arr.map((v, idx) => {
+        if (accentIndices.includes(idx)) return `(${v})`;
+        if (sortedIndices.includes(idx)) return `${v}✓`;
+        return `${v}`;
+      }).join(', ') + ']';
+    }
+
+    /* ---------------- 01. BUBBLE SORT (БАЗОВАЯ И ОПТИМИЗИРОВАННАЯ) ---------------- */
+    function generateBubbleSteps(variationId) {
+      const isOpt = variationId === 'bubble_opt';
+      const arr = state.bubblePresetNearlySorted && isOpt ? [1, 2, 5, 3, 8] : [5, 3, 8, 1, 2];
+      const n = arr.length;
+      const steps = [];
+      const sorted = [];
+
+      steps.push(createStep({
+        line: 2,
+        phase: 'Инициализация',
+        title: `Старт ${isOpt ? 'bubbleSortOptimized' : 'bubbleSort'}`,
+        compName: 'Вход в метод',
+        what: `Определяем длину массива n = ${n}. Исходный массив: [${arr.join(', ')}].`,
+        why: 'Переменная n нужна для расчёта границ проходов (n - 1) и отсечения уже отсортированного хвоста (n - i - 1).',
+        impact: `В памяти фиксируется n = ${n}. Массив готов к первому проходу.`,
+        how: 'int n = arr.length;',
+        arr,
+        vars: { n },
+        logEntry: `Оригинал: ${formatArrLog(arr)}`,
+        isPassMilestone: true
+      }));
+
+      for (let i = 0; i < n - 1; i++) {
+        let swapped = false;
+        const tailLimit = n - i - 1;
+
+        steps.push(createStep({
+          line: isOpt ? 4 : 3,
+          phase: `Проход i = ${i}`,
+          title: `Начало прохода №${i + 1} (i = ${i})`,
+          compName: 'Компонент 1: Проходы (внешний цикл)',
+          what: `Запускаем проход с индексом i = ${i}. Будем проверять элементы от 0 до индекса ${tailLimit} (не включая уже всплывший хвост).`,
+          why: 'Каждый полный проход гарантированно «всплывает» самый большой из оставшихся элементов в конец несортированной части.',
+          impact: `Курсор прохода i = ${i}. Количество шагов сравнения в этом проходе: ${tailLimit}.`,
+          how: `for (int i = 0; i < n - 1; i++) // ${i} < ${n - 1}`,
+          arr,
+          vars: isOpt ? { n, i, 'n-i-1': tailLimit, swapped: '—' } : { n, i, 'n-i-1': tailLimit },
+          pointers: { i },
+          highlights: { sorted: [...sorted], activeRange: [0, tailLimit] }
+        }));
+
+        if (isOpt) {
+          steps.push(createStep({
+            line: 5,
+            phase: `Проход i = ${i}`,
+            title: 'Сброс флага swapped = false',
+            compName: 'Компонент 5: Флаг оптимизации',
+            what: 'Перед стартом шагов внутри прохода устанавливаем флаг swapped = false.',
+            why: 'Мы хотим отследить, произойдёт ли хотя бы один обмен за этот проход. Если нет — массив уже полностью отсортирован.',
+            impact: 'Переменная swapped получает значение false.',
+            how: 'swapped = false;',
+            arr,
+            vars: { n, i, swapped: false, 'n-i-1': tailLimit },
+            pointers: { i },
+            highlights: { sorted: [...sorted], activeRange: [0, tailLimit] }
+          }));
+        }
+
+        for (let j = 0; j < tailLimit; j++) {
+          const leftVal = arr[j];
+          const rightVal = arr[j + 1];
+          const needSwap = leftVal > rightVal;
+
+          steps.push(createStep({
+            line: isOpt ? 7 : 5,
+            phase: `Проход ${i}, Шаг j = ${j}`,
+            title: `Сравнение соседей arr[${j}] (${leftVal}) и arr[${j + 1}] (${rightVal})`,
+            compName: 'Компонент 3: Сравнение',
+            what: `Проверяем условие: больше ли левый элемент arr[${j}] = ${leftVal}, чем правый сосед arr[${j + 1}] = ${rightVal}? Результат: ${needSwap ? 'ДА (нужен обмен)' : 'НЕТ (стоят верно)'}.`,
+            why: 'Если большее число стоит левее меньшего, оно должно «всплыть» на одну позицию вправо.',
+            impact: needSwap
+              ? `Условие ${leftVal} > ${rightVal} истинно — сейчас выполним взаимозамену (swap).`
+              : `Условие ${leftVal} > ${rightVal} ложно — элементы остаются на местах, шаг j просто сдвинется дальше.`,
+            how: `if (arr[j] > arr[j + 1]) // ${leftVal} > ${rightVal} -> ${needSwap}`,
+            arr,
+            vars: isOpt ? { n, i, j, 'n-i-1': tailLimit, swapped } : { n, i, j, 'n-i-1': tailLimit },
+            pointers: { j, 'j+1': j + 1 },
+            highlights: { comparing: [j, j + 1], sorted: [...sorted], activeRange: [0, tailLimit] }
+          }));
+
+          if (needSwap) {
+            const temp = arr[j];
+            arr[j] = arr[j + 1];
+            arr[j + 1] = temp;
+            swapped = true;
+
+            steps.push(createStep({
+              line: isOpt ? 8 : 6,
+              phase: `Проход ${i}, Шаг j = ${j}`,
+              title: `Обмен местами: ${temp} ↔ ${arr[j]}`,
+              compName: 'Компонент 4: Взаимозамена (swap)',
+              what: `Меняем местами arr[${j}] и arr[${j + 1}] через временную переменную temp = ${temp}. Число ${temp} всплывает вправо на индекс ${j + 1}.${isOpt ? ' Флаг swapped становится true.' : ''}`,
+              why: 'Сдвигаем более тяжёлый/больший элемент ближе к правому краю массива.',
+              impact: `Массив изменился: теперь на позиции [${j}] стоит ${arr[j]}, а на [${j + 1}] стоит ${arr[j + 1]}.`,
+              how: `int temp = ${temp}; arr[${j}] = ${arr[j]}; arr[${j + 1}] = ${temp};${isOpt ? ' swapped = true;' : ''}`,
+              arr,
+              vars: isOpt ? { n, i, j, temp, swapped: true } : { n, i, j, temp },
+              pointers: { j, 'j+1': j + 1 },
+              highlights: { swapping: [j, j + 1], sorted: [...sorted], activeRange: [0, tailLimit] }
+            }));
+          }
+        }
+
+        // По итогам прохода элемент n - i - 1 встал на место
+        sorted.unshift(tailLimit);
+
+        if (isOpt) {
+          steps.push(createStep({
+            line: 14,
+            phase: `Итог прохода i = ${i}`,
+            title: !swapped ? 'Ранний выход! (!swapped == true)' : `Проверка флага swapped (${swapped})`,
+            compName: 'Компонент 5: Ранний выход по флагу',
+            what: !swapped
+              ? `За весь проход i = ${i} не было ни одного обмена (swapped == false). Выходим из цикла через break!`
+              : `Флаг swapped == true (обмены были). Элемент ${arr[tailLimit]} всплыл на финальное место [${tailLimit}]. Продолжаем следующий проход.`,
+            why: 'Если ни одна пара соседних элементов не потребовала обмена, значит массив уже строго упорядочен.',
+            impact: !swapped
+              ? 'Экономим оставшиеся проходы! Все элементы признаются отсортированными.'
+              : `Хвост на индексе [${tailLimit}] (число ${arr[tailLimit]}) зафиксирован.`,
+            how: `if (!swapped) break; // !${swapped} -> ${!swapped}`,
+            arr,
+            vars: { n, i, swapped },
+            pointers: { i },
+            highlights: { sorted: !swapped ? [0, 1, 2, 3, 4] : [...sorted] },
+            logEntry: !swapped
+              ? `Проход ${i + 1}: ${formatArrLog(arr, [], [0,1,2,3,4])} <- 0 обменов, РАННИЙ ВЫХОД (break)`
+              : `Проход ${i + 1}: ${formatArrLog(arr, [tailLimit], sorted)} <- ${arr[tailLimit]} всплыла в хвост [${tailLimit}]`,
+            isPassMilestone: true
+          }));
+
+          if (!swapped) break;
+        } else {
+          steps.push(createStep({
+            line: 10,
+            phase: `Итог прохода i = ${i}`,
+            title: `Проход №${i + 1} завершён: число ${arr[tailLimit]} на своём месте`,
+            compName: 'Компонент 2: Отсечение хвоста',
+            what: `Внутренний цикл завершил шаги до индекса ${tailLimit}. Максимальный элемент активной части (${arr[tailLimit]}) всплыл в позицию [${tailLimit}].`,
+            why: 'В следующем проходе условие j < n - i - 1 автоматически уменьшит границу на 1, чтобы не проверять уже отсортированный хвост.',
+            impact: `Отсортированный хвост вырос: индексы [${sorted.join(', ')}] больше не участвуют в сравнениях.`,
+            how: `// Конец прохода i = ${i}. Следующая граница шагов: ${tailLimit - 1}`,
+            arr,
+            vars: { n, i, 'всплыло': arr[tailLimit] },
+            pointers: { 'хвост': tailLimit },
+            highlights: { sorted: [...sorted] },
+            logEntry: `Проход ${i + 1}: ${formatArrLog(arr, [tailLimit], sorted)} <- ${arr[tailLimit]} всплыла до места [${tailLimit}]`,
+            isPassMilestone: true
+          }));
+        }
+      }
+
+      steps.push(createStep({
+        line: isOpt ? 16 : 12,
+        phase: 'Готово',
+        title: 'Сортировка пузырьком завершена',
+        compName: 'Завершение метода',
+        what: `Массив полностью отсортирован: [${arr.join(', ')}].`,
+        why: 'Все элементы всплыли на свои законные места.',
+        impact: 'Итоговый массив упорядочен по возрастанию с затратами памяти O(1).',
+        how: '// Выход из метода',
+        arr,
+        vars: { n, status: 'SORTED' },
+        highlights: { sorted: arr.map((_, idx) => idx) },
+        logEntry: `Финал:    ${formatArrLog(arr, [], arr.map((_, idx) => idx))} <- массив отсортирован`,
+        isPassMilestone: true
+      }));
+
+      return steps;
+    }
+
+    /* ---------------- 02. SELECTION SORT ---------------- */
+    function generateSelectionSteps() {
+      const arr = [5, 3, 8, 1, 2];
+      const n = arr.length;
+      const steps = [];
+      const sorted = [];
+
+      steps.push(createStep({
+        line: 2,
+        phase: 'Инициализация',
+        title: 'Старт сортировки выбором (selectionSort)',
+        compName: 'Вход в метод',
+        what: `Определяем размер массива n = ${n}. Исходный массив: [${arr.join(', ')}].`,
+        why: 'На каждом проходе мы будем искать минимальный элемент в диапазоне [i..n-1] и ставить его в начало диапазона [i].',
+        impact: `Переменная n = ${n} задаёт правую границу поиска минимума.`,
+        how: 'int n = arr.length;',
+        arr,
+        vars: { n },
+        logEntry: `Оригинал: ${formatArrLog(arr)}`,
+        isPassMilestone: true
+      }));
+
+      for (let i = 0; i < n - 1; i++) {
+        let minIndex = i;
+
+        steps.push(createStep({
+          line: 4,
+          phase: `Проход i = ${i}`,
+          title: `Начало прохода i = ${i}: принимаем arr[${i}] (${arr[i]}) за минимум`,
+          compName: 'Компонент 1: Проходы + старт поиска минимума',
+          what: `Начинаем проход с левой границей i = ${i}. Предполагаем, что минимальный элемент находится прямо в начале: minIndex = ${i} (значение ${arr[i]}).`,
+          why: 'Чтобы найти минимум среди оставшихся элементов, нужна точка отсчёта — берём первый элемент несортированной части.',
+          impact: `minIndex = ${i} (значение ${arr[minIndex]}). Диапазон поиска: от ${i + 1} до ${n - 1}.`,
+          how: `int minIndex = i; // minIndex = ${i}`,
+          arr,
+          vars: { n, i, minIndex, 'arr[minIndex]': arr[minIndex] },
+          pointers: { i, minIndex },
+          highlights: { pivot: minIndex, sorted: [...sorted], activeRange: [i, n - 1] }
+        }));
+
+        for (let j = i + 1; j < n; j++) {
+          const isSmaller = arr[j] < arr[minIndex];
+          steps.push(createStep({
+            line: 6,
+            phase: `Проход ${i}, Поиск j = ${j}`,
+            title: `Сравнение arr[${j}] (${arr[j]}) с текущим минимумом arr[${minIndex}] (${arr[minIndex]})`,
+            compName: 'Компонент 2: Поиск минимума',
+            what: `Проверяем: меньше ли элемент arr[${j}] = ${arr[j]}, чем текущий минимум arr[${minIndex}] = ${arr[minIndex]}? ${isSmaller ? 'ДА — нашли новый минимум!' : 'НЕТ.'}`,
+            why: 'Сканируем весь несортированный хвост, чтобы гарантированно знать индекс самого маленького числа.',
+            impact: isSmaller
+              ? `Сейчас обновим minIndex с ${minIndex} на ${j} (число ${arr[j]}).`
+              : `minIndex остаётся равным ${minIndex} (число ${arr[minIndex]}).`,
+            how: `if (arr[j] < arr[minIndex]) // ${arr[j]} < ${arr[minIndex]} -> ${isSmaller}`,
+            arr,
+            vars: { n, i, j, minIndex, 'minVal': arr[minIndex] },
+            pointers: { i, j, minIndex },
+            highlights: { comparing: [j], pivot: minIndex, sorted: [...sorted], activeRange: [i, n - 1] }
+          }));
+
+          if (isSmaller) {
+            minIndex = j;
+            steps.push(createStep({
+              line: 7,
+              phase: `Проход ${i}, Поиск j = ${j}`,
+              title: `Обновление minIndex = ${minIndex} (значение ${arr[minIndex]})`,
+              compName: 'Компонент 2: Поиск минимума',
+              what: `Запоминаем новый индекс минимального элемента: minIndex = ${minIndex} (число ${arr[minIndex]}).`,
+              why: 'Мы не делаем лишних обменов во время поиска — мы только запоминаем индекс, чтобы сделать ровно 1 обмен в конце прохода.',
+              impact: `Указатель minIndex переместился на ячейку [${minIndex}].`,
+              how: `minIndex = j; // minIndex = ${j}`,
+              arr,
+              vars: { n, i, j, minIndex, 'minVal': arr[minIndex] },
+              pointers: { i, j, minIndex },
+              highlights: { pivot: minIndex, sorted: [...sorted], activeRange: [i, n - 1] }
+            }));
+          }
+        }
+
+        if (minIndex !== i) {
+          const temp = arr[i];
+          arr[i] = arr[minIndex];
+          arr[minIndex] = temp;
+
+          steps.push(createStep({
+            line: 11,
+            phase: `Итог прохода i = ${i}`,
+            title: `Установка минимума (${arr[i]}) в начало диапазона [${i}]`,
+            compName: 'Компонент 3: Установка минимума (swap)',
+            what: `Поскольку minIndex (${minIndex}) != i (${i}), меняем местами arr[${i}] (${temp}) и найденный минимум arr[${minIndex}] (${arr[i]}).`,
+            why: 'Найденный минимум занимает своё финальное место в начале текущего диапазона сортировки.',
+            impact: `Позиция [${i}] теперь содержит число ${arr[i]} и присоединяется к отсортированной левой части.`,
+            how: `int temp = arr[${i}]; arr[${i}] = arr[${minIndex}]; arr[${minIndex}] = temp;`,
+            arr,
+            vars: { n, i, minIndex, temp },
+            pointers: { i, minIndex },
+            highlights: { swapping: [i, minIndex], sorted: [...sorted, i] },
+            logEntry: `Проход ${i + 1}: ${formatArrLog(arr, [i, minIndex], [...sorted, i])} <- минимум ${arr[i]} встал на индекс [${i}]`,
+            isPassMilestone: true
+          }));
+        } else {
+          steps.push(createStep({
+            line: 10,
+            phase: `Итог прохода i = ${i}`,
+            title: `Минимум (${arr[i]}) уже стоит на позиции [${i}]`,
+            compName: 'Компонент 3: Установка минимума (swap)',
+            what: `Условие minIndex != i ложно (${minIndex} == ${i}). Элемент ${arr[i]} уже находится на своём месте, обмен не требуется.`,
+            why: 'Зачем менять элемент сам с собой? Проверка if (minIndex != i) избавляет от холостого обмена.',
+            impact: `Позиция [${i}] фиксируется как отсортированная.`,
+            how: `if (minIndex != i) // ${minIndex} != ${i} -> false`,
+            arr,
+            vars: { n, i, minIndex },
+            pointers: { i },
+            highlights: { sorted: [...sorted, i] },
+            logEntry: `Проход ${i + 1}: ${formatArrLog(arr, [i], [...sorted, i])} <- минимум ${arr[i]} уже был на [${i}]`,
+            isPassMilestone: true
+          }));
+        }
+
+        sorted.push(i);
+      }
+
+      sorted.push(n - 1);
+      steps.push(createStep({
+        line: 16,
+        phase: 'Готово',
+        title: 'Сортировка выбором завершена',
+        compName: 'Завершение метода',
+        what: `Все минимумы поочерёдно установлены с начала массива. Итог: [${arr.join(', ')}].`,
+        why: 'После n - 1 проходов последний оставшийся элемент автоматически оказывается самым большим.',
+        impact: 'Массив полностью отсортирован за O(n²) сравнений и не более чем n - 1 обменов.',
+        how: '// Выход из selectionSort',
+        arr,
+        vars: { n, status: 'SORTED' },
+        highlights: { sorted: [...sorted] },
+        logEntry: `Финал:    ${formatArrLog(arr, [], sorted)} <- массив отсортирован`,
+        isPassMilestone: true
+      }));
+
+      return steps;
+    }
+
+    /* ---------------- 03. INSERTION SORT (3 ВАРИАЦИИ) ---------------- */
+    function generateInsertionSteps(variationId) {
+      const arr = [5, 3, 8, 1, 2];
+      const n = arr.length;
+      const steps = [];
+
+      // Названия переменных и номера строк зависят от выбранной вариации кода
+      const isRead = variationId === 'insertion_readable';
+      const isFor = variationId === 'insertion_for';
+
+      const vNames = isRead
+        ? { i: 'currentIndex', cur: 'elementToInsert', j: 'sortedPartEndIndex', pos: 'insertionPosition' }
+        : isFor
+          ? { i: 'unsortedIndex', cur: 'elementToInsert', j: 'sortedIndex', pos: 'finalInsertionPosition' }
+          : { i: 'i', cur: 'current', j: 'j', pos: 'j+1' };
+
+      steps.push(createStep({
+        line: 2,
+        phase: 'Инициализация',
+        title: `Старт сортировки вставками (${variationId})`,
+        compName: 'Вход в метод',
+        what: `Длина массива = ${n}. Элемент с индексом [0] (число ${arr[0]}) условно считаем уже отсортированной частью из 1 элемента.`,
+        why: 'Механика вставок делит массив на отсортированную левую часть и несортированную правую. Мы по одному берём элемент справа и вставляем в нужное место слева.',
+        impact: `Сортированная часть: [${arr[0]}], несортированная часть начинается с индекса 1.`,
+        how: isRead ? 'int arrayLength = array.length;' : isFor ? 'int arrayLength = arr.length;' : 'int n = arr.length;',
+        arr,
+        vars: { n, 'сорт.часть': '[0]' },
+        highlights: { sorted: [0] },
+        aux: { type: 'insertion', heldVal: null, heldFrom: null, targetPos: null },
+        logEntry: `Оригинал: ${formatArrLog(arr, [], [0])} (индекс 0 уже образует сорт. часть)`,
+        isPassMilestone: true
+      }));
+
+      for (let i = 1; i < n; i++) {
+        const current = arr[i];
+        let j = i - 1;
+        let finalPos = i;
+        const sortedSoFar = Array.from({ length: i }, (_, idx) => idx);
+
+        steps.push(createStep({
+          line: 4,
+          phase: `Проход ${vNames.i} = ${i}`,
+          title: `Извлекаем элемент ${vNames.cur} = ${current} (индекс ${i})`,
+          compName: 'Компонент 2: Извлечение элемента и граница',
+          what: `Запоминаем элемент ${vNames.cur} = arr[${i}] (${current}), который будем двигать влево. Граница отсортированной части ${vNames.j} = ${i - 1}.`,
+          why: 'При сдвиге элементов отсортированной части вправо ячейка arr[' + i + '] будет перезаписана, поэтому число ' + current + ' нужно сохранить в переменной.',
+          impact: `В буфере держим число ${current}. Сейчас пойдём справа налево от индекса ${i - 1} к 0, освобождая позицию для вставки.`,
+          how: isFor
+            ? `int elementToInsert = arr[${i}]; int finalInsertionPosition = ${i};`
+            : `int ${vNames.cur} = arr[${i}]; int ${vNames.j} = ${i - 1};`,
+          arr,
+          vars: { [vNames.i]: i, [vNames.cur]: current, [vNames.j]: j },
+          pointers: { [vNames.i]: i, [vNames.j]: j },
+          highlights: { pivot: i, sorted: sortedSoFar },
+          aux: { type: 'insertion', heldVal: current, heldFrom: i, targetPos: i }
+        }));
+
+        const shiftChain = [`[${arr.join(', ')}]`];
+
+        while (j >= 0) {
+          const cmpVal = arr[j];
+          const shouldShift = cmpVal > current;
+
+          steps.push(createStep({
+            line: isFor ? 7 : 6,
+            phase: `Проход ${i}, Шаг ${vNames.j} = ${j}`,
+            title: `Сравнение arr[${j}] (${cmpVal}) > ${vNames.cur} (${current})`,
+            compName: 'Компонент 3: Шаги и сдвиг вправо',
+            what: `Сравниваем элемент отсортированной части arr[${j}] = ${cmpVal} с вставляемым числом ${current}. ${shouldShift ? `Так как ${cmpVal} > ${current}, сдвигаем ${cmpVal} вправо!` : `Так как ${cmpVal} <= ${current}, место вставки найдено!`}`,
+            why: 'Все элементы в отсортированной части, которые больше нашего числа, должны подвинуться на 1 индекс вправо, чтобы освободить слот.',
+            impact: shouldShift
+              ? `Копируем arr[${j}] (${cmpVal}) в ячейку arr[${j + 1}].`
+              : `Дальше влево идти не нужно — число ${current} должно встать правее числа ${cmpVal} (в позицию ${j + 1}).`,
+            how: isFor
+              ? `if (arr[${j}] > elementToInsert) // ${cmpVal} > ${current} -> ${shouldShift}`
+              : `while (${vNames.j} >= 0 && arr[${vNames.j}] > ${vNames.cur}) // ${cmpVal} > ${current}`,
+            arr,
+            vars: { [vNames.i]: i, [vNames.cur]: current, [vNames.j]: j, [vNames.pos]: finalPos },
+            pointers: { [vNames.j]: j, 'слот': finalPos },
+            highlights: { comparing: [j], sorted: sortedSoFar },
+            aux: { type: 'insertion', heldVal: current, heldFrom: i, targetPos: finalPos }
+          }));
+
+          if (shouldShift) {
+            arr[j + 1] = arr[j];
+            finalPos = j;
+            shiftChain.push(`[${arr.join(', ')}]`);
+
+            steps.push(createStep({
+              line: isFor ? 8 : 7,
+              phase: `Проход ${i}, Сдвиг вправо`,
+              title: `Сдвиг: arr[${j + 1}] = ${arr[j]} (освобождаем индекс ${j})`,
+              compName: 'Компонент 3: Шаги и сдвиг вправо',
+              what: `Скопировали число ${arr[j]} из позиции [${j}] в позицию [${j + 1}]. В массиве временно дублируется число ${arr[j]}: [${arr.join(', ')}].`,
+              why: 'Это именно тот дата-флоу из комментариев: например для 1 -> [3, 5, 8, 8, 2] -> [3, 5, 5, 8, 2] -> [3, 3, 5, 8, 2].',
+              impact: `Свободное место под вставку сместилось на индекс [${j}]. Сдвигаем курсор ${vNames.j} влево.`,
+              how: isFor
+                ? `arr[${j + 1}] = arr[${j}]; finalInsertionPosition = ${j};`
+                : `arr[${j + 1}] = arr[${j}]; ${vNames.j}--;`,
+              arr,
+              vars: { [vNames.i]: i, [vNames.cur]: current, [vNames.j]: j - 1, [vNames.pos]: finalPos },
+              pointers: { [vNames.j]: j, 'куда': j + 1 },
+              highlights: { swapping: [j, j + 1], sorted: sortedSoFar },
+              aux: { type: 'insertion', heldVal: current, heldFrom: i, targetPos: finalPos }
+            }));
+
+            j--;
+          } else {
+            if (isFor) {
+              steps.push(createStep({
+                line: 11,
+                phase: `Проход ${i}, Выход из for`,
+                title: `Выход по break: место вставки [${finalPos}] найдено`,
+                compName: 'Компонент 3: Шаги через for + break',
+                what: `Элемент arr[${j}] (${cmpVal}) не больше ${current}. Выполняем break из внутреннего цикла.`,
+                why: 'Поскольку левая часть уже отсортирована, все элементы левее индекса ' + j + ' тем более меньше или равны ' + current + '.',
+                impact: `Окончательная позиция вставки: finalInsertionPosition = ${finalPos}.`,
+                how: 'else { break; }',
+                arr,
+                vars: { [vNames.i]: i, [vNames.cur]: current, [vNames.pos]: finalPos },
+                pointers: { [vNames.pos]: finalPos },
+                highlights: { comparing: [j], sorted: sortedSoFar },
+                aux: { type: 'insertion', heldVal: current, heldFrom: i, targetPos: finalPos }
+              }));
+            }
+            break;
+          }
+        }
+
+        const insertIdx = j + 1;
+        arr[insertIdx] = current;
+        shiftChain.push(`[${arr.join(', ')}]`);
+        const newSorted = Array.from({ length: i + 1 }, (_, idx) => idx);
+
+        steps.push(createStep({
+          line: isFor ? 14 : isRead ? 11 : 10,
+          phase: `Итог прохода ${i}`,
+          title: `Вставка числа ${current} в найденную позицию [${insertIdx}]`,
+          compName: 'Компонент 4: Вставка в правильную позицию',
+          what: `Записываем сохранённое число ${vNames.cur} = ${current} в ячейку arr[${insertIdx}].`,
+          why: 'Все большие элементы уже сдвинуты вправо, и ячейка [' + insertIdx + '] подготовлена специально для ' + current + '.',
+          impact: `Отсортированная часть выросла до длины ${i + 1}: [${arr.slice(0, i + 1).join(', ')}].`,
+          how: isFor
+            ? `arr[finalInsertionPosition] = elementToInsert; // arr[${insertIdx}] = ${current}`
+            : isRead
+              ? `int insertionPosition = ${j} + 1; array[${insertIdx}] = ${current};`
+              : `arr[j + 1] = current; // arr[${insertIdx}] = ${current}`,
+          arr,
+          vars: { [vNames.i]: i, [vNames.cur]: current, [vNames.pos]: insertIdx },
+          pointers: { 'вставлено': insertIdx },
+          highlights: { swapping: [insertIdx], sorted: newSorted },
+          aux: { type: 'insertion', heldVal: null, heldFrom: null, targetPos: insertIdx },
+          logEntry: `Проход ${i} (для ${current}): ${shiftChain.join(' -> ')}`,
+          isPassMilestone: true
+        }));
+      }
+
+      steps.push(createStep({
+        line: isFor ? 16 : isRead ? 13 : 12,
+        phase: 'Готово',
+        title: 'Сортировка вставками завершена',
+        compName: 'Завершение метода',
+        what: `Массив полностью отсортирован: [${arr.join(', ')}].`,
+        why: 'Каждый элемент несортированной части нашёл своё место в отсортированной части.',
+        impact: 'Готовый упорядоченный массив.',
+        how: '// Конец метода',
+        arr,
+        vars: { status: 'SORTED' },
+        highlights: { sorted: arr.map((_, idx) => idx) },
+        aux: { type: 'insertion', heldVal: null, heldFrom: null, targetPos: null },
+        logEntry: `Финал: ${formatArrLog(arr, [], arr.map((_, idx) => idx))} <- сортировка завершена`,
+        isPassMilestone: true
+      }));
+
+      return steps;
+    }
+
+    /* ---------------- 04. QUICK SORT (3 ВАРИАЦИИ) ---------------- */
+    function generateQuickSteps(variationId) {
+      const isOpt = variationId === 'quick_opt';
+      const isIter = variationId === 'quick_iter';
+      // Для демонстрации медианы из 3 + порога вставок можно включить массив из 8 элементов и порог 3
+      const arr = (isOpt && state.quickOptLowThreshold) ? [5, 3, 8, 1, 2, 7, 6, 4] : [5, 3, 8, 1, 2];
+      const steps = [];
+      const fixedPositions = new Set();
+
+      if (isIter) {
+        // Итеративная версия с явным Stack<Integer>
+        const stack = [];
+        let low = 0;
+        let high = arr.length - 1;
+        stack.push(low, high);
+
+        steps.push(createStep({
+          line: 4,
+          phase: 'Инициализация стека',
+          title: `Старт QuickSortIterative: push(0), push(${high})`,
+          compName: 'Компонент 1: Инициализация Stack<Integer>',
+          what: `Создаём стек и помещаем в него границы всего массива: low = 0, high = ${high}.`,
+          why: 'Устранение рекурсии — это замена системного стека вызовов на ручной Stack<Integer>, который хранит параметры (low, high) ожидающих сортировки подмассивов.',
+          impact: `В стеке лежит пара границ [0, ${high}].`,
+          how: 'stack.push(low); stack.push(high);',
+          arr,
+          vars: { low, high, 'stack.size': stack.length },
+          aux: { type: 'stack_iter', pairs: [[0, high]] },
+          logEntry: `Старт со стеком: ${formatArrLog(arr)} | Стек: [[0..${high}]]`,
+          isPassMilestone: true
+        }));
+
+        let passNum = 1;
+        while (stack.length > 0) {
+          high = stack.pop();
+          low = stack.pop();
+
+          const currentPairs = [];
+          for (let s = 0; s < stack.length; s += 2) currentPairs.push([stack[s], stack[s + 1]]);
+
+          steps.push(createStep({
+            line: 6,
+            phase: `Итерация ${passNum}`,
+            title: `Извлекаем из стека диапазон [${low}..${high}]`,
+            compName: 'Компонент 2: Цикл while (!stack.isEmpty())',
+            what: `Достаём из вершины стека high = ${high} и low = ${low}. Сейчас будем партиционировать подмассив [${arr.slice(low, high + 1).join(', ')}].`,
+            why: 'Обрабатываем очередную задачу из стека (аналог входа в рекурсивный вызов).',
+            impact: `Активный диапазон: [${low}..${high}].`,
+            how: 'high = stack.pop(); low = stack.pop();',
+            arr,
+            vars: { low, high },
+            pointers: { low, high },
+            highlights: { activeRange: [low, high], sorted: [...fixedPositions] },
+            aux: { type: 'stack_iter', pairs: [...currentPairs], active: [low, high] }
+          }));
+
+          // Partition
+          const pivot = arr[high];
+          let i = low - 1;
+
+          for (let j = low; j < high; j++) {
+            const le = arr[j] <= pivot;
+            steps.push(createStep({
+              line: 7,
+              phase: `Партиционирование [${low}..${high}]`,
+              title: `Шаг j = ${j}: сравниваем arr[${j}] (${arr[j]}) <= pivot (${pivot})`,
+              compName: 'Компонент 3: Вызов partition(arr, low, high)',
+              what: `Пивот = arr[${high}] (${pivot}). Проверяем arr[${j}] = ${arr[j]} <= ${pivot}: ${le ? 'ДА (двигаем i и делаем swap)' : 'НЕТ (идем дальше)'}.`,
+              why: 'Собираем все элементы <= pivot в левой части подмассива (до индекса i включительно).',
+              impact: le ? `Увеличиваем i до ${i + 1} и меняем arr[${i + 1}] ↔ arr[${j}].` : `Граница i остаётся ${i}.`,
+              how: `if (arr[j] <= pivot) { i++; swap(arr, i, j); }`,
+              arr,
+              vars: { low, high, pivot, i, j },
+              pointers: { i: Math.max(low, i), j, pivot: high },
+              highlights: { comparing: [j], pivot: high, activeRange: [low, high], sorted: [...fixedPositions] },
+              aux: { type: 'stack_iter', pairs: [...currentPairs], active: [low, high] }
+            }));
+
+            if (le) {
+              i++;
+              const tmp = arr[i];
+              arr[i] = arr[j];
+              arr[j] = tmp;
+            }
+          }
+
+          const pivotIndex = i + 1;
+          const tmp = arr[pivotIndex];
+          arr[pivotIndex] = arr[high];
+          arr[high] = tmp;
+          fixedPositions.add(pivotIndex);
+
+          if (pivotIndex - 1 > low) {
+            stack.push(low, pivotIndex - 1);
+          } else if (pivotIndex - 1 === low) {
+            fixedPositions.add(low);
+          }
+          if (pivotIndex + 1 < high) {
+            stack.push(pivotIndex + 1, high);
+          } else if (pivotIndex + 1 === high) {
+            fixedPositions.add(high);
+          }
+
+          const updatedPairs = [];
+          for (let s = 0; s < stack.length; s += 2) updatedPairs.push([stack[s], stack[s + 1]]);
+
+          steps.push(createStep({
+            line: 11,
+            phase: `Итог итерации ${passNum}`,
+            title: `Пивот ${arr[pivotIndex]} встал на [${pivotIndex}]. Обновляем стек границ`,
+            compName: 'Компонент 4: Push новых подмассивов в стек',
+            what: `Пивот ${arr[pivotIndex]} занял финальное место [${pivotIndex}]. Проверяем левый [${low}..${pivotIndex - 1}] и правый [${pivotIndex + 1}..${high}] подмассивы и пушим в стек те, где больше 1 элемента.`,
+            why: 'Подмассивы длиной > 1 нужно продолжить делить в следующих итерациях цикла while.',
+            impact: `В стеке теперь задачи: ${updatedPairs.length ? updatedPairs.map(p => `[${p[0]}..${p[1]}]`).join(', ') : 'пусто (всё отсортировано)'}.`,
+            how: 'if (pivotIndex - 1 > low) stack.push(...); if (pivotIndex + 1 < high) stack.push(...);',
+            arr,
+            vars: { low, high, pivotIndex, 'stack.pairs': updatedPairs.length },
+            pointers: { pivotIndex },
+            highlights: { swapping: [pivotIndex], sorted: [...fixedPositions], activeRange: [low, high] },
+            aux: { type: 'stack_iter', pairs: updatedPairs },
+            logEntry: `Партиция [${low}..${high}] (пивот ${arr[pivotIndex]} -> [${pivotIndex}]): ${formatArrLog(arr, [pivotIndex], [...fixedPositions])}`,
+            isPassMilestone: true
+          }));
+
+          passNum++;
+        }
+
+        steps.push(createStep({
+          line: 15,
+          phase: 'Готово',
+          title: 'Стек пуст — итеративная QuickSort завершена!',
+          compName: 'Завершение метода',
+          what: `Условие !stack.isEmpty() стало false. Массив полностью отсортирован: [${arr.join(', ')}].`,
+          why: 'Все подмассивы были обработаны без единого рекурсивного вызова.',
+          impact: 'Готовый отсортированный массив.',
+          how: '// Выход из while (!stack.isEmpty())',
+          arr,
+          vars: { status: 'SORTED' },
+          highlights: { sorted: arr.map((_, idx) => idx) },
+          aux: { type: 'stack_iter', pairs: [] },
+          logEntry: `Финал: ${formatArrLog(arr, [], arr.map((_, idx) => idx))}`,
+          isPassMilestone: true
+        }));
+
+        return steps;
+      }
+
+      // Рекурсивные вариации: QuickSortBase и QuickSortOptimized
+      const threshold = (isOpt && state.quickOptLowThreshold) ? 3 : (isOpt ? 10 : 0);
+      const callStack = [];
+
+      steps.push(createStep({
+        line: 1,
+        phase: 'Инициализация',
+        title: `Старт ${isOpt ? `QuickSortOptimized (THRESHOLD = ${threshold})` : 'QuickSortBase'}`,
+        compName: 'Вход в рекурсивный метод',
+        what: `Запускаем quickSort(arr, 0, ${arr.length - 1}) на массиве [${arr.join(', ')}].`,
+        why: isOpt
+          ? `При THRESHOLD = ${threshold} подмассивы с (high - low < ${threshold}) сортируются вставками, а более крупные — через медиану из трёх и partition.`
+          : 'Разделяй и властвуй: выбираем опорный элемент (пивот), перекидываем меньшие влево, большие вправо, и рекурсивно повторяем.',
+        impact: `Первый фрейм в стеке вызовов: quickSort(0, ${arr.length - 1}).`,
+        how: `quickSort(arr, 0, ${arr.length - 1});`,
+        arr,
+        vars: { low: 0, high: arr.length - 1, ...(isOpt ? { THRESHOLD: threshold } : {}) },
+        aux: { type: 'call_stack', frames: [`quickSort(0, ${arr.length - 1})`] },
+        logEntry: `Оригинал: ${formatArrLog(arr)}`,
+        isPassMilestone: true
+      }));
+
+      function recQuick(low, high) {
+        callStack.push(`quickSort(${low}, ${high})`);
+
+        if (isOpt) {
+          const diff = high - low;
+          steps.push(createStep({
+            line: 2,
+            phase: `Вызов [${low}..${high}]`,
+            title: `Проверка порога вставок: high - low (${diff}) < ${threshold}`,
+            compName: 'Компонент 1: Отсечение малых подмассивов',
+            what: `Проверяем размер диапазона [${low}..${high}]: ${high} - ${low} = ${diff}. Это ${diff < threshold ? `меньше ${threshold} -> вызываем insertionSort!` : `не меньше ${threshold} -> продолжаем QuickSort с медианой из трёх.`}`,
+            why: 'На маленьких массивах накладные расходы рекурсии выше, чем простой проход сортировкой вставками.',
+            impact: diff < threshold ? `Диапазон [${low}..${high}] сейчас будет отсортирован методом insertionSort.` : 'Переходим к выбору пивота методом medianOfThree.',
+            how: `if (high - low < INSERTION_SORT_THRESHOLD) // ${diff} < ${threshold}`,
+            arr,
+            vars: { low, high, 'high-low': diff, THRESHOLD: threshold },
+            pointers: { low, high },
+            highlights: { activeRange: [low, high], sorted: [...fixedPositions] },
+            aux: { type: 'call_stack', frames: [...callStack] }
+          }));
+
+          if (diff < threshold) {
+            for (let i = low + 1; i <= high; i++) {
+              const key = arr[i];
+              let j = i - 1;
+              while (j >= low && arr[j] > key) {
+                arr[j + 1] = arr[j];
+                j--;
+              }
+              arr[j + 1] = key;
+            }
+            for (let k = low; k <= high; k++) fixedPositions.add(k);
+
+            steps.push(createStep({
+              line: 3,
+              phase: `Вставки на [${low}..${high}]`,
+              title: `insertionSort(arr, ${low}, ${high}) отсортировал малый подмассив`,
+              compName: 'Компонент 1: Сортировка вставками на малом участке',
+              what: `Участок [${low}..${high}] быстро упорядочен вставками: [${arr.slice(low, high + 1).join(', ')}].`,
+              why: 'Гибридный подход (QuickSort + InsertionSort) ускоряет реальное время работы.',
+              impact: `Индексы [${low}..${high}] полностью отсортированы, делаем return из вызова.`,
+              how: `insertionSort(arr, ${low}, ${high}); return;`,
+              arr,
+              vars: { low, high },
+              pointers: { low, high },
+              highlights: { activeRange: [low, high], sorted: [...fixedPositions] },
+              aux: { type: 'call_stack', frames: [...callStack] },
+              logEntry: `InsertionSort [${low}..${high}]: ${formatArrLog(arr, [], [...fixedPositions])}`,
+              isPassMilestone: true
+            }));
+
+            callStack.pop();
+            return;
+          }
+        }
+
+        if (low >= high) {
+          if (low === high) fixedPositions.add(low);
+          steps.push(createStep({
+            line: 2,
+            phase: `База рекурсии [${low}..${high}]`,
+            title: `Базовый случай: low (${low}) >= high (${high}) -> return`,
+            compName: 'Компонент 1: Рекурсивное управление и база',
+            what: `Подмассив [${low}..${high}] содержит ${low === high ? 'всего 1 элемент' : '0 элементов'}. Выходим из рекурсивного вызова.`,
+            why: 'Массив из одного или нуля элементов уже отсортирован по определению.',
+            impact: 'Возвращаемся на уровень выше по стеку вызовов.',
+            how: `if (low >= high) return; // ${low} >= ${high}`,
+            arr,
+            vars: { low, high },
+            highlights: { sorted: [...fixedPositions] },
+            aux: { type: 'call_stack', frames: [...callStack] }
+          }));
+          callStack.pop();
+          return;
+        }
+
+        if (isOpt) {
+          const mid = low + Math.floor((high - low) / 2);
+          if (arr[low] > arr[mid]) { const t = arr[low]; arr[low] = arr[mid]; arr[mid] = t; }
+          if (arr[low] > arr[high]) { const t = arr[low]; arr[low] = arr[high]; arr[high] = t; }
+          if (arr[mid] > arr[high]) { const t = arr[mid]; arr[mid] = arr[high]; arr[high] = t; }
+          const t = arr[mid]; arr[mid] = arr[high]; arr[high] = t;
+
+          steps.push(createStep({
+            line: 8,
+            phase: `Медиана трёх [${low}, ${mid}, ${high}]`,
+            title: `medianOfThree выбрала пивот ${arr[high]} и поместила в arr[${high}]`,
+            compName: 'Компонент 2: Медиана из трёх (medianOfThree)',
+            what: `Упорядочили тройку элементов (low=${low}, mid=${mid}, high=${high}) и переставили медиану (${arr[high]}) в конец диапазона [${high}] в качестве пивота.`,
+            why: 'Выбор медианы из 3 элементов страхует от неудачного пивота на уже отсортированных данных.',
+            impact: `Теперь в arr[${high}] стоит сбалансированный пивот ${arr[high]}.`,
+            how: `int median = medianOfThree(arr, ${low}, ${high}); swap(arr, median, ${high});`,
+            arr,
+            vars: { low, mid, high, pivot: arr[high] },
+            pointers: { low, mid, pivot: high },
+            highlights: { pivot: high, activeRange: [low, high], sorted: [...fixedPositions] },
+            aux: { type: 'call_stack', frames: [...callStack] }
+          }));
+        }
+
+        // Partition
+        const pivot = arr[high];
+        let i = low - 1;
+
+        steps.push(createStep({
+          line: isOpt ? 9 : 8,
+          phase: `Partition [${low}..${high}]`,
+          title: `Начало партиционирования вокруг пивота arr[${high}] = ${pivot}`,
+          compName: 'Компонент 2: Выбор пивота',
+          what: `Берём последний элемент диапазона как опорный: pivot = arr[${high}] (${pivot}). Указатель границы меньших элементов i = ${i}.`,
+          why: 'Сейчас курсор j пробежит от low до high - 1 и перебросит все элементы <= pivot левее или на границу i.',
+          impact: `Пивот зафиксирован на [${high}] (число ${pivot}).`,
+          how: `int pivot = arr[${high}]; int i = ${low} - 1;`,
+          arr,
+          vars: { low, high, pivot, i },
+          pointers: { low, pivot: high },
+          highlights: { pivot: high, activeRange: [low, high], sorted: [...fixedPositions] },
+          aux: { type: 'call_stack', frames: [...callStack] }
+        }));
+
+        for (let j = low; j < high; j++) {
+          const isLe = arr[j] <= pivot;
+          steps.push(createStep({
+            line: isOpt ? 9 : 11,
+            phase: `Partition [${low}..${high}], j = ${j}`,
+            title: `Сравнение arr[${j}] (${arr[j]}) <= pivot (${pivot})`,
+            compName: 'Компонент 3: Партиционирование вокруг пивота',
+            what: `Проверяем элемент arr[${j}] = ${arr[j]} относительно пивота ${pivot}. Условие ${arr[j]} <= ${pivot} ${isLe ? 'ИСТИННО' : 'ЛОЖНО'}.`,
+            why: 'Элементы <= пивота должны оказаться в левой части (индексы от low до i), а элементы > пивота остаться правее i.',
+            impact: isLe
+              ? `Увеличиваем границу i до ${i + 1} и меняем местами arr[${i + 1}] (${arr[i + 1]}) и arr[${j}] (${arr[j]}).`
+              : `Элемент ${arr[j]} больше пивота, поэтому i не меняется (${i}).`,
+            how: `if (arr[j] <= pivot) // ${arr[j]} <= ${pivot} -> ${isLe}`,
+            arr,
+            vars: { low, high, pivot, i, j },
+            pointers: { i: Math.max(low, i), j, pivot: high },
+            highlights: { comparing: [j], pivot: high, activeRange: [low, high], sorted: [...fixedPositions] },
+            aux: { type: 'call_stack', frames: [...callStack] }
+          }));
+
+          if (isLe) {
+            i++;
+            const tmp = arr[i];
+            arr[i] = arr[j];
+            arr[j] = tmp;
+
+            steps.push(createStep({
+              line: isOpt ? 9 : 13,
+              phase: `Partition [${low}..${high}], swap`,
+              title: `Сдвиг границы i = ${i} и обмен arr[${i}] ↔ arr[${j}]`,
+              compName: 'Компонент 3: Партиционирование вокруг пивота',
+              what: `Сдвинули границу i = ${i} и поменяли местами arr[${i}] и arr[${j}]. Теперь число ${arr[i]} находится в зоне <= pivot.`,
+              why: 'Поддерживаем инвариант: все ячейки от low до i содержат числа <= pivot.',
+              impact: `Массив на участке [${low}..${high}]: [${arr.slice(low, high + 1).join(', ')}].`,
+              how: `i++; swap(arr, ${i}, ${j});`,
+              arr,
+              vars: { low, high, pivot, i, j },
+              pointers: { i, j, pivot: high },
+              highlights: { swapping: [i, j], pivot: high, activeRange: [low, high], sorted: [...fixedPositions] },
+              aux: { type: 'call_stack', frames: [...callStack] }
+            }));
+          }
+        }
+
+        const pivotIndex = i + 1;
+        const tmp = arr[pivotIndex];
+        arr[pivotIndex] = arr[high];
+        arr[high] = tmp;
+        fixedPositions.add(pivotIndex);
+
+        steps.push(createStep({
+          line: isOpt ? 9 : 16,
+          phase: `Пивот установлен на [${pivotIndex}]`,
+          title: `Ставим пивот (${pivot}) на финальное место i + 1 = [${pivotIndex}]`,
+          compName: 'Компонент 4: Установка пивота на финальное место',
+          what: `Меняем местами arr[${pivotIndex}] (${tmp}) и пивот arr[${high}] (${pivot}). Возвращаем pivotIndex = ${pivotIndex}.`,
+          why: 'Все элементы левее индекса ' + pivotIndex + ' <= ' + pivot + ', а правее — больше. Значит, пивот ' + pivot + ' встал на своё окончательное место во всём массиве!',
+          impact: `Индекс [${pivotIndex}] (число ${pivot}) навсегда отсортирован. Осталось рекурсивно отсортировать левую часть [${low}..${pivotIndex - 1}] и правую [${pivotIndex + 1}..${high}].`,
+          how: `swap(arr, i + 1, high); return ${pivotIndex};`,
+          arr,
+          vars: { low, high, pivot, pivotIndex },
+          pointers: { pivotIndex },
+          highlights: { swapping: [pivotIndex, high], sorted: [...fixedPositions], activeRange: [low, high] },
+          aux: { type: 'call_stack', frames: [...callStack] },
+          logEntry: `Partition [${low}..${high}]: пивот (${pivot}) встал в [${pivotIndex}] -> ${formatArrLog(arr, [pivotIndex], [...fixedPositions])}`,
+          isPassMilestone: true
+        }));
+
+        recQuick(low, pivotIndex - 1);
+        recQuick(pivotIndex + 1, high);
+        callStack.pop();
+      }
+
+      recQuick(0, arr.length - 1);
+
+      steps.push(createStep({
+        line: isOpt ? 13 : 6,
+        phase: 'Готово',
+        title: 'Быстрая сортировка завершена',
+        compName: 'Завершение метода',
+        what: `Все рекурсивные вызовы завершились. Массив отсортирован: [${arr.join(', ')}].`,
+        why: 'Каждое разбиение ставило пивот на финальное место, пока все подмассивы не сошлись к базовому случаю.',
+        impact: 'Итоговый упорядоченный массив.',
+        how: '// Конец quickSort',
+        arr,
+        vars: { status: 'SORTED' },
+        highlights: { sorted: arr.map((_, idx) => idx) },
+        aux: { type: 'call_stack', frames: [] },
+        logEntry: `Финал: ${formatArrLog(arr, [], arr.map((_, idx) => idx))}`,
+        isPassMilestone: true
+      }));
+
+      return steps;
+    }
+
+    /* ---------------- 05. MERGE SORT ---------------- */
+    function generateMergeSteps() {
+      const arr = [5, 3, 8, 1, 2, 7, 6, 4];
+      const steps = [];
+      const callStack = [];
+
+      steps.push(createStep({
+        line: 1,
+        phase: 'Инициализация',
+        title: 'Старт сортировки слиянием (MergeSort)',
+        compName: 'Вход в метод',
+        what: `Запускаем mergeSort(arr, 0, ${arr.length - 1}) для массива из ${arr.length} элементов: [${arr.join(', ')}].`,
+        why: 'Алгоритм сначала рекурсивно делит массив пополам до единичных элементов, а на обратном ходе собирает (merge) отсортированные половинки.',
+        impact: `Начинаем рекурсивное дерево вызовов с корня [0..${arr.length - 1}].`,
+        how: `mergeSort(arr, 0, ${arr.length - 1});`,
+        arr,
+        vars: { left: 0, right: arr.length - 1 },
+        aux: { type: 'merge', leftArr: [], rightArr: [], i: 0, j: 0, k: 0, callStack: [`mergeSort(0, ${arr.length - 1})`] },
+        logEntry: `Оригинал: ${formatArrLog(arr)}`,
+        isPassMilestone: true
+      }));
+
+      function recMergeSort(left, right) {
+        callStack.push(`mergeSort(${left}, ${right})`);
+
+        if (left < right) {
+          const mid = left + Math.floor((right - left) / 2);
+
+          steps.push(createStep({
+            line: 3,
+            phase: `Разбивка [${left}..${right}]`,
+            title: `Делим диапазон [${left}..${right}] пополам: mid = ${mid}`,
+            compName: 'Компонент 1: Рекурсивная разбивка по mid',
+            what: `Вычисляем середину mid = ${left} + (${right} - ${left}) / 2 = ${mid}. Делим участок на левый [${left}..${mid}] и правый [${mid + 1}..${right}].`,
+            why: 'Чтобы слить два массива за O(n), они сначала сами должны быть отсортированы. Поэтому проваливаемся до базового случая (1 элемент).',
+            impact: `Уходим в рекурсию для левой половины [${left}..${mid}], а затем для правой [${mid + 1}..${right}].`,
+            how: `int mid = left + (right - left) / 2; // mid = ${mid}`,
+            arr,
+            vars: { left, mid, right },
+            pointers: { left, mid, right },
+            highlights: { activeRange: [left, right] },
+            aux: { type: 'merge', leftArr: [], rightArr: [], i: 0, j: 0, k: left, callStack: [...callStack] }
+          }));
+
+          recMergeSort(left, mid);
+          recMergeSort(mid + 1, right);
+
+          // MERGE
+          const leftArr = arr.slice(left, mid + 1);
+          const rightArr = arr.slice(mid + 1, right + 1);
+
+          steps.push(createStep({
+            line: 12,
+            phase: `Сборка merge(${left}, ${mid}, ${right})`,
+            title: `Копируем половинки в leftArr [${leftArr.join(', ')}] и rightArr [${rightArr.join(', ')}]`,
+            compName: 'Компонент 2: Временные массивы leftArr / rightArr',
+            what: `Создаём временные массивы leftArr (длина ${leftArr.length}) и rightArr (длина ${rightArr.length}) и копируем туда данные через System.arraycopy.`,
+            why: 'Сборка происходит прямо поверх оригинального участка arr[' + left + '..' + right + '], поэтому исходные половинки нужно сохранить во временной памяти O(n).',
+            impact: `leftArr = [${leftArr.join(', ')}], rightArr = [${rightArr.join(', ')}]. Указатели: i = 0, j = 0, k = ${left}.`,
+            how: 'System.arraycopy(arr, left, leftArr, ...); System.arraycopy(arr, mid + 1, rightArr, ...);',
+            arr,
+            vars: { left, mid, right, i: 0, j: 0, k: left },
+            pointers: { left, right, k: left },
+            highlights: { activeRange: [left, right] },
+            aux: { type: 'merge', leftArr, rightArr, i: 0, j: 0, k: left, callStack: [...callStack] }
+          }));
+
+          let i = 0, j = 0, k = left;
+          while (i < leftArr.length && j < rightArr.length) {
+            const takeLeft = leftArr[i] <= rightArr[j];
+            const chosenVal = takeLeft ? leftArr[i] : rightArr[j];
+            arr[k] = chosenVal;
+
+            steps.push(createStep({
+              line: takeLeft ? 16 : 17,
+              phase: `Слияние в [${left}..${right}]`,
+              title: `Сравнение leftArr[${i}] (${leftArr[i]}) и rightArr[${j}] (${rightArr[j]}) -> пишем ${chosenVal} в arr[${k}]`,
+              compName: 'Компонент 3: Слияние с выбором минимума',
+              what: `Сравниваем текущие элементы двух подмассивов: ${leftArr[i]} и ${rightArr[j]}. Меньший (${chosenVal}) берём из ${takeLeft ? 'левого (leftArr)' : 'правого (rightArr)'} и кладём в итоговый массив arr[${k}].`,
+              why: 'На каждом шаге выбираем минимальный из двух кандидатов, обеспечивая строгий порядок возрастания.',
+              impact: `В ячейку arr[${k}] записано ${chosenVal}. Увеличиваем индекс ${takeLeft ? 'i' : 'j'} и общий индекс записи k.`,
+              how: takeLeft ? `arr[${k}] = leftArr[${i}]; i++; k++;` : `arr[${k}] = rightArr[${j}]; j++; k++;`,
+              arr,
+              vars: { left, mid, right, i: takeLeft ? i + 1 : i, j: takeLeft ? j : j + 1, k: k + 1 },
+              pointers: { k },
+              highlights: { swapping: [k], activeRange: [left, right] },
+              aux: { type: 'merge', leftArr, rightArr, i: takeLeft ? i + 1 : i, j: takeLeft ? j : j + 1, k: k + 1, callStack: [...callStack] }
+            }));
+
+            if (takeLeft) i++; else j++;
+            k++;
+          }
+
+          while (i < leftArr.length || j < rightArr.length) {
+            const fromLeft = i < leftArr.length;
+            const val = fromLeft ? leftArr[i] : rightArr[j];
+            arr[k] = val;
+            if (fromLeft) i++; else j++;
+            k++;
+
+            steps.push(createStep({
+              line: fromLeft ? 20 : 21,
+              phase: `Докопирование хвоста [${left}..${right}]`,
+              title: `Переносим остаток ${val} из ${fromLeft ? 'leftArr' : 'rightArr'} в arr[${k - 1}]`,
+              compName: 'Компонент 4: Докопирование остатков',
+              what: `Один из подмассивов исчерпан. Копируем оставшийся элемент ${val} из ${fromLeft ? 'левого' : 'правого'} подмассива в arr[${k - 1}].`,
+              why: 'Из-за отсутствия симметрии в одном из подмассивов всегда остаются самые крупные элементы, которые уже отсортированы между собой.',
+              impact: `Участок [${left}..${right}] полностью собран: [${arr.slice(left, right + 1).join(', ')}].`,
+              how: fromLeft ? 'while (i < leftArr.length) arr[k++] = leftArr[i++];' : 'while (j < rightArr.length) arr[k++] = rightArr[j++];',
+              arr,
+              vars: { left, mid, right, i, j, k },
+              pointers: { k: k - 1 },
+              highlights: { swapping: [k - 1], activeRange: [left, right], sorted: right - left === arr.length - 1 ? arr.map((_, idx) => idx) : [] },
+              aux: { type: 'merge', leftArr, rightArr, i, j, k, callStack: [...callStack] }
+            }));
+          }
+
+          steps.push(createStep({
+            line: 22,
+            phase: `Итог слияния [${left}..${right}]`,
+            title: `Диапазон [${left}..${right}] собран и отсортирован: [${arr.slice(left, right + 1).join(', ')}]`,
+            compName: 'Компонент 3-4: Завершение merge',
+            what: `Подмассив от индекса ${left} до ${right} теперь полностью упорядочен.`,
+            why: 'Этот отсортированный фрагмент теперь готов к слиянию на следующем, более высоком уровне рекурсии.',
+            impact: `Текущий вид всего массива: [${arr.join(', ')}].`,
+            how: `// Завершён merge(arr, ${left}, ${mid}, ${right})`,
+            arr,
+            vars: { left, mid, right },
+            highlights: { activeRange: [left, right], sorted: right - left === arr.length - 1 ? arr.map((_, idx) => idx) : [] },
+            aux: { type: 'merge', leftArr, rightArr, i, j, k, callStack: [...callStack] },
+            logEntry: `Merge [${left}..${right}]: [${leftArr.join(',')}] + [${rightArr.join(',')}] -> ${formatArrLog(arr, Array.from({length: right-left+1}, (_,x)=>left+x))}`,
+            isPassMilestone: true
+          }));
+        }
+
+        callStack.pop();
+      }
+
+      recMergeSort(0, arr.length - 1);
+      return steps;
+    }
+
+    /* ---------------- 06. HEAP SORT (HANDMADE & SYSTEM PRIORITY QUEUE) ---------------- */
+    function generateHeapSteps(variationId) {
+      const arr = [5, 3, 8, 1, 2, 7, 6, 4];
+      const steps = [];
+
+      if (variationId === 'heap_system') {
+        const desc = state.heapSystemDescending;
+        const pq = [];
+
+        steps.push(createStep({
+          line: 2,
+          phase: 'Инициализация PriorityQueue',
+          title: `Создаём системную кучу (${desc ? 'Max-Heap: по убыванию' : 'Min-Heap: по возрастанию'})`,
+          compName: 'Компонент 1: Создание PriorityQueue',
+          what: `Инициализируем стандартную коллекцию PriorityQueue<Integer>${desc ? ' с компаратором Collections.reverseOrder()' : ''}.`,
+          why: 'Системная куча автоматически поддерживает минимальный (или максимальный) элемент в корне при каждом добавлении и извлечении.',
+          impact: 'Создана пустая очередь с приоритетом в памяти.',
+          how: desc ? 'new PriorityQueue<>(Collections.reverseOrder());' : 'new PriorityQueue<>();',
+          arr,
+          vars: { mode: desc ? 'Max-Heap (убыв.)' : 'Min-Heap (возр.)', 'heap.size': 0 },
+          aux: { type: 'heap_tree', heapArr: [], heapSize: 0, isSystem: true },
+          logEntry: `Оригинал: ${formatArrLog(arr)}`,
+          isPassMilestone: true
+        }));
+
+        for (let idx = 0; idx < arr.length; idx++) {
+          const num = arr[idx];
+          pq.push(num);
+          pq.sort((a, b) => desc ? b - a : a - b);
+
+          steps.push(createStep({
+            line: 4,
+            phase: `Наполнение кучи (offer)`,
+            title: `heap.offer(${num}) — добавляем элемент arr[${idx}] в кучу`,
+            compName: 'Компонент 2: Наполнение кучи (offer)',
+            what: `Отправляем число ${num} в PriorityQueue. Внутри кучи оно всплывает (siftUp), и на вершине кучи сейчас находится ${pq[0]}.`,
+            why: 'Закидываем все элементы в структуру кучи, чтобы она взяла на себя упорядочивание.',
+            impact: `Размер кучи: ${pq.length}, корень кучи: ${pq[0]}.`,
+            how: `heap.offer(${num});`,
+            arr,
+            vars: { num, 'heap.peek()': pq[0], 'heap.size': pq.length },
+            pointers: { in: idx },
+            highlights: { comparing: [idx] },
+            aux: { type: 'heap_tree', heapArr: [...pq], heapSize: pq.length, isSystem: true, activeNodes: [0] }
+          }));
+        }
+
+        steps.push(createStep({
+          line: 5,
+          phase: 'Куча собрана',
+          title: `Все ${pq.length} элементов в PriorityQueue. Корень = ${pq[0]}`,
+          compName: 'Компонент 2: Наполнение завершено',
+          what: `Фаза загрузки завершена. Теперь будем по одному извлекать корень через poll() и перезаписывать массив arr слева направо.`,
+          why: 'Метод poll() всегда возвращает самый приоритетный элемент (минимум или максимум) за O(log n).',
+          impact: 'Переходим ко второму циклу.',
+          how: '// Переход к циклу poll()',
+          arr,
+          vars: { 'heap.size': pq.length, root: pq[0] },
+          aux: { type: 'heap_tree', heapArr: [...pq], heapSize: pq.length, isSystem: true },
+          logEntry: `Вся куча собрана (offer): корень = ${pq[0]}`,
+          isPassMilestone: true
+        }));
+
+        const sortedIndices = [];
+        for (let i = 0; i < arr.length; i++) {
+          const polled = pq.shift();
+          arr[i] = polled;
+          sortedIndices.push(i);
+
+          steps.push(createStep({
+            line: 7,
+            phase: `Извлечение i = ${i}`,
+            title: `arr[${i}] = heap.poll() -> извлечён корень ${polled}`,
+            compName: 'Компонент 3: Извлечение по порядку (poll)',
+            what: `Достаём корень ${polled} из кучи и записываем в arr[${i}]. В куче осталось элементов: ${pq.length}.`,
+            why: 'Последовательное извлечение корня кучи выдаёт элементы в строго отсортированном порядке.',
+            impact: `Ячейка arr[${i}] = ${polled} отсортирована.`,
+            how: `arr[${i}] = heap.poll(); // ${polled}`,
+            arr,
+            vars: { i, polled, 'heap.size': pq.length },
+            pointers: { i },
+            highlights: { swapping: [i], sorted: [...sortedIndices] },
+            aux: { type: 'heap_tree', heapArr: [...pq], heapSize: pq.length, isSystem: true },
+            logEntry: i === arr.length - 1 ? `Финал (poll): ${formatArrLog(arr, [], sortedIndices)}` : null,
+            isPassMilestone: i === arr.length - 1
+          }));
+        }
+
+        return steps;
+      }
+
+      // Классическая самодельная куча HandMadeHeapSort (In-Place Max-Heap)
+      let size = arr.length;
+      const sortedTail = [];
+
+      steps.push(createStep({
+        line: 3,
+        phase: 'Фаза 1: buildMaxHeap()',
+        title: `Старт HandMadeHeapSort: строим Max-Heap прямо в массиве (size = ${size})`,
+        compName: 'Компонент 1: Построение Max-Heap',
+        what: `Представляем массив [${arr.join(', ')}] как бинарное дерево. Начинаем вызывать siftDown(i) от последнего родительского узла i = size/2 - 1 (${Math.floor(size / 2) - 1}) до корня 0.`,
+        why: 'Листья дерева (индексы от size/2 до size-1) не имеют детей и уже являются тривиальными кучами. Просеивать нужно только узлы-родители снизу вверх.',
+        impact: `Первый проверяемый родитель: i = ${Math.floor(size / 2) - 1} (число ${arr[Math.floor(size / 2) - 1]}).`,
+        how: 'for (int i = size / 2 - 1; i >= 0; i--) siftDown(i);',
+        arr,
+        vars: { size, 'startParent': Math.floor(size / 2) - 1 },
+        aux: { type: 'heap_tree', heapArr: [...arr], heapSize: size, activeNodes: [] },
+        logEntry: `Оригинал до buildMaxHeap: ${formatArrLog(arr)}`,
+        isPassMilestone: true
+      }));
+
+      function siftDownTrace(i, phaseLabel) {
+        let maxIndex = i;
+        const left = 2 * i + 1;
+        const right = 2 * i + 2;
+
+        if (left < size && arr[left] > arr[maxIndex]) maxIndex = left;
+        if (right < size && arr[right] > arr[maxIndex]) maxIndex = right;
+
+        const childrenInfo = [];
+        if (left < size) childrenInfo.push(`left[${left}]=${arr[left]}`);
+        if (right < size) childrenInfo.push(`right[${right}]=${arr[right]}`);
+
+        steps.push(createStep({
+          line: 16,
+          phase: phaseLabel,
+          title: `siftDown(${i}): проверяем узел arr[${i}] (${arr[i]}) и его детей (${childrenInfo.join(', ') || 'нет детей'})`,
+          compName: 'Компонент 3: Просеивание вниз (siftDown)',
+          what: `Для узла i = ${i} (${arr[i]}) вычисляем индексы детей в массиве: left = 2*${i}+1 = ${left}, right = 2*${i}+2 = ${right}. Максимум среди тройки находится на индексе maxIndex = ${maxIndex} (${arr[maxIndex]}).`,
+          why: 'В Max-Heap каждый родитель обязан быть >= обоих своих детей. Если ребёнок больше родителя, они должны поменяться местами.',
+          impact: maxIndex !== i
+            ? `Ребёнок arr[${maxIndex}] (${arr[maxIndex]}) больше родителя arr[${i}] (${arr[i]}) -> сейчас выполним swap(${i}, ${maxIndex}) и продолжим siftDown(${maxIndex}).`
+            : `Узел arr[${i}] (${arr[i]}) уже больше или равен своим детям. Просеивание этой ветки завершено.`,
+          how: `int left = 2*${i}+1 (${left}), right = 2*${i}+2 (${right}); maxIndex = ${maxIndex};`,
+          arr,
+          vars: { size, i, left, right, maxIndex },
+          pointers: { i, ...(left < size ? { left } : {}), ...(right < size ? { right } : {}) },
+          highlights: { comparing: [i, ...(left < size ? [left] : []), ...(right < size ? [right] : [])], sorted: [...sortedTail] },
+          aux: { type: 'heap_tree', heapArr: [...arr], heapSize: size, activeNodes: [i, maxIndex] }
+        }));
+
+        if (maxIndex !== i) {
+          const tmp = arr[i];
+          arr[i] = arr[maxIndex];
+          arr[maxIndex] = tmp;
+
+          steps.push(createStep({
+            line: 18,
+            phase: phaseLabel,
+            title: `Обмен в дереве: родитель [${i}] ↔ больший ребёнок [${maxIndex}] (${arr[i]} ↔ ${arr[maxIndex]})`,
+            compName: 'Компонент 3: Просеивание вниз (siftDown)',
+            what: `Поменяли местами узлы [${i}] и [${maxIndex}]. Число ${arr[i]} поднялось выше, а число ${arr[maxIndex]} опустилось на индекс [${maxIndex}].`,
+            why: 'Восстанавливаем свойство кучи и рекурсивно проверяем, не нарушилось ли оно ниже по дереву.',
+            impact: `Вызываем siftDown(${maxIndex}).`,
+            how: `swap(${i}, ${maxIndex}); siftDown(${maxIndex});`,
+            arr,
+            vars: { size, i, maxIndex },
+            pointers: { i, maxIndex },
+            highlights: { swapping: [i, maxIndex], sorted: [...sortedTail] },
+            aux: { type: 'heap_tree', heapArr: [...arr], heapSize: size, activeNodes: [i, maxIndex] }
+          }));
+
+          siftDownTrace(maxIndex, phaseLabel);
+        }
+      }
+
+      for (let i = Math.floor(size / 2) - 1; i >= 0; i--) {
+        siftDownTrace(i, `Сборка кучи (i=${i})`);
+      }
+
+      steps.push(createStep({
+        line: 9,
+        phase: 'Max-Heap построена!',
+        title: `Первичная куча готова! Максимум всего массива (${arr[0]}) находится в корне [0]`,
+        compName: 'Компонент 1: Построение Max-Heap завершено',
+        what: `Метод buildMaxHeap() завершил работу. Посмотрите на дерево: каждый родитель больше своих детей, а в корне arr[0] гарантированно стоит максимум (${arr[0]}).`,
+        why: 'Теперь мы можем один за другим забирать максимум из корня [0] и ставить его в конец массива!',
+        impact: `Переходим к циклу извлечения максимума extractMaxToPosition(i) от i = ${size - 1} до 1.`,
+        how: '// Конец buildMaxHeap()',
+        arr,
+        vars: { size, 'корень[0]': arr[0] },
+        pointers: { root: 0 },
+        highlights: { pivot: 0 },
+        aux: { type: 'heap_tree', heapArr: [...arr], heapSize: size, activeNodes: [0] },
+        logEntry: `Max-Heap построена: ${formatArrLog(arr, [0])} <- корень [0] = ${arr[0]}`,
+        isPassMilestone: true
+      }));
+
+      for (let pos = size - 1; pos > 0; pos--) {
+        const maxVal = arr[0];
+        const lastVal = arr[pos];
+        arr[0] = lastVal;
+        arr[pos] = maxVal;
+        size--;
+        sortedTail.unshift(pos);
+
+        steps.push(createStep({
+          line: 12,
+          phase: `Извлечение в pos = ${pos}`,
+          title: `extractMaxToPosition(${pos}): меняем корень (${maxVal}) с концом кучи [${pos}] (${lastVal}) и уменьшаем size до ${size}`,
+          compName: 'Компонент 2: Извлечение максимума в конец',
+          what: `Максимум кучи (${maxVal}) отправляется из корня [0] на своё финальное место [${pos}]. Размер кучи уменьшается: size = ${size}. На вершину временно попало число ${lastVal}.`,
+          why: 'Именно так достигается сортировка на месте (in-place O(1)): отсортированный хвост растёт в конце того же массива, где сжимается куча!',
+          impact: `Индекс [${pos}] (число ${maxVal}) навсегда отсортирован. Сейчас вызовем siftDown(0), чтобы просеять ${lastVal} и вывести в корень новый максимум.`,
+          how: `swap(0, ${pos}); size--; siftDown(0);`,
+          arr,
+          vars: { pos, size, 'в хвост': maxVal },
+          pointers: { root: 0, pos },
+          highlights: { swapping: [0, pos], sorted: [...sortedTail] },
+          aux: { type: 'heap_tree', heapArr: [...arr], heapSize: size, activeNodes: [0] },
+          logEntry: `Извлечён max=${maxVal} в [${pos}]: ${formatArrLog(arr, [pos], sortedTail)} (размер кучи=${size})`,
+          isPassMilestone: true
+        }));
+
+        siftDownTrace(0, `Починка корня (size=${size})`);
+      }
+
+      sortedTail.unshift(0);
+      steps.push(createStep({
+        line: 7,
+        phase: 'Готово',
+        title: 'Пирамидальная сортировка завершена!',
+        compName: 'Завершение метода',
+        what: `Массив полностью отсортирован на месте (O(1) памяти) за гарантированное время O(n log n): [${arr.join(', ')}].`,
+        why: 'Все элементы поочерёдно побывали в корне Max-Heap и были переставлены в конец.',
+        impact: 'Готовый отсортированный массив.',
+        how: '// Конец heapSort',
+        arr,
+        vars: { size: 1, status: 'SORTED' },
+        highlights: { sorted: [...sortedTail] },
+        aux: { type: 'heap_tree', heapArr: [...arr], heapSize: 0, activeNodes: [] },
+        logEntry: `Финал: ${formatArrLog(arr, [], sortedTail)}`,
+        isPassMilestone: true
+      }));
+
+      return steps;
+    }
+
+    // Диспетчер генерации шагов
+    function buildStepsForCurrentSelection() {
+      const algo = ALGORITHMS[state.algoIdx];
+      const variation = algo.variations[state.varIdx];
+
+      switch (variation.id) {
+        case 'bubble_base':
+        case 'bubble_opt':
+          return generateBubbleSteps(variation.id);
+        case 'selection_base':
+          return generateSelectionSteps();
+        case 'insertion_while':
+        case 'insertion_readable':
+        case 'insertion_for':
+          return generateInsertionSteps(variation.id);
+        case 'quick_base':
+        case 'quick_opt':
+        case 'quick_iter':
+          return generateQuickSteps(variation.id);
+        case 'merge_base':
+          return generateMergeSteps();
+        case 'heap_handmade':
+        case 'heap_system':
+          return generateHeapSteps(variation.id);
+        default:
+          return generateBubbleSteps('bubble_base');
+      }
+    }
+
+    /*************************************************************************
+     * 4. РЕНДЕРИНГ UI: ВКЛАДКИ, КОД С КОМПОНЕНТАМИ, СЦЕНА И ТАБЛИЦА DATA FLOW
+     *************************************************************************/
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // Простая и аккуратная подсветка Java-синтаксиса
+    function highlightJavaSyntax(rawText) {
+      let s = escapeHtml(rawText);
+      // Ключевые слова
+      s = s.replace(/\b(public|private|static|void|int|boolean|for|while|if|else|break|return|new|this)\b/g, '<span class="syn-kw">$1</span>');
+      // Классы и типы
+      s = s.replace(/\b(Stack|PriorityQueue|Integer|System|Collections)\b/g, '<span class="syn-type">$1</span>');
+      // Числа
+      s = s.replace(/\b(\d+)\b/g, '<span class="syn-num">$1</span>');
+      // Методы
+      s = s.replace(/\b(bubbleSort|bubbleSortOptimized|selectionSort|insertionSort|insertionSortReadable|insertionSortFor|quickSort|partition|medianOfThree|swap|mergeSort|merge|arraycopy|heapSort|buildMaxHeap|extractMaxToPosition|siftDown|offer|poll|push|pop|isEmpty)\b/g, '<span class="syn-fn">$1</span>');
+      return s;
+    }
+
+    function renderTopTabs() {
+      const container = document.getElementById('algoTabs');
+      container.innerHTML = ALGORITHMS.map((algo, idx) => {
+        const active = idx === state.algoIdx;
+        return `
+          <button onclick="selectAlgorithm(${idx})"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${
+              active
+                ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20'
+                : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+            }">
+            <span>${algo.shortTitle}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderVariationTabsAndSpecialToggles() {
+      const algo = ALGORITHMS[state.algoIdx];
+      const variation = algo.variations[state.varIdx];
+
+      document.getElementById('currentFileBadge').textContent = algo.fileName;
+      document.getElementById('codeHeaderTitle').textContent = variation.methodSignature;
+      document.getElementById('authorCodeNote').innerHTML = `<strong class="text-sky-400">Заметка автора к коду:</strong> ${variation.authorNote}`;
+
+      // Рендерим переключатели вариаций внутри файла
+      const varContainer = document.getElementById('variationTabs');
+      varContainer.innerHTML = algo.variations.map((v, idx) => {
+        const active = idx === state.varIdx;
+        return `
+          <button onclick="selectVariation(${idx})"
+            class="px-3 py-1 rounded-lg text-xs font-medium transition border ${
+              active
+                ? 'bg-indigo-500/25 text-indigo-200 border-indigo-400/50 shadow-sm'
+                : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200 hover:bg-slate-800'
+            }">
+            ${v.title}
+          </button>
+        `;
+      }).join('');
+
+      // Специальные переключатели для наглядного тестирования особых веток кода
+      const specContainer = document.getElementById('specialToggleContainer');
+      specContainer.innerHTML = '';
+
+      if (variation.id === 'bubble_opt') {
+        specContainer.innerHTML = `
+          <button onclick="toggleBubblePreset()"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-medium border transition ${
+              state.bubblePresetNearlySorted
+                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+            }">
+            ${state.bubblePresetNearlySorted ? '✓ Массив [1,2,5,3,8] (ранний выход)' : 'Тест раннего выхода: [1,2,5,3,8]'}
+          </button>
+        `;
+      } else if (variation.id === 'quick_opt') {
+        specContainer.innerHTML = `
+          <button onclick="toggleQuickThreshold()"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-medium border transition ${
+              state.quickOptLowThreshold
+                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+            }">
+            ${state.quickOptLowThreshold ? '✓ Порог = 3 (показана и медиана, и вставки)' : 'Порог = 10 (переключить на 3 для показа медианы)'}
+          </button>
+        `;
+      } else if (variation.id === 'heap_system') {
+        specContainer.innerHTML = `
+          <button onclick="toggleHeapSystemOrder()"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-medium border transition ${
+              state.heapSystemDescending
+                ? 'bg-purple-500/20 text-purple-300 border-purple-500/40'
+                : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+            }">
+            Режим: ${state.heapSystemDescending ? 'По убыванию (maxHeap)' : 'По возрастанию (minHeap)'}
+          </button>
+        `;
+      }
+    }
+
+    function renderCodePanel() {
+      const algo = ALGORITHMS[state.algoIdx];
+      const variation = algo.variations[state.varIdx];
+      const step = state.steps[state.currentStepIdx];
+
+      // Легенда компонентов
+      const legendEl = document.getElementById('componentLegend');
+      if (state.showComponents) {
+        legendEl.classList.remove('hidden');
+        legendEl.innerHTML = variation.components.map(c => `
+          <span class="px-2 py-0.5 rounded border font-medium ${c.badgeCls}">
+            ${c.name}
+          </span>
+        `).join('');
+      } else {
+        legendEl.classList.add('hidden');
+      }
+
+      // Код построчно
+      const compMap = {};
+      variation.components.forEach(c => { compMap[c.id] = c; });
+
+      const codeEl = document.getElementById('codeContainer');
+      codeEl.innerHTML = variation.code.map(lineObj => {
+        const isActive = step && step.line === lineObj.ln;
+        const compInfo = state.showComponents && lineObj.comp ? compMap[lineObj.comp] : null;
+        const compCls = compInfo ? compInfo.cls : '';
+
+        return `
+          <div id="code-line-${lineObj.ln}" class="code-line flex flex-col px-2 py-0.5 rounded-r ${compCls} ${isActive ? 'active-line' : 'hover:bg-slate-800/40'}">
+            ${state.showComponents && lineObj.compLabel ? `
+              <div class="pl-8 pt-0.5 pb-0.5">
+                <span class="inline-block text-[10px] font-sans font-semibold px-1.5 py-0.2 rounded border ${compInfo ? compInfo.badgeCls : ''}">
+                  ${lineObj.compLabel}
+                </span>
+              </div>
+            ` : ''}
+            <div class="flex items-baseline gap-3">
+              <span class="line-num w-5 text-right select-none text-[11px] text-slate-500 shrink-0">${lineObj.ln}</span>
+              <div class="flex-1 whitespace-pre">${highlightJavaSyntax(lineObj.text)}${
+                state.showComments && lineObj.cmt ? ` <span class="syn-cmt">${escapeHtml(lineObj.cmt)}</span>` : ''
+              }</div>
+              ${isActive ? `<span class="text-[10px] font-bold text-sky-400 px-1.5 py-0.2 rounded bg-sky-500/15 border border-sky-500/30 shrink-0">◀ ШАГ</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStepExplanationAndWatch() {
+      const step = state.steps[state.currentStepIdx];
+      if (!step) return;
+
+      document.getElementById('stepPhaseBadge').textContent = step.phase;
+      document.getElementById('stepTitle').textContent = step.title;
+      document.getElementById('activeComponentBadge').textContent = step.compName;
+
+      document.getElementById('expWhat').textContent = step.what;
+      document.getElementById('expWhy').textContent = step.why;
+      document.getElementById('expImpact').textContent = step.impact;
+      document.getElementById('expHow').textContent = step.how;
+
+      // Переменные (Watch Bar)
+      const watchBar = document.getElementById('varsWatchBar');
+      const entries = Object.entries(step.vars || {});
+      if (entries.length === 0) {
+        watchBar.innerHTML = '<span class="text-slate-500">—</span>';
+      } else {
+        watchBar.innerHTML = entries.map(([k, v]) => `
+          <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700/80 text-slate-300">
+            <span class="text-sky-400">${k}</span> = <strong class="text-amber-300">${v}</strong>
+          </span>
+        `).join('');
+      }
+
+      // Счётчик шагов и слайдер
+      const slider = document.getElementById('stepSlider');
+      slider.max = Math.max(0, state.steps.length - 1);
+      slider.value = state.currentStepIdx;
+      document.getElementById('stepCounter').textContent = `${state.currentStepIdx + 1} / ${state.steps.length}`;
+    }
+
+    function renderArrayStage() {
+      const step = state.steps[state.currentStepIdx];
+      if (!step) return;
+
+      const stage = document.getElementById('arrayStage');
+      const arr = step.arr;
+      const maxVal = Math.max(...arr, 1);
+      const { comparing, swapping, sorted, pivot, activeRange } = step.highlights;
+
+      // Группируем указатели по индексу ячейки
+      const ptrByIdx = {};
+      Object.entries(step.pointers || {}).forEach(([name, idx]) => {
+        if (idx !== null && idx !== undefined && idx >= 0 && idx < arr.length) {
+          if (!ptrByIdx[idx]) ptrByIdx[idx] = [];
+          ptrByIdx[idx].push(name);
+        }
+      });
+
+      const rangeBanner = activeRange
+        ? `<div class="absolute top-2.5 left-3.5 text-[11px] font-mono-code text-slate-400 bg-slate-900/90 px-2.5 py-0.5 rounded border border-slate-800">
+             Активный диапазон: <strong class="text-sky-300">[${activeRange[0]} .. ${activeRange[1]}]</strong>
+           </div>`
+        : '';
+
+      const cellsHtml = arr.map((val, idx) => {
+        const isSwap = swapping.includes(idx);
+        const isCmp = comparing.includes(idx);
+        const isPivot = pivot === idx;
+        const isSorted = sorted.includes(idx);
+        const inRange = !activeRange || (idx >= activeRange[0] && idx <= activeRange[1]);
+
+        let barColor = 'bg-sky-500/70 border-sky-400/60';
+        let boxColor = 'bg-slate-900 border-slate-700 text-slate-100';
+        let statusTag = '';
+
+        if (isSwap) {
+          barColor = 'bg-rose-500 border-rose-300 shadow-lg shadow-rose-500/30';
+          boxColor = 'bg-rose-500/25 border-rose-400 text-rose-100 scale-105';
+          statusTag = 'ОБМЕН';
+        } else if (isCmp) {
+          barColor = 'bg-amber-400 border-amber-200 shadow-lg shadow-amber-400/30';
+          boxColor = 'bg-amber-500/25 border-amber-400 text-amber-100 scale-105';
+          statusTag = 'СРАВН.';
+        } else if (isPivot) {
+          barColor = 'bg-purple-500 border-purple-300 shadow-lg shadow-purple-500/30';
+          boxColor = 'bg-purple-500/25 border-purple-400 text-purple-100';
+          statusTag = 'ОПОРНЫЙ';
+        } else if (isSorted) {
+          barColor = 'bg-emerald-500/85 border-emerald-300';
+          boxColor = 'bg-emerald-500/20 border-emerald-500/60 text-emerald-200';
+          statusTag = 'ГОТОВО';
+        }
+
+        const dimClass = !inRange && !isSorted ? 'opacity-40' : '';
+        const heightPx = Math.max(22, Math.round((val / maxVal) * 88));
+        const ptrs = ptrByIdx[idx] || [];
+
+        return `
+          <div class="array-cell flex flex-col items-center justify-end w-12 sm:w-16 ${dimClass}">
+            <!-- Status Micro Label -->
+            <div class="h-4 mb-1 flex items-center justify-center">
+              ${statusTag ? `<span class="text-[9px] font-mono-code font-bold tracking-tighter px-1 rounded bg-slate-900/90 text-slate-300 border border-slate-700">${statusTag}</span>` : ''}
+            </div>
+
+            <!-- Proportional Bar -->
+            <div class="w-7 sm:w-9 rounded-t-md border-t border-x ${barColor} bar-fill" style="height: ${heightPx}px;"></div>
+
+            <!-- Value Cell Box -->
+            <div class="w-full h-11 sm:h-12 rounded-xl border-2 flex items-center justify-center font-mono-code font-bold text-base sm:text-lg shadow-md transition-transform ${boxColor}">
+              ${val}
+            </div>
+
+            <!-- Array Index -->
+            <span class="mt-1 font-mono-code text-[11px] text-slate-500">[${idx}]</span>
+
+            <!-- Active Pointers under Cell -->
+            <div class="min-h-[24px] mt-0.5 flex flex-wrap items-center justify-center gap-1">
+              ${ptrs.map(p => `
+                <span class="px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/50 text-sky-300 font-mono-code text-[10px] font-bold">
+                  ↑${p}
+                </span>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      stage.innerHTML = `
+        ${rangeBanner}
+        <div class="flex items-end justify-center gap-2 sm:gap-3 pt-5 pb-1 flex-wrap">
+          ${cellsHtml}
+        </div>
+      `;
+    }
+
+    // Рендеринг вспомогательных структур (Буфер вставки, Стек вызовов, Подмассивы MergeSort, Бинарное дерево кучи)
+    function renderAuxStage() {
+      const step = state.steps[state.currentStepIdx];
+      const auxEl = document.getElementById('auxStage');
+
+      if (!step || !step.aux) {
+        auxEl.innerHTML = `
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>Дополнительная память: <strong class="text-emerald-400 font-mono-code">O(1) In-Place</strong> (все перестановки происходят внутри исходного массива <code class="font-mono-code text-slate-300">arr</code>)</span>
+            <span class="font-mono-code text-[11px] text-slate-500">Вспомогательные структуры не требуются</span>
+          </div>
+        `;
+        return;
+      }
+
+      const aux = step.aux;
+
+      if (aux.type === 'insertion') {
+        auxEl.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-semibold text-slate-300">Буфер вставки (карман для сдвигаемого элемента):</span>
+              ${aux.heldVal !== null ? `
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-500/20 border border-purple-400/50 text-purple-200 font-mono-code text-xs">
+                  <span>Держим элемент: <strong class="text-base text-white">${aux.heldVal}</strong> (из [${aux.heldFrom}])</span>
+                  <span class="text-slate-400">→</span>
+                  <span>Целевой слот вставки: <strong class="text-amber-300">[${aux.targetPos}]</strong></span>
+                </div>
+              ` : `
+                <span class="text-xs font-mono-code text-slate-500">Пусто (элемент уже вставлен на своё место)</span>
+              `}
+            </div>
+            <span class="text-[11px] text-slate-400">Память: <strong class="text-emerald-400 font-mono-code">O(1)</strong></span>
+          </div>
+        `;
+        return;
+      }
+
+      if (aux.type === 'call_stack') {
+        auxEl.innerHTML = `
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-300">Системный стек рекурсивных вызовов (Call Stack):</span>
+              <span class="text-[11px] font-mono-code text-sky-400">Глубина: ${aux.frames.length}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${aux.frames.length === 0
+                ? '<span class="text-xs font-mono-code text-slate-500">Стек вызовов пуст (рекурсия завершена)</span>'
+                : aux.frames.map((f, i) => `
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2.5 py-1 rounded-lg font-mono-code text-xs border ${
+                      i === aux.frames.length - 1
+                        ? 'bg-sky-500/25 border-sky-400 text-sky-200 font-bold'
+                        : 'bg-slate-900 border-slate-700 text-slate-400'
+                    }">${f}</span>
+                    ${i < aux.frames.length - 1 ? '<span class="text-slate-600">→</span>' : ''}
+                  </div>
+                `).join('')
+              }
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (aux.type === 'stack_iter') {
+        auxEl.innerHTML = `
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-300">Ручной стек границ <code class="font-mono-code text-purple-300">Stack&lt;Integer&gt; stack</code>:</span>
+              <span class="text-[11px] font-mono-code text-purple-300">Ожидающих диапазонов: ${aux.pairs.length}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              ${aux.active ? `
+                <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 font-mono-code text-xs">
+                  Извлечено (pop): low=${aux.active[0]}, high=${aux.active[1]}
+                </span>
+              ` : ''}
+              ${aux.pairs.length === 0
+                ? '<span class="text-xs font-mono-code text-slate-500">Стек пуст: [ ]</span>'
+                : aux.pairs.map((p, idx) => `
+                  <span class="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-400/40 text-purple-200 font-mono-code text-xs">
+                    #${idx + 1}: [low=${p[0]}, high=${p[1]}]
+                  </span>
+                `).join('')
+              }
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (aux.type === 'merge') {
+        auxEl.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800">
+              <div class="text-[11px] font-semibold text-slate-400 mb-1.5 flex justify-between">
+                <span>Временные массивы слияния (память O(n)):</span>
+                <span class="font-mono-code text-amber-300">k = ${aux.k}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-4 font-mono-code text-xs">
+                <div>
+                  <span class="text-sky-400 mr-1">leftArr:</span>
+                  ${aux.leftArr.length === 0 ? '<span class="text-slate-500">[]</span>' : aux.leftArr.map((v, idx) => `
+                    <span class="inline-block px-2 py-0.5 rounded border mr-1 ${
+                      idx === aux.i ? 'bg-amber-500/25 border-amber-400 text-amber-200 font-bold' : idx < aux.i ? 'opacity-35 bg-slate-800 border-slate-700' : 'bg-slate-800 border-slate-700'
+                    }">${v}${idx === aux.i ? ' (i)' : ''}</span>
+                  `).join('')}
+                </div>
+                <div>
+                  <span class="text-purple-400 mr-1">rightArr:</span>
+                  ${aux.rightArr.length === 0 ? '<span class="text-slate-500">[]</span>' : aux.rightArr.map((v, idx) => `
+                    <span class="inline-block px-2 py-0.5 rounded border mr-1 ${
+                      idx === aux.j ? 'bg-amber-500/25 border-amber-400 text-amber-200 font-bold' : idx < aux.j ? 'opacity-35 bg-slate-800 border-slate-700' : 'bg-slate-800 border-slate-700'
+                    }">${v}${idx === aux.j ? ' (j)' : ''}</span>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+            <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800">
+              <div class="text-[11px] font-semibold text-slate-400 mb-1.5">Стек рекурсивных вызовов:</div>
+              <div class="flex flex-wrap items-center gap-1 font-mono-code text-[11px]">
+                ${aux.callStack.map((f, idx) => `
+                  <span class="px-2 py-0.5 rounded border ${idx === aux.callStack.length - 1 ? 'bg-sky-500/20 border-sky-400 text-sky-200' : 'bg-slate-950 border-slate-800 text-slate-400'}">${f}</span>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (aux.type === 'heap_tree') {
+        // Рисуем SVG бинарного дерева для кучи (до 8 элементов, 4 уровня)
+        const hArr = aux.heapArr;
+        const hSize = aux.heapSize;
+        const activeNodes = aux.activeNodes || [];
+
+        const coords = [
+          { x: 260, y: 26 },  // 0 (root)
+          { x: 140, y: 74 },  // 1 (left)
+          { x: 380, y: 74 },  // 2 (right)
+          { x: 80,  y: 124 }, // 3
+          { x: 200, y: 124 }, // 4
+          { x: 320, y: 124 }, // 5
+          { x: 440, y: 124 }, // 6
+          { x: 45,  y: 170 }  // 7
+        ];
+
+        let edgesSvg = '';
+        for (let idx = 1; idx < Math.min(hArr.length, coords.length); idx++) {
+          const parentIdx = Math.floor((idx - 1) / 2);
+          const inHeap = idx < hSize;
+          edgesSvg += `<line x1="${coords[parentIdx].x}" y1="${coords[parentIdx].y}" x2="${coords[idx].x}" y2="${coords[idx].y}"
+            stroke="${inHeap ? '#475569' : '#1e293b'}" stroke-width="${inHeap ? '2' : '1'}" stroke-dasharray="${inHeap ? '' : '4 4'}" />`;
+        }
+
+        let nodesSvg = '';
+        for (let idx = 0; idx < Math.min(hArr.length, coords.length); idx++) {
+          const { x, y } = coords[idx];
+          const inHeap = idx < hSize;
+          const isAct = activeNodes.includes(idx);
+
+          const fill = !inHeap ? '#0f172a' : isAct ? '#f59e0b' : idx === 0 ? '#0284c7' : '#1e293b';
+          const stroke = !inHeap ? '#334155' : isAct ? '#fde68a' : idx === 0 ? '#38bdf8' : '#64748b';
+          const textFill = !inHeap ? '#475569' : isAct ? '#0f172a' : '#f8fafc';
+
+          nodesSvg += `
+            <g>
+              <circle cx="${x}" cy="${y}" r="16" fill="${fill}" stroke="${stroke}" stroke-width="2" />
+              <text x="${x}" y="${y + 4}" text-anchor="middle" fill="${textFill}" font-family="JetBrains Mono" font-size="12" font-weight="bold">${hArr[idx]}</text>
+              <text x="${x + 22}" y="${y + 4}" fill="#64748b" font-family="JetBrains Mono" font-size="10">[${idx}]</text>
+            </g>
+          `;
+        }
+
+        auxEl.innerHTML = `
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex flex-col gap-1 max-w-xs">
+              <span class="text-xs font-bold text-sky-400">Представление массива в виде Бинарного Дерева Кучи</span>
+              <p class="text-[11px] text-slate-400 leading-relaxed">
+                Для любого родителя <code class="text-slate-200 font-mono-code">i</code> его левый ребёнок имеет индекс <code class="text-amber-300 font-mono-code">2*i + 1</code>, а правый — <code class="text-amber-300 font-mono-code">2*i + 2</code>.
+              </p>
+              <span class="text-[11px] font-mono-code text-emerald-400 mt-1">Активный размер кучи (size): ${hSize}</span>
+            </div>
+            <div class="w-full sm:w-auto overflow-x-auto flex justify-center">
+              <svg width="500" height="192" viewBox="0 0 500 192" class="bg-slate-900/70 rounded-xl border border-slate-800">
+                ${edgesSvg}
+                ${nodesSvg}
+              </svg>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderDataFlowLog() {
+      const logContainer = document.getElementById('dataFlowLog');
+      const milestoneItems = [];
+
+      state.steps.forEach((st, idx) => {
+        if (st.logEntry) {
+          milestoneItems.push({ stepIdx: idx, text: st.logEntry, phase: st.phase });
+        }
+      });
+
+      logContainer.innerHTML = milestoneItems.map(item => {
+        const isPassed = item.stepIdx <= state.currentStepIdx;
+        const isCurrentMilestone = item.stepIdx === state.currentStepIdx;
+
+        return `
+          <div onclick="jumpToStep(${item.stepIdx})"
+            class="cursor-pointer px-3 py-1.5 rounded-lg border transition flex items-center justify-between gap-2 ${
+              isCurrentMilestone
+                ? 'bg-sky-500/20 border-sky-400 text-sky-100 font-semibold'
+                : isPassed
+                  ? 'bg-slate-950/90 border-slate-800 text-slate-300 hover:bg-slate-800/70'
+                  : 'bg-slate-950/40 border-slate-800/40 text-slate-500 hover:text-slate-300'
+            }">
+            <div class="flex items-center gap-2 overflow-x-auto">
+              <span class="px-1.5 py-0.2 rounded text-[10px] bg-slate-800 text-slate-400 shrink-0">Шаг ${item.stepIdx + 1}</span>
+              <span class="whitespace-nowrap">${escapeHtml(item.text)}</span>
+            </div>
+            <span class="text-[10px] text-sky-400 shrink-0">Перейти →</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateAllViews() {
+      renderTopTabs();
+      renderVariationTabsAndSpecialToggles();
+      renderCodePanel();
+      renderStepExplanationAndWatch();
+      renderArrayStage();
+      renderAuxStage();
+      renderDataFlowLog();
+
+      // Автоскролл активной строки кода внутри контейнера, если нужно
+      const step = state.steps[state.currentStepIdx];
+      if (step) {
+        const activeLineEl = document.getElementById(`code-line-${step.line}`);
+        if (activeLineEl) {
+          activeLineEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      }
+    }
+
+    /*************************************************************************
+     * 5. УПРАВЛЕНИЕ ПЛЕЕРОМ И ОБРАБОТЧИКИ СОБЫТИЙ
+     *************************************************************************/
+    function stopAutoPlay() {
+      state.isPlaying = false;
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+      }
+      document.getElementById('playIcon').textContent = '▶';
+      document.getElementById('playText').textContent = 'Автошаг';
+    }
+
+    function startAutoPlay() {
+      if (state.currentStepIdx >= state.steps.length - 1) {
+        state.currentStepIdx = 0;
+      }
+      state.isPlaying = true;
+      document.getElementById('playIcon').textContent = '⏸';
+      document.getElementById('playText').textContent = 'Пауза';
+
+      state.playTimer = setInterval(() => {
+        if (state.currentStepIdx < state.steps.length - 1) {
+          state.currentStepIdx++;
+          updateAllViews();
+        } else {
+          stopAutoPlay();
+        }
+      }, state.playSpeed);
+    }
+
+    function togglePlayPause() {
+      if (state.isPlaying) stopAutoPlay();
+      else startAutoPlay();
+    }
+
+    function rebuildAndReset() {
+      stopAutoPlay();
+      state.steps = buildStepsForCurrentSelection();
+      state.currentStepIdx = 0;
+      updateAllViews();
+    }
+
+    window.selectAlgorithm = function(idx) {
+      state.algoIdx = idx;
+      state.varIdx = 0;
+      rebuildAndReset();
+    };
+
+    window.selectVariation = function(idx) {
+      state.varIdx = idx;
+      rebuildAndReset();
+    };
+
+    window.jumpToStep = function(stepIdx) {
+      stopAutoPlay();
+      state.currentStepIdx = Math.max(0, Math.min(state.steps.length - 1, stepIdx));
+      updateAllViews();
+    };
+
+    window.toggleBubblePreset = function() {
+      state.bubblePresetNearlySorted = !state.bubblePresetNearlySorted;
+      rebuildAndReset();
+    };
+
+    window.toggleQuickThreshold = function() {
+      state.quickOptLowThreshold = !state.quickOptLowThreshold;
+      rebuildAndReset();
+    };
+
+    window.toggleHeapSystemOrder = function() {
+      state.heapSystemDescending = !state.heapSystemDescending;
+      rebuildAndReset();
+    };
+
+    // Инициализация контролов
+    document.getElementById('btnReset').addEventListener('click', () => {
+      stopAutoPlay();
+      state.currentStepIdx = 0;
+      updateAllViews();
+    });
+
+    document.getElementById('btnPrev').addEventListener('click', () => {
+      stopAutoPlay();
+      if (state.currentStepIdx > 0) {
+        state.currentStepIdx--;
+        updateAllViews();
+      }
+    });
+
+    document.getElementById('btnNext').addEventListener('click', () => {
+      stopAutoPlay();
+      if (state.currentStepIdx < state.steps.length - 1) {
+        state.currentStepIdx++;
+        updateAllViews();
+      }
+    });
+
+    document.getElementById('btnNextPass').addEventListener('click', () => {
+      stopAutoPlay();
+      for (let i = state.currentStepIdx + 1; i < state.steps.length; i++) {
+        if (state.steps[i].isPassMilestone) {
+          state.currentStepIdx = i;
+          updateAllViews();
+          return;
+        }
+      }
+      state.currentStepIdx = state.steps.length - 1;
+      updateAllViews();
+    });
+
+    document.getElementById('btnPlayPause').addEventListener('click', togglePlayPause);
+
+    document.getElementById('stepSlider').addEventListener('input', (e) => {
+      stopAutoPlay();
+      state.currentStepIdx = parseInt(e.target.value, 10);
+      updateAllViews();
+    });
+
+    document.getElementById('speedSelect').addEventListener('change', (e) => {
+      state.playSpeed = parseInt(e.target.value, 10);
+      if (state.isPlaying) {
+        stopAutoPlay();
+        startAutoPlay();
+      }
+    });
+
+    // Переключатели компонентов и комментариев
+    document.getElementById('btnToggleComponents').addEventListener('click', (e) => {
+      state.showComponents = !state.showComponents;
+      const btn = e.currentTarget;
+      btn.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${state.showComponents ? 'bg-sky-400' : 'bg-slate-500'}"></span>
+        <span>Компоненты: ${state.showComponents ? 'ВКЛ' : 'ВЫКЛ'}</span>
+      `;
+      btn.className = state.showComponents
+        ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30 transition flex items-center gap-1.5'
+        : 'px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700 transition flex items-center gap-1.5';
+      renderCodePanel();
+    });
+
+    document.getElementById('btnToggleComments').addEventListener('click', (e) => {
+      state.showComments = !state.showComments;
+      e.currentTarget.innerHTML = `<span>Комментарии: ${state.showComments ? 'ВКЛ' : 'ВЫКЛ'}</span>`;
+      renderCodePanel();
+    });
+
+    // Теория и таблица сложностей
+    const theoryDrawer = document.getElementById('theoryDrawer');
+    document.getElementById('btnToggleTheory').addEventListener('click', () => {
+      theoryDrawer.classList.toggle('hidden');
+    });
+    document.getElementById('btnCloseTheory').addEventListener('click', () => {
+      theoryDrawer.classList.add('hidden');
+    });
+
+    // Горячие клавиши (Стрелки Влево/Вправо и Пробел)
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        document.getElementById('btnNext').click();
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        document.getElementById('btnPrev').click();
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlayPause();
+      }
+    });
+
+    // Первый запуск при загрузке страницы
+    window.onload = function() {
+      rebuildAndReset();
+    };
+  </script>
+</body>
+</html>

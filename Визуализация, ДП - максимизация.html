@@ -1,0 +1,2364 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KnapsackSolver.java — Пошаговая визуализация стека и мемоизации</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        ide: {
+                            bg: '#0f1117',
+                            surface: '#171a23',
+                            elevated: '#1e222d',
+                            border: '#2b3140',
+                            borderHover: '#3d465c',
+                            text: '#d4d8e3',
+                            muted: '#858fa3',
+                            accent: '#4e9af1',
+                            amber: '#e5a93c',
+                            emerald: '#3fb97c',
+                            purple: '#a67ff5',
+                            rose: '#e06c75'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            background-color: #0f1117;
+            color: #d4d8e3;
+            font-family: 'Inter', system-ui, sans-serif;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #13161f; }
+        ::-webkit-scrollbar-thumb { background: #2b3140; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3e475c; }
+        .darcula-editor-bg { background-color: #2b2b2b; }
+        .tok-kw { color: #cc7832; font-weight: 600; }
+        .tok-type { color: #56a8f5; }
+        .tok-num { color: #6897bb; }
+        .tok-str { color: #6a8759; }
+        .tok-com { color: #808080; font-style: italic; }
+        .tok-fn { color: #ffc66d; }
+        .tok-field { color: #9876aa; }
+        .tok-punct { color: #a9b7c6; }
+        .code-line {
+            transition: background-color 0.18s ease, border-color 0.18s ease;
+            border-left: 3px solid transparent;
+        }
+        .code-line-active {
+            background: linear-gradient(90deg, rgba(78, 154, 241, 0.22) 0%, rgba(78, 154, 241, 0.06) 100%);
+            border-left-color: #4e9af1;
+        }
+        .code-line-active-amber {
+            background: linear-gradient(90deg, rgba(229, 169, 60, 0.22) 0%, rgba(229, 169, 60, 0.06) 100%);
+            border-left-color: #e5a93c;
+        }
+        .code-line-suspended {
+            background-color: rgba(166, 127, 245, 0.09);
+            border-left-color: rgba(166, 127, 245, 0.55);
+        }
+        input[type="range"].step-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"].step-slider::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: #2b3140;
+        }
+        input[type="range"].step-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #4e9af1;
+            border: 2px solid #0f1117;
+            margin-top: -5px;
+            box-shadow: 0 0 0 2px rgba(78, 154, 241, 0.35);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"].step-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #6fb0ff;
+        }
+        @keyframes frameEnter {
+            from { opacity: 0; transform: translateY(-8px) scale(0.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .stack-frame-enter { animation: frameEnter 0.22s ease-out; }
+        .memo-cell { transition: all 0.2s ease; }
+        .memo-cell-read-miss { box-shadow: inset 0 0 0 2px #4e9af1; background-color: rgba(78, 154, 241, 0.2) !important; }
+        .memo-cell-read-hit { box-shadow: inset 0 0 0 2px #e5a93c, 0 0 12px rgba(229, 169, 60, 0.35); background-color: rgba(229, 169, 60, 0.28) !important; color: #ffd584 !important; }
+        .memo-cell-write { box-shadow: inset 0 0 0 2px #3fb97c, 0 0 12px rgba(63, 185, 124, 0.35); background-color: rgba(63, 185, 124, 0.28) !important; color: #8cf2be !important; }
+        .tree-node-group { cursor: pointer; transition: opacity 0.2s ease; }
+        .tree-node-group:hover circle, .tree-node-group:hover rect { filter: brightness(1.2); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-ide-bg text-ide-text antialiased selection:bg-ide-accent/30 selection:text-white">
+
+    <header class="sticky top-0 z-30 bg-ide-surface/95 backdrop-blur border-b border-ide-border px-3 sm:px-5 py-2.5">
+        <div class="max-w-[1800px] mx-auto flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-ide-elevated border border-ide-border flex items-center justify-center text-ide-accent shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="5" rx="1.5"></rect>
+                            <rect x="3" y="10" width="18" height="5" rx="1.5"></rect>
+                            <rect x="3" y="17" width="12" height="4" rx="1.5"></rect>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">KnapsackSolver.java</h1>
+                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-ide-accent/15 text-ide-accent border border-ide-accent/30">
+                                TOP-DOWN DP + MEMOIZATION
+                            </span>
+                        </div>
+                        <p class="text-xs text-ide-muted">Пошаговая визуализация стека вызовов JVM, кучи (Heap) и дерева рекурсии</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <label for="datasetSelect" class="text-xs font-medium text-ide-muted">Набор данных:</label>
+                    <select id="datasetSelect" class="bg-ide-elevated hover:border-ide-borderHover text-xs sm:text-sm font-mono text-white border border-ide-border rounded-lg px-3 py-1.5 focus:outline-none focus:border-ide-accent transition-colors">
+                        <option value="default">Исходный код (capacity=10, weights={5,4,6,3}, prices={10,40,30,50})</option>
+                        <option value="cache_demo">Демо попадания в кэш memo (capacity=5, weights={2,2,3}, prices={15,20,30})</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button id="btnFirst" title="В начало" class="px-2.5 py-1.5 rounded-lg bg-ide-elevated hover:bg-ide-border/70 border border-ide-border text-xs font-medium text-ide-text transition-colors flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="19 20 9 12 19 4"></polyline>
+                            <line x1="5" y1="19" x2="5" y2="5"></line>
+                        </svg>
+                        <span class="hidden md:inline">В начало</span>
+                    </button>
+                    <button id="btnPrev" title="Шаг назад (Стрелка влево)" class="px-2.5 py-1.5 rounded-lg bg-ide-elevated hover:bg-ide-border/70 border border-ide-border text-xs font-medium text-ide-text transition-colors flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                        <span>Назад</span>
+                    </button>
+                    <button id="btnPlay" title="Старт / Пауза (Пробел)" class="px-3.5 py-1.5 rounded-lg bg-ide-accent hover:bg-ide-accent/90 text-ide-bg font-semibold text-xs transition-colors flex items-center gap-1.5 shadow-sm">
+                        <svg id="iconPlay" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                        <svg id="iconPause" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="currentColor">
+                            <rect x="6" y="4" width="4" height="16"></rect>
+                            <rect x="14" y="4" width="4" height="16"></rect>
+                        </svg>
+                        <span id="btnPlayLabel">Старт</span>
+                    </button>
+                    <button id="btnNext" title="Шаг вперед (Стрелка вправо)" class="px-2.5 py-1.5 rounded-lg bg-ide-elevated hover:bg-ide-border/70 border border-ide-border text-xs font-medium text-ide-text transition-colors flex items-center gap-1">
+                        <span>Вперед</span>
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </button>
+                    <button id="btnLast" title="В конец" class="px-2.5 py-1.5 rounded-lg bg-ide-elevated hover:bg-ide-border/70 border border-ide-border text-xs font-medium text-ide-text transition-colors flex items-center gap-1">
+                        <span class="hidden md:inline">В конец</span>
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="5 4 15 12 5 20"></polyline>
+                            <line x1="19" y1="5" x2="19" y2="19"></line>
+                        </svg>
+                    </button>
+                    <div class="flex items-center bg-ide-elevated border border-ide-border rounded-lg p-0.5 ml-1">
+                        <button data-speed="0.5" class="speed-btn px-2 py-1 rounded text-[11px] font-mono text-ide-muted hover:text-white transition-colors">0.5x</button>
+                        <button data-speed="1" class="speed-btn px-2 py-1 rounded text-[11px] font-mono bg-ide-border text-white font-semibold transition-colors">1x</button>
+                        <button data-speed="2" class="speed-btn px-2 py-1 rounded text-[11px] font-mono text-ide-muted hover:text-white transition-colors">2x</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 pt-0.5">
+                <span id="stepCounter" class="text-xs font-mono font-semibold text-ide-accent whitespace-nowrap min-w-[115px]">
+                    Шаг 1 / 172
+                </span>
+                <input id="stepSlider" type="range" min="0" max="171" value="0" class="step-slider w-full">
+                <div class="hidden sm:flex items-center gap-1.5 shrink-0">
+                    <button id="btnNextWrite" class="px-2 py-1 rounded bg-ide-elevated hover:border-ide-emerald/60 border border-ide-border text-[11px] font-mono text-ide-emerald transition-colors" title="Перейти к следующей записи в таблицу memo">
+                        След. запись memo
+                    </button>
+                    <button id="btnNextHit" class="px-2 py-1 rounded bg-ide-elevated hover:border-ide-amber/60 border border-ide-border text-[11px] font-mono text-ide-amber transition-colors" title="Перейти к следующему попаданию в кэш memo">
+                        След. CACHE HIT
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-[1800px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <section class="lg:col-span-4 bg-ide-surface border border-ide-border rounded-xl overflow-hidden flex flex-col lg:sticky lg:top-[104px] lg:max-h-[calc(100vh-120px)]">
+            <div class="bg-ide-elevated border-b border-ide-border px-3.5 py-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-ide-amber inline-block"></span>
+                    <span class="font-mono text-xs font-semibold text-white">KnapsackSolver.java</span>
+                    <span id="activeLineBadge" class="px-1.5 py-0.5 rounded bg-ide-accent/15 text-ide-accent font-mono text-[11px]">
+                        Строка 7
+                    </span>
+                </div>
+                <span class="text-[11px] text-ide-muted font-mono hidden sm:inline">Клавиши: [←] [→] [Space]</span>
+            </div>
+
+            <div class="bg-ide-bg/60 border-b border-ide-border px-3.5 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ide-muted">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-ide-accent inline-block"></span>
+                    <span>Текущая строка</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-ide-purple/70 inline-block"></span>
+                    <span>Пауза родительского вызова (19 / 46 / 52 / 53)</span>
+                </div>
+            </div>
+
+            <div id="codeContainer" class="darcula-editor-bg flex-1 overflow-y-auto py-2 font-mono text-[12px] sm:text-[12.5px] leading-[1.55] select-text">
+            </div>
+
+            <div class="bg-ide-elevated border-t border-ide-border p-3">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-ide-muted">Локальные переменные текущего кадра</span>
+                    <span id="inlineScopeMethod" class="font-mono text-[11px] text-ide-accent font-semibold">main()</span>
+                </div>
+                <div id="inlineVarsContainer" class="flex flex-wrap gap-1.5 font-mono text-xs">
+                </div>
+            </div>
+        </section>
+
+        <section class="lg:col-span-4 bg-ide-surface border border-ide-border rounded-xl overflow-hidden flex flex-col lg:sticky lg:top-[104px] lg:max-h-[calc(100vh-120px)]">
+            <div class="bg-ide-elevated border-b border-ide-border px-3.5 py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-ide-purple" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                        <polyline points="2 17 12 22 22 17"></polyline>
+                        <polyline points="2 12 12 17 22 12"></polyline>
+                    </svg>
+                    <h2 class="text-xs sm:text-sm font-bold text-white tracking-tight">Стек вызовов (JVM Call Stack)</h2>
+                </div>
+                <span id="stackDepthBadge" class="font-mono text-xs px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-muted">
+                    Глубина: 1
+                </span>
+            </div>
+
+            <div id="stackOpBanner" class="border-b border-ide-border p-3 bg-ide-bg/70 transition-colors">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <span id="stackOpBadge" class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold uppercase tracking-wide bg-ide-accent/20 text-ide-accent border border-ide-accent/40">
+                        EXEC / CHECK
+                    </span>
+                    <span class="text-[11px] font-mono text-ide-muted">LIFO: Последним вошел — первым вышел</span>
+                </div>
+                <p id="stackOpDescription" class="text-xs text-ide-text leading-relaxed">
+                    Инициализация локальных переменных в стековом фрейме метода main().
+                </p>
+            </div>
+
+            <div class="px-3.5 py-1.5 bg-ide-elevated/40 border-b border-ide-border flex items-center justify-between text-[11px] font-mono text-ide-muted">
+                <span>ВЕРШИНА СТЕКА (Активный фрейм сверху)</span>
+                <span>ПАМЯТЬ: STACK</span>
+            </div>
+
+            <div id="callStackContainer" class="flex-1 overflow-y-auto p-3 flex flex-col-reverse justify-end gap-2.5 min-h-[260px]">
+            </div>
+
+            <div class="px-3.5 py-1.5 bg-ide-elevated/40 border-t border-ide-border flex items-center justify-between text-[11px] font-mono text-ide-muted">
+                <span>ДНО СТЕКА (Точка входа main)</span>
+                <span>Изолированные области видимости</span>
+            </div>
+        </section>
+
+        <section class="lg:col-span-4 flex flex-col gap-4">
+            <div class="bg-ide-surface border border-ide-border rounded-xl overflow-hidden">
+                <div class="bg-ide-elevated border-b border-ide-border px-3.5 py-2.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-ide-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="16" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        </svg>
+                        <h2 class="text-xs sm:text-sm font-bold text-white tracking-tight">Обучающий разбор текущего шага</h2>
+                    </div>
+                    <span id="stepPhaseTag" class="font-mono text-[11px] px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-muted">
+                        Инициализация
+                    </span>
+                </div>
+
+                <div class="p-3.5 flex flex-col gap-3">
+                    <div class="bg-ide-bg/80 border border-ide-border rounded-lg p-3 border-l-[3px] border-l-ide-accent">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="w-2 h-2 rounded-xs bg-ide-accent"></span>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-ide-accent">1. Что делается</h3>
+                        </div>
+                        <p id="pedagogyWhat" class="text-xs sm:text-[13px] text-white leading-relaxed"></p>
+                    </div>
+
+                    <div class="bg-ide-bg/80 border border-ide-border rounded-lg p-3 border-l-[3px] border-l-ide-amber">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="w-2 h-2 rounded-xs bg-ide-amber"></span>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-ide-amber">2. Зачем</h3>
+                        </div>
+                        <p id="pedagogyWhy" class="text-xs sm:text-[13px] text-ide-text leading-relaxed"></p>
+                    </div>
+
+                    <div class="bg-ide-bg/80 border border-ide-border rounded-lg p-3 border-l-[3px] border-l-ide-emerald">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="w-2 h-2 rounded-xs bg-ide-emerald"></span>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-ide-emerald">3. На что влияет</h3>
+                        </div>
+                        <p id="pedagogyImpact" class="text-xs sm:text-[13px] text-ide-text leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-ide-surface border border-ide-border rounded-xl overflow-hidden">
+                <div class="bg-ide-elevated border-b border-ide-border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-ide-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="7" y="2" width="10" height="5" rx="1.5"></rect>
+                            <rect x="2" y="16" width="8" height="6" rx="1.5"></rect>
+                            <rect x="14" y="16" width="8" height="6" rx="1.5"></rect>
+                            <path d="M12 7v4M6 11h12M6 11v5M18 11v5"></path>
+                        </svg>
+                        <h2 class="text-xs sm:text-sm font-bold text-white tracking-tight">Задача и её подзадачи (Декомпозиция)</h2>
+                    </div>
+                    <span id="taskDecompBadge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-ide-accent/15 text-ide-accent border border-ide-accent/30">
+                        bestValue(0, 10)
+                    </span>
+                </div>
+                <div id="taskDecompContainer" class="p-3.5 bg-ide-bg/40 flex flex-col gap-3">
+                </div>
+            </div>
+
+            <div class="bg-ide-surface border border-ide-border rounded-xl overflow-hidden relative">
+                <div class="bg-ide-elevated border-b border-ide-border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-ide-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                            <line x1="3" y1="9" x2="21" y2="9"></line>
+                            <line x1="3" y1="15" x2="21" y2="15"></line>
+                            <line x1="9" y1="3" x2="9" y2="21"></line>
+                            <line x1="15" y1="3" x2="15" y2="21"></line>
+                        </svg>
+                        <h2 class="text-xs sm:text-sm font-bold text-white tracking-tight">Таблица memo[item][freeSpace]</h2>
+                    </div>
+                    <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-ide-emerald/15 text-ide-emerald border border-ide-emerald/30">
+                        ПАМЯТЬ: HEAP (Куча)
+                    </span>
+                </div>
+
+                <div class="px-3.5 py-1.5 bg-ide-bg/60 border-b border-ide-border flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ide-muted">
+                    <div class="flex items-center gap-1">
+                        <span class="w-2.5 h-2.5 rounded-xs bg-ide-elevated border border-ide-border inline-block"></span>
+                        <span>-1 (не считали)</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span class="w-2.5 h-2.5 rounded-xs bg-ide-accent/30 border border-ide-accent inline-block"></span>
+                        <span>Чтение</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span class="w-2.5 h-2.5 rounded-xs bg-ide-emerald/30 border border-ide-emerald inline-block"></span>
+                        <span>Запись ответа</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span class="w-2.5 h-2.5 rounded-xs bg-ide-amber/35 border border-ide-amber inline-block"></span>
+                        <span>CACHE HIT</span>
+                    </div>
+                </div>
+
+                <div class="p-3 overflow-x-auto">
+                    <div id="memoTableContainer" class="min-w-[340px]">
+                    </div>
+                </div>
+
+                <div id="memoTooltip" class="hidden pointer-events-none absolute z-20 bottom-2 right-2 left-2 bg-ide-bg/95 border border-ide-borderHover rounded-lg px-3 py-2 text-xs shadow-xl">
+                </div>
+            </div>
+
+            <div class="bg-ide-surface border border-ide-border rounded-xl overflow-hidden">
+                <div class="bg-ide-elevated border-b border-ide-border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-ide-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="5" r="2.5"></circle>
+                            <circle cx="6" cy="19" r="2.5"></circle>
+                            <circle cx="18" cy="19" r="2.5"></circle>
+                            <line x1="10.5" y1="7" x2="7" y2="16.5"></line>
+                            <line x1="13.5" y1="7" x2="17" y2="16.5"></line>
+                        </svg>
+                        <h2 class="text-xs sm:text-sm font-bold text-white tracking-tight">Дерево вызовов (item, freeSpace)</h2>
+                    </div>
+                    <span class="text-[11px] text-ide-muted">Нажмите на узел для перехода к шагу</span>
+                </div>
+
+                <div class="px-3.5 py-1.5 bg-ide-bg/60 border-b border-ide-border flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ide-muted">
+                    <div class="flex items-center gap-1">
+                        <span class="w-2.5 h-2.5 rounded-full bg-ide-accent inline-block"></span>
+                        <span>Активен</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span class="w-2.5 h-2.5 rounded-full border border-ide-purple bg-ide-purple/20 inline-block"></span>
+                        <span>Ожидает</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span class="w-2.5 h-2.5 rounded-full bg-ide-emerald/30 border border-ide-emerald inline-block"></span>
+                        <span>Готово</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span class="w-2.5 h-2.5 rounded-full bg-ide-amber/30 border border-ide-amber inline-block"></span>
+                        <span>CACHE HIT</span>
+                    </div>
+                </div>
+
+                <div id="treeScrollContainer" class="p-2 overflow-x-auto bg-ide-bg/40">
+                    <svg id="recursionTreeSvg" class="block mx-auto" height="270"></svg>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        const DATASETS = {
+            default: {
+                id: 'default',
+                label: 'Исходный код (capacity=10, weights={5,4,6,3}, prices={10,40,30,50})',
+                capacity: 10,
+                weights: [5, 4, 6, 3],
+                prices: [10, 40, 30, 50],
+                expectedResult: 90
+            },
+            cache_demo: {
+                id: 'cache_demo',
+                label: 'Демо попадания в кэш memo (capacity=5, weights={2,2,3}, prices={15,20,30})',
+                capacity: 5,
+                weights: [2, 2, 3],
+                prices: [15, 20, 30],
+                expectedResult: 50
+            }
+        };
+
+        function getJavaSourceLines(dataset) {
+            const wStr = `{${dataset.weights.join(', ')}}`;
+            const pStr = `{${dataset.prices.join(', ')}}`;
+            return [
+                'package org.example;',
+                '',
+                'import java.util.Arrays;',
+                '',
+                'public class KnapsackSolver {',
+                '',
+                '    public static void main(String[] args) {',
+                `        int capacity = ${dataset.capacity};`,
+                `        int[] weights = ${wStr};`,
+                `        int[] prices = ${pStr};`,
+                '',
+                '        // memo[item][freeSpace] - уже посчитанный ответ для этой пары.',
+                '        // -1 означает "ещё не считали" (настоящий ответ никогда не бывает отрицательным).',
+                '        int[][] memo = new int[weights.length][capacity + 1];',
+                '        for (int[] row : memo) {',
+                '            Arrays.fill(row, -1);',
+                '        }',
+                '',
+                '        int result = bestValue(0, capacity, weights, prices, memo);',
+                '',
+                `        System.out.println("Максимальная стоимость: " + result); // ${dataset.expectedResult}`,
+                '    }',
+                '',
+                '    // item      - какой предмет рассматриваем сейчас (0, 1, 2...)',
+                '    // freeSpace - сколько места осталось в рюкзаке',
+                '    // memo      - таблица уже посчитанных ответов',
+                '    public static int bestValue(',
+                '            int item,',
+                '            int freeSpace,',
+                '            int[] weights,',
+                '            int[] prices,',
+                '            int[][] memo',
+                '    ) {',
+                '        // 1. Базовый случай: предметы закончились',
+                '        if (item == weights.length) {',
+                '            return 0;',
+                '        }',
+                '',
+                '        // 2. Мемоизация: ответ уже найден',
+                '        if (memo[item][freeSpace] != -1) {',
+                '            return memo[item][freeSpace];',
+                '        }',
+                '',
+                '        // 3. Ветка А: Предмет НЕ помещается. Ветвления нет, доступен только пропуск.',
+                '        if (weights[item] > freeSpace) {',
+                '            int skipOnly = bestValue(item + 1, freeSpace, weights, prices, memo);',
+                '            memo[item][freeSpace] = skipOnly;',
+                '            return skipOnly;',
+                '        }',
+                '',
+                '        // 4. Ветка Б: Предмет помещается. Оцениваем оба варианта и выбираем максимум.',
+                '        int skip = bestValue(item + 1, freeSpace, weights, prices, memo);',
+                '        int take = prices[item] + bestValue(item + 1, freeSpace - weights[item], weights, prices, memo);',
+                '',
+                '        int best = Math.max(skip, take);',
+                '',
+                '        // Запоминаем и возвращаем ответ',
+                '        memo[item][freeSpace] = best;',
+                '        return best;',
+                '    }',
+                '}'
+            ];
+        }
+
+        function highlightJavaLine(rawLine) {
+            if (!rawLine) return '&nbsp;';
+
+            let codePart = rawLine;
+            let commentPart = '';
+            const commentIdx = rawLine.indexOf('//');
+            if (commentIdx !== -1) {
+                codePart = rawLine.slice(0, commentIdx);
+                commentPart = rawLine.slice(commentIdx);
+            }
+
+            const escapeHtml = (str) =>
+                str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+            const keywords = new Set([
+                'package', 'import', 'public', 'private', 'class', 'static',
+                'void', 'int', 'new', 'for', 'if', 'return'
+            ]);
+            const types = new Set(['String', 'Arrays', 'Math', 'System']);
+            const methods = new Set(['main', 'fill', 'bestValue', 'println', 'max']);
+            const fields = new Set(['length', 'out']);
+
+            const tokenRegex = /("[^"]*")|\b([A-Za-z_][A-Za-z0-9_]*)\b|(-?\b\d+\b)|([^\sA-Za-z0-9_"]+)/g;
+            let resultHtml = '';
+            let lastIndex = 0;
+            let match;
+
+            while ((match = tokenRegex.exec(codePart)) !== null) {
+                if (match.index > lastIndex) {
+                    resultHtml += escapeHtml(codePart.slice(lastIndex, match.index));
+                }
+                const [full, strLit, ident, numLit, punct] = match;
+                if (strLit !== undefined) {
+                    resultHtml += `<span class="tok-str">${escapeHtml(strLit)}</span>`;
+                } else if (ident !== undefined) {
+                    if (keywords.has(ident)) {
+                        resultHtml += `<span class="tok-kw">${ident}</span>`;
+                    } else if (types.has(ident)) {
+                        resultHtml += `<span class="tok-type">${ident}</span>`;
+                    } else if (methods.has(ident)) {
+                        resultHtml += `<span class="tok-fn">${ident}</span>`;
+                    } else if (fields.has(ident)) {
+                        resultHtml += `<span class="tok-field">${ident}</span>`;
+                    } else {
+                        resultHtml += escapeHtml(ident);
+                    }
+                } else if (numLit !== undefined) {
+                    resultHtml += `<span class="tok-num">${numLit}</span>`;
+                } else if (punct !== undefined) {
+                    resultHtml += `<span class="tok-punct">${escapeHtml(punct)}</span>`;
+                }
+                lastIndex = tokenRegex.lastIndex;
+            }
+
+            if (lastIndex < codePart.length) {
+                resultHtml += escapeHtml(codePart.slice(lastIndex));
+            }
+
+            if (commentPart) {
+                resultHtml += `<span class="tok-com">${escapeHtml(commentPart)}</span>`;
+            }
+
+            return resultHtml || '&nbsp;';
+        }
+
+        function generateTrace(dataset) {
+            const { capacity, weights, prices } = dataset;
+            const n = weights.length;
+            const steps = [];
+            let memo = null;
+            const callStack = [];
+            const treeNodes = [];
+            const treeEdges = [];
+            let frameSeq = 0;
+            let nodeSeq = 0;
+
+            const cloneMemo = (m) => (m ? m.map((row) => [...row]) : null);
+            const cloneStack = (st) =>
+                st.map((f) => ({
+                    ...f,
+                    vars: { ...f.vars }
+                }));
+
+            const getSuspendedLines = () => {
+                const lines = [];
+                for (let i = 0; i < callStack.length - 1; i++) {
+                    if (callStack[i].pausedAtLine !== null) {
+                        lines.push(callStack[i].pausedAtLine);
+                    }
+                }
+                return lines;
+            };
+
+            const buildInlineVars = () => {
+                if (callStack.length === 0) return [];
+                const top = callStack[callStack.length - 1];
+                if (top.method === 'main') {
+                    const v = top.vars;
+                    const list = [];
+                    if (v.capacity !== undefined) list.push({ name: 'capacity', value: v.capacity, highlight: false });
+                    if (v.weights !== undefined) list.push({ name: 'weights', value: `{${v.weights.join(',')}}`, highlight: false });
+                    if (v.prices !== undefined) list.push({ name: 'prices', value: `{${v.prices.join(',')}}`, highlight: false });
+                    if (v.memoStatus !== undefined) list.push({ name: 'memo', value: v.memoStatus, highlight: false });
+                    if (v.result !== undefined) list.push({ name: 'result', value: v.result, highlight: true });
+                    return list;
+                } else {
+                    const v = top.vars;
+                    const list = [
+                        { name: 'item', value: v.item, highlight: true },
+                        { name: 'freeSpace', value: v.freeSpace, highlight: true }
+                    ];
+                    if (v.item < n) {
+                        list.push({ name: `weights[${v.item}]`, value: weights[v.item], highlight: false });
+                        list.push({ name: `prices[${v.item}]`, value: prices[v.item], highlight: false });
+                        const memoVal = memo ? memo[v.item][v.freeSpace] : -1;
+                        list.push({
+                            name: `memo[${v.item}][${v.freeSpace}]`,
+                            value: memoVal,
+                            highlight: memoVal !== -1
+                        });
+                    }
+                    const skipVarName = v.isSkipOnly ? 'skipOnly' : 'skip';
+                    if (v.skip !== 'не вычислялся') list.push({ name: skipVarName, value: v.skip, highlight: typeof v.skip === 'number' });
+                    if (v.take !== 'не вычислялся') list.push({ name: 'take', value: v.take, highlight: typeof v.take === 'number' });
+                    if (v.best !== 'не задан') list.push({ name: 'best', value: v.best, highlight: typeof v.best === 'number' });
+                    return list;
+                }
+            };
+
+            let rootCompletedSummary = null;
+
+            const recordStep = ({
+                activeLine,
+                lineVariant = 'blue',
+                phaseTag,
+                stackOp,
+                memoHighlight = null,
+                pedagogy
+            }) => {
+                steps.push({
+                    stepIndex: steps.length,
+                    activeLine,
+                    lineVariant,
+                    suspendedLines: getSuspendedLines(),
+                    phaseTag,
+                    stackOp,
+                    callStack: cloneStack(callStack),
+                    inlineVars: buildInlineVars(),
+                    inlineMethod: callStack.length ? callStack[callStack.length - 1].signature : 'main()',
+                    memo: cloneMemo(memo),
+                    memoHighlight,
+                    rootCompletedSummary: rootCompletedSummary ? { ...rootCompletedSummary } : null,
+                    pedagogy
+                });
+            };
+
+            // Шаг 0: main
+            const mainFrame = {
+                id: `frame-${frameSeq++}`,
+                depth: 0,
+                method: 'main',
+                signature: 'main(String[] args)',
+                status: 'АКТИВЕН',
+                pausedAtLine: null,
+                callerReturnLine: null,
+                vars: {}
+            };
+            callStack.push(mainFrame);
+
+            recordStep({
+                activeLine: 7,
+                phaseTag: 'Запуск JVM',
+                stackOp: {
+                    type: 'PUSH',
+                    badge: 'PUSH (Вталкивание главного фрейма)',
+                    description: 'Виртуальная машина Java (JVM) выделяет на стеке самый первый фрейм для точки входа main().'
+                },
+                pedagogy: {
+                    what: 'Программа начинает выполнение с метода main(String[] args). На дне стека вызовов создается базовый стековый фрейм main.',
+                    why: 'Любое Java-приложение стартует с метода main. Все локальные переменные этого метода будут жить внутри этого фрейма до завершения программы.',
+                    impact: 'В стеке вызовов появился Frame #0 (main). Глубина стека стала равна 1.'
+                }
+            });
+
+            mainFrame.vars.capacity = capacity;
+            mainFrame.vars.weights = [...weights];
+            mainFrame.vars.prices = [...prices];
+
+            recordStep({
+                activeLine: 10,
+                phaseTag: 'Входные данные',
+                stackOp: {
+                    type: 'EXEC',
+                    badge: 'EXEC (Инициализация данных)',
+                    description: `В фрейме main сохранены capacity=${capacity} и ссылки на массивы weights и prices длины ${n}.`
+                },
+                pedagogy: {
+                    what: `Задаются вместимость рюкзака capacity = ${capacity}, массив весов weights = {${weights.join(', ')}} и массив ценностей prices = {${prices.join(', ')}}.`,
+                    why: 'Эти данные описывают конкретный экземпляр задачи о рюкзаке 0/1.',
+                    impact: 'В фрейме main инициализированы исходные параметры задачи. Алгоритм готов создать таблицу кэша.'
+                }
+            });
+
+            memo = Array.from({ length: n }, () => Array(capacity + 1).fill(-1));
+            mainFrame.vars.memoStatus = `int[${n}][${capacity + 1}] = -1`;
+
+            recordStep({
+                activeLine: 16,
+                phaseTag: 'Инициализация кэша',
+                stackOp: {
+                    type: 'WRITE_HEAP',
+                    badge: 'ALLOC & FILL HEAP (Создание memo)',
+                    description: `В общей куче (Heap) выделен двумерный массив memo[${n}][${capacity + 1}] и заполнен маркерами -1.`
+                },
+                pedagogy: {
+                    what: `Создается двумерная таблица memo размером ${n} на ${capacity + 1}, и каждая её ячейка заполняется числом -1.`,
+                    why: 'Число -1 выступает сигналом «ответ для пары (item, freeSpace) ещё не вычислялся». Массив хранится в куче (Heap), чтобы все рекурсивные вызовы видели общие результаты.',
+                    impact: `Таблица memo готова к работе. Повторные вызовы с одинаковыми аргументами смогут мгновенно брать ответ отсюда.`
+                }
+            });
+
+            mainFrame.status = 'ПАУЗА: ждёт bestValue';
+            mainFrame.pausedAtLine = 19;
+
+            recordStep({
+                activeLine: 19,
+                lineVariant: 'amber',
+                phaseTag: 'Корневой вызов',
+                stackOp: {
+                    type: 'PREPARE_CALL',
+                    badge: 'CALL (Подготовка вызова bestValue)',
+                    description: `Метод main приостанавливается на строке 19 и готовит вызов корневой подзадачи bestValue(item=0, freeSpace=${capacity}).`
+                },
+                pedagogy: {
+                    what: `Вызывается рекурсивный метод bestValue(0, ${capacity}, weights, prices, memo). Выполнение main ставится на паузу в ожидании возвращаемого результата.`,
+                    why: 'Мы начинаем решать задачу с самого первого предмета (индекс 0) при полностью пустом рюкзаке.',
+                    impact: 'Строка 19 в main помечается как приостановленная. Сейчас поверх main в стек будет добавлен новый фрейм.'
+                }
+            });
+
+            function simulateBestValue(item, freeSpace, parentNodeId, branchType, callerReturnLine = 19, parentPriceAdded = 0) {
+                const currentNodeId = `node-${nodeSeq++}`;
+                const enterStepIndex = steps.length;
+
+                const frame = {
+                    id: `frame-${frameSeq++}`,
+                    depth: callStack.length,
+                    method: 'bestValue',
+                    signature: `bestValue(item=${item}, freeSpace=${freeSpace})`,
+                    nodeId: currentNodeId,
+                    status: 'АКТИВЕН',
+                    pausedAtLine: null,
+                    callerReturnLine,
+                    vars: {
+                        item,
+                        freeSpace,
+                        itemWeight: item < n ? weights[item] : null,
+                        itemPrice: item < n ? prices[item] : null,
+                        branchType,
+                        parentPriceAdded,
+                        isSkipOnly: false,
+                        skip: 'не вычислялся',
+                        best: 'не задан',
+                        take: 'не вычислялся',
+                        subTakeReturn: null,
+                        memoSaved: false,
+                        isCacheHit: false,
+                        isBaseCase: item === n,
+                        returnValue: null
+                    }
+                };
+
+                treeNodes.push({
+                    id: currentNodeId,
+                    parentId: parentNodeId,
+                    branchType,
+                    item,
+                    freeSpace,
+                    enterStepIndex,
+                    exitStepIndex: null,
+                    finishType: null,
+                    result: null
+                });
+
+                if (parentNodeId !== null) {
+                    treeEdges.push({ from: parentNodeId, to: currentNodeId, branchType });
+                }
+
+                callStack.push(frame);
+
+                recordStep({
+                    activeLine: 27,
+                    phaseTag: 'Вход в вызов (PUSH)',
+                    stackOp: {
+                        type: 'PUSH',
+                        badge: `PUSH (Новый фрейм #${frame.depth})`,
+                        description: `На вершину стека помещен изолированный фрейм bestValue(item=${item}, freeSpace=${freeSpace}). Родительский фрейм заморожен.`
+                    },
+                    pedagogy: {
+                        what: `Создан новый стековый фрейм для вызова bestValue(item=${item}, freeSpace=${freeSpace}). Аргументы скопированы в его локальную память.`,
+                        why: 'Каждый рекурсивный вызов в Java обязан иметь собственный изолированный набор локальных переменных.',
+                        impact: `Глубина стека увеличилась до ${callStack.length}. Активным стал фрейм #${frame.depth}.`
+                    }
+                });
+
+                const finalizeNode = (resultVal, typeStr) => {
+                    const nodeRef = treeNodes.find((nd) => nd.id === currentNodeId);
+                    nodeRef.exitStepIndex = steps.length - 1;
+                    nodeRef.finishType = typeStr;
+                    nodeRef.result = resultVal;
+                };
+
+                // 1. Базовый случай
+                const isBaseCase = item === n;
+                recordStep({
+                    activeLine: 35,
+                    phaseTag: 'Проверка границы',
+                    stackOp: {
+                        type: 'EXEC',
+                        badge: 'EXEC / CHECK (Базовый случай)',
+                        description: `Проверка условия item == weights.length (${item} == ${n}): ${isBaseCase ? 'ИСТИНА — предметы закончились' : 'ЛОЖЬ — предмет существует'}.`
+                    },
+                    pedagogy: {
+                        what: `Проверяется условие базового случая: item == weights.length (${item} == ${n}). Результат проверки: ${isBaseCase ? 'true (да)' : 'false (нет)'}.`,
+                        why: 'Рекурсия обязана иметь условие остановки. Если индекс item дошел до длины массива, значит мы уже рассмотрели все доступные предметы.',
+                        impact: isBaseCase
+                            ? 'Ветка ветвления заходит внутрь if на строку 36, чтобы вернуть 0 и завершить этот вызов.'
+                            : 'Предметы еще остались, поэтому условие не выполняется и управление переходит к проверке кэша memo.'
+                    }
+                });
+
+                if (isBaseCase) {
+                    frame.status = 'ВОЗВРАТ: 0';
+                    frame.vars.returnValue = 0;
+
+                    recordStep({
+                        activeLine: 36,
+                        lineVariant: 'amber',
+                        phaseTag: 'Базовый случай -> 0',
+                        stackOp: {
+                            type: 'POP_RETURN',
+                            badge: `POP & RETURN 0 (Снятие фрейма #${frame.depth})`,
+                            description: `Фрейм bestValue(${item}, ${freeSpace}) удаляется со стека и возвращает 0 в приостановленную строку родителя.`
+                        },
+                        pedagogy: {
+                            what: `Выполняется return 0. Текущий фрейм bestValue(${item}, ${freeSpace}) снимается с вершины стека и передает значение 0 родителю.`,
+                            why: 'Когда предметов больше нет, невозможно получить никакой дополнительной стоимости.',
+                            impact: `Фрейм #${frame.depth} уничтожается (POP). Управление возвращается к родительскому фрейму на уровень выше.`
+                        }
+                    });
+
+                    finalizeNode(0, 'base_case');
+                    callStack.pop();
+                    return 0;
+                }
+
+                // 2. Мемоизация
+                const cachedVal = memo[item][freeSpace];
+                const isCacheHit = cachedVal !== -1;
+
+                recordStep({
+                    activeLine: 40,
+                    lineVariant: isCacheHit ? 'amber' : 'blue',
+                    phaseTag: isCacheHit ? 'CACHE HIT!' : 'Проверка кэша memo',
+                    stackOp: {
+                        type: isCacheHit ? 'CACHE_HIT' : 'EXEC',
+                        badge: isCacheHit
+                            ? `CACHE HIT (Найдено значение ${cachedVal})`
+                            : 'EXEC / CHECK (Чтение memo)',
+                        description: isCacheHit
+                            ? `В ячейке memo[${item}][${freeSpace}] уже лежит готовый ответ ${cachedVal} != -1! Повторные вычисления не нужны.`
+                            : `Чтение memo[${item}][${freeSpace}] из кучи: там записано -1. Подзадача решается впервые.`
+                    },
+                    memoHighlight: {
+                        row: item,
+                        col: freeSpace,
+                        mode: isCacheHit ? 'read_hit' : 'read_miss'
+                    },
+                    pedagogy: {
+                        what: `Обращение к таблице memo[${item}][${freeSpace}] в общей памяти кучи. Значение в ячейке равно ${cachedVal}. Проверка ${cachedVal} != -1 дает ${isCacheHit ? 'true' : 'false'}.`,
+                        why: 'В этом заключается суть мемоизации: перед тем как запускать два дорогих рекурсивных вызова, мы проверяем, не решали ли эту подзадачу ранее.',
+                        impact: isCacheHit
+                            ? `Происходит попадание в кэш (CACHE HIT)! Мы сразу переходим к возврату ${cachedVal} на строке 41.`
+                            : `Кэш пуст (-1), поэтому придется вычислить варианты и сохранить ответ.`
+                    }
+                });
+
+                if (isCacheHit) {
+                    frame.vars.isCacheHit = true;
+                    frame.status = `ВОЗВРАТ: ${cachedVal}`;
+                    frame.vars.returnValue = cachedVal;
+
+                    recordStep({
+                        activeLine: 41,
+                        lineVariant: 'amber',
+                        phaseTag: 'Возврат из кэша',
+                        stackOp: {
+                            type: 'POP_RETURN',
+                            badge: `POP & RETURN ${cachedVal} (Из кэша)`,
+                            description: `Фрейм bestValue(${item}, ${freeSpace}) снимается со стека и мгновенно возвращает закэшированный ответ ${cachedVal}.`
+                        },
+                        memoHighlight: { row: item, col: freeSpace, mode: 'read_hit' },
+                        pedagogy: {
+                            what: `Выполняется return memo[${item}][${freeSpace}], немедленный возврат числа ${cachedVal}.`,
+                            why: 'Повторный пересчет привел бы к точно такому же результату. Кэш позволяет ответить за O(1).',
+                            impact: `Фрейм #${frame.depth} удаляется со стека (POP), а число ${cachedVal} передается в выражение родительского фрейма.`
+                        }
+                    });
+
+                    finalizeNode(cachedVal, 'cache_hit');
+                    callStack.pop();
+                    return cachedVal;
+                }
+
+                // 3. Ветка А (Предмет НЕ помещается)
+                const fits = weights[item] <= freeSpace;
+
+                recordStep({
+                    activeLine: 45,
+                    phaseTag: 'Проверка вместимости (Ветка А)',
+                    stackOp: {
+                        type: 'EXEC',
+                        badge: !fits ? 'CHECK: НЕ ВЛЕЗАЕТ' : 'CHECK: ПОМЕЩАЕТСЯ',
+                        description: `Проверка weights[${item}] > freeSpace (${weights[item]} > ${freeSpace}): ${!fits ? 'ИСТИНА — предмет слишком тяжелый' : 'ЛОЖЬ — предмет можно взять'}.`
+                    },
+                    pedagogy: {
+                        what: `Проверяется, превышает ли вес предмета #${item} (${weights[item]}) оставшееся место (${freeSpace}).`,
+                        why: 'Если предмет тяжелее, чем свободное место, мы физически не можем добавить его в рюкзак (Ветка Б отпадает).',
+                        impact: !fits
+                            ? `Условие истинно: переходим на строку 46 для вынужденного пропуска предмета.`
+                            : `Условие ложно: переходим на строку 52, чтобы оценить обе ветки (взять и пропустить).`
+                    }
+                });
+
+                if (!fits) {
+                    frame.vars.isSkipOnly = true;
+                    frame.status = 'ПАУЗА: ждёт skipOnly';
+                    frame.pausedAtLine = 46;
+                    frame.vars.skip = 'ожидание...';
+
+                    recordStep({
+                        activeLine: 46,
+                        lineVariant: 'amber',
+                        phaseTag: 'Ветка А (Только SKIP)',
+                        stackOp: {
+                            type: 'PREPARE_CALL',
+                            badge: 'SUSPEND & CALL (Ожидание skipOnly)',
+                            description: `Фрейм замораживается на строке 46 и вызывает bestValue(${item + 1}, ${freeSpace}).`
+                        },
+                        pedagogy: {
+                            what: `Вынужденный пропуск предмета #${item}. Вызывается подзадача bestValue(${item + 1}, ${freeSpace}).`,
+                            why: 'Единственный доступный вариант — искать максимум из оставшихся предметов при том же объеме рюкзака.',
+                            impact: `Текущий фрейм #${frame.depth} ставится на паузу. Переменная freeSpace (${freeSpace}) передается без изменений.`
+                        }
+                    });
+
+                    const skipOnlyVal = simulateBestValue(item + 1, freeSpace, currentNodeId, 'skip', 46, 0);
+
+                    frame.status = 'АКТИВЕН';
+                    frame.pausedAtLine = null;
+                    frame.vars.skip = skipOnlyVal;
+                    frame.vars.take = 'не влезает';
+                    frame.vars.best = skipOnlyVal;
+
+                    recordStep({
+                        activeLine: 46,
+                        phaseTag: 'Получен ответ skipOnly',
+                        stackOp: {
+                            type: 'RESUME',
+                            badge: `RESUME (skipOnly = ${skipOnlyVal})`,
+                            description: `Дочерний вызов вернул ${skipOnlyVal}.`
+                        },
+                        pedagogy: {
+                            what: `Подзадача завершилась и вернула ${skipOnlyVal}. Это значение присваивается переменной skipOnly.`,
+                            why: 'Мы нашли максимальную стоимость из оставшихся предметов. Так как текущий предмет взять нельзя, это и есть ответ.',
+                            impact: `В локальной памяти зафиксировано skipOnly = ${skipOnlyVal}.`
+                        }
+                    });
+
+                    memo[item][freeSpace] = skipOnlyVal;
+                    frame.vars.memoSaved = true;
+
+                    recordStep({
+                        activeLine: 47,
+                        lineVariant: 'amber',
+                        phaseTag: 'Запись в кэш (HEAP)',
+                        stackOp: {
+                            type: 'WRITE_HEAP',
+                            badge: `WRITE HEAP (memo[${item}][${freeSpace}] = ${skipOnlyVal})`,
+                            description: `Ответ ${skipOnlyVal} сохраняется из локального фрейма стека в общую таблицу memo.`
+                        },
+                        memoHighlight: { row: item, col: freeSpace, mode: 'write' },
+                        pedagogy: {
+                            what: `Записываем вынужденный результат ${skipOnlyVal} в ячейку мемоизации: memo[${item}][${freeSpace}] = ${skipOnlyVal}.`,
+                            why: 'Запись в массив memo (в куче) сохраняет результат для будущих веток рекурсии.',
+                            impact: `Ячейка memo[${item}][${freeSpace}] изменилась с -1 на ${skipOnlyVal}.`
+                        }
+                    });
+
+                    frame.status = `ВОЗВРАТ: ${skipOnlyVal}`;
+                    frame.vars.returnValue = skipOnlyVal;
+
+                    if (item === 0 && freeSpace === capacity) {
+                        rootCompletedSummary = {
+                            item: 0,
+                            freeSpace: capacity,
+                            itemWeight: weights[0],
+                            itemPrice: prices[0],
+                            skip: frame.vars.skip,
+                            take: frame.vars.take,
+                            subTakeReturn: null,
+                            best: skipOnlyVal
+                        };
+                    }
+
+                    recordStep({
+                        activeLine: 48,
+                        lineVariant: 'amber',
+                        phaseTag: 'Возврат результата (POP)',
+                        stackOp: {
+                            type: 'POP_RETURN',
+                            badge: `POP & RETURN ${skipOnlyVal} (Снятие фрейма #${frame.depth})`,
+                            description: `Фрейм уничтожается со стека и передает значение ${skipOnlyVal} в родительский вызов.`
+                        },
+                        pedagogy: {
+                            what: `Выполняется return skipOnly. Возвращаем ${skipOnlyVal} наверх.`,
+                            why: 'Рекурсивный подъем вверх по стеку передает найденное значение родителю.',
+                            impact: `Фрейм #${frame.depth} удаляется с вершины стека (POP).`
+                        }
+                    });
+
+                    finalizeNode(skipOnlyVal, 'done');
+                    callStack.pop();
+                    return skipOnlyVal;
+                }
+
+                // 4. Ветка Б (Предмет помещается)
+                frame.status = 'ПАУЗА: ждёт skip';
+                frame.pausedAtLine = 52;
+                frame.vars.skip = 'ожидание...';
+
+                recordStep({
+                    activeLine: 52,
+                    lineVariant: 'amber',
+                    phaseTag: 'Ветка Б: Вариант SKIP',
+                    stackOp: {
+                        type: 'PREPARE_CALL',
+                        badge: 'SUSPEND & CALL (Ожидание skip)',
+                        description: `Фрейм замораживается на строке 52 и вызывает bestValue(${item + 1}, ${freeSpace}).`
+                    },
+                    pedagogy: {
+                        what: `Предмет поместился, оцениваем Ветку Б. Сначала Вариант 1 (пропуск): вызывается bestValue(${item + 1}, ${freeSpace}).`,
+                        why: 'Даже если предмет влезает, его взятие может быть невыгодным (например, он занимает место более ценных). Оцениваем пропуск.',
+                        impact: `Текущий фрейм переходит в режим ожидания на строке 52.`
+                    }
+                });
+
+                const skipVal = simulateBestValue(item + 1, freeSpace, currentNodeId, 'skip', 52, 0);
+
+                frame.status = 'АКТИВЕН';
+                frame.pausedAtLine = null;
+                frame.vars.skip = skipVal;
+
+                recordStep({
+                    activeLine: 52,
+                    phaseTag: 'Получен ответ skip',
+                    stackOp: {
+                        type: 'RESUME',
+                        badge: `RESUME (skip = ${skipVal})`,
+                        description: `Управление вернулось. Возвращенное число ${skipVal} записано в переменную skip.`
+                    },
+                    pedagogy: {
+                        what: `Дочерний вызов завершился и вернул ${skipVal}. Присваиваем skip = ${skipVal}.`,
+                        why: 'Мы узнали максимальную стоимость, если не класть предмет #' + item + ' в рюкзак.',
+                        impact: `В локальной памяти зафиксировано skip = ${skipVal}.`
+                    }
+                });
+
+                frame.status = 'ПАУЗА: ждёт take';
+                frame.pausedAtLine = 53;
+                frame.vars.take = 'ожидание...';
+
+                recordStep({
+                    activeLine: 53,
+                    lineVariant: 'amber',
+                    phaseTag: 'Ветка Б: Вариант TAKE',
+                    stackOp: {
+                        type: 'PREPARE_CALL',
+                        badge: 'SUSPEND & CALL (Ожидание take)',
+                        description: `Фрейм запоминает цену ${prices[item]} и вызывает bestValue(${item + 1}, ${freeSpace - weights[item]}).`
+                    },
+                    pedagogy: {
+                        what: `Теперь Вариант 2 (взятие). Вызывается bestValue(${item + 1}, ${freeSpace - weights[item]}).`,
+                        why: `Нужно узнать, сколько мы соберем из оставшихся предметов, если потратим ${weights[item]} единиц места на текущий предмет.`,
+                        impact: `Фрейм ставится на паузу на строке 53, ожидая ответ от подзадачи.`
+                    }
+                });
+
+                const subTakeVal = simulateBestValue(item + 1, freeSpace - weights[item], currentNodeId, 'take', 53, prices[item]);
+                const takeVal = prices[item] + subTakeVal;
+
+                frame.status = 'АКТИВЕН';
+                frame.pausedAtLine = null;
+                frame.vars.subTakeReturn = subTakeVal;
+                frame.vars.take = takeVal;
+
+                recordStep({
+                    activeLine: 53,
+                    phaseTag: 'Получен ответ take',
+                    stackOp: {
+                        type: 'RESUME',
+                        badge: `RESUME (take = ${prices[item]} + ${subTakeVal} = ${takeVal})`,
+                        description: `Дочерний вызов вернул ${subTakeVal}. Прибавляем цену предмета ${prices[item]} и получаем take = ${takeVal}.`
+                    },
+                    pedagogy: {
+                        what: `Возврат ${subTakeVal}. Завершается вычисление на строке 53: take = ${prices[item]} + ${subTakeVal} = ${takeVal}.`,
+                        why: 'Теперь мы знаем суммарную ценность при выборе предмета #' + item + ' вместе с оптимальным набором из оставшихся.',
+                        impact: `Переменная take получила значение ${takeVal}. Теперь можно сравнить skip и take.`
+                    }
+                });
+
+                const newBest = Math.max(skipVal, takeVal);
+                frame.vars.best = newBest;
+
+                recordStep({
+                    activeLine: 55,
+                    phaseTag: 'Выбор лучшего варианта',
+                    stackOp: {
+                        type: 'EXEC',
+                        badge: `EXEC (Math.max(${skipVal}, ${takeVal}) = ${newBest})`,
+                        description: `Сравнение вариантов: skip=${skipVal} против take=${takeVal}. Выбран максимум best=${newBest}.`
+                    },
+                    pedagogy: {
+                        what: `Выбираем лучший вариант: best = Math.max(${skipVal}, ${takeVal}) = ${newBest}.`,
+                        why: 'Из двух взаимоисключающих решений мы обязаны оставить то, которое приносит наибольшую стоимость.',
+                        impact: `Переменная best обновлена до ${newBest}. Это окончательный ответ для состояния.`
+                    }
+                });
+
+                memo[item][freeSpace] = newBest;
+                frame.vars.memoSaved = true;
+
+                recordStep({
+                    activeLine: 58,
+                    lineVariant: 'amber',
+                    phaseTag: 'Запись в кэш (HEAP)',
+                    stackOp: {
+                        type: 'WRITE_HEAP',
+                        badge: `WRITE HEAP (memo[${item}][${freeSpace}] = ${newBest})`,
+                        description: `Ответ ${newBest} сохраняется из локального фрейма стека в общую таблицу memo.`
+                    },
+                    memoHighlight: { row: item, col: freeSpace, mode: 'write' },
+                    pedagogy: {
+                        what: `Записываем найденный максимум ${newBest} в ячейку таблицы мемоизации: memo[${item}][${freeSpace}] = ${newBest}.`,
+                        why: 'Запись в массив memo (в куче) сохраняет результат для будущих веток рекурсии.',
+                        impact: `Ячейка memo[${item}][${freeSpace}] изменилась с -1 на ${newBest}.`
+                    }
+                });
+
+                frame.status = `ВОЗВРАТ: ${newBest}`;
+                frame.vars.returnValue = newBest;
+
+                if (item === 0 && freeSpace === capacity) {
+                    rootCompletedSummary = {
+                        item: 0,
+                        freeSpace: capacity,
+                        itemWeight: weights[0],
+                        itemPrice: prices[0],
+                        skip: frame.vars.skip,
+                        take: frame.vars.take,
+                        subTakeReturn: subTakeVal,
+                        best: newBest
+                    };
+                }
+
+                recordStep({
+                    activeLine: 59,
+                    lineVariant: 'amber',
+                    phaseTag: 'Возврат результата (POP)',
+                    stackOp: {
+                        type: 'POP_RETURN',
+                        badge: `POP & RETURN ${newBest} (Снятие фрейма #${frame.depth})`,
+                        description: `Фрейм уничтожается со стека и передает значение ${newBest} в родительский вызов.`
+                    },
+                    pedagogy: {
+                        what: `Выполняется return best. Возвращаем ${newBest} наверх.`,
+                        why: 'Рекурсивный подъем вверх по стеку передает найденное оптимальное значение родителю.',
+                        impact: `Фрейм #${frame.depth} удаляется с вершины стека (POP).`
+                    }
+                });
+
+                finalizeNode(newBest, 'done');
+                callStack.pop();
+                return newBest;
+            }
+
+            const finalResult = simulateBestValue(0, capacity, null, 'root');
+
+            mainFrame.status = 'АКТИВЕН';
+            mainFrame.pausedAtLine = null;
+            mainFrame.vars.result = finalResult;
+
+            recordStep({
+                activeLine: 19,
+                phaseTag: 'Возврат в main()',
+                stackOp: {
+                    type: 'RESUME',
+                    badge: `RESUME main (result = ${finalResult})`,
+                    description: `Корневой вызов завершен. Итоговый ответ ${finalResult} записан в переменную result.`
+                },
+                pedagogy: {
+                    what: `Управление вернулось в метод main на строку 19. Переменная result получила итоговое значение ${finalResult}.`,
+                    why: 'Все возможные комбинации предметов рассмотрены, и корневой вызов собрал глобальный максимум.',
+                    impact: `В стеке остался только фрейм main с готовым результатом result = ${finalResult}.`
+                }
+            });
+
+            recordStep({
+                activeLine: 21,
+                phaseTag: 'Вывод результата',
+                stackOp: {
+                    type: 'EXEC',
+                    badge: 'STDOUT (Вывод в консоль)',
+                    description: `Вывод строки: "Максимальная стоимость: ${finalResult}".`
+                },
+                pedagogy: {
+                    what: `Выполняется System.out.println — на экран выводится число ${finalResult}.`,
+                    why: 'Финальный шаг программы отображает пользователю найденную максимальную ценность предметов.',
+                    impact: `Алгоритм успешно решил задачу за счет мемоизации.`
+                }
+            });
+
+            mainFrame.status = 'ЗАВЕРШЕНО';
+            recordStep({
+                activeLine: 22,
+                phaseTag: 'Программа завершена',
+                stackOp: {
+                    type: 'FINISH',
+                    badge: 'FINISH (Очистка стека)',
+                    description: 'Метод main завершается, последний фрейм снимается со стека JVM.'
+                },
+                pedagogy: {
+                    what: `Достигнута закрывающая скобка метода main. Программа завершает выполнение с итоговым ответом ${finalResult}.`,
+                    why: 'Все задачи выполнены, стек вызовов полностью освобождается.',
+                    impact: 'Вы можете нажать на любой узел дерева рекурсии или переместить ползунок шагов, чтобы повторно разобрать любой момент работы стека.'
+                }
+            });
+
+            computeRecursionTreeLayout(treeNodes, treeEdges);
+
+            return {
+                steps,
+                treeNodes,
+                treeEdges
+            };
+        }
+
+        function computeRecursionTreeLayout(nodes, edges) {
+            if (nodes.length === 0) return;
+
+            const childrenMap = new Map();
+            nodes.forEach((n) => childrenMap.set(n.id, []));
+            edges.forEach((e) => {
+                if (childrenMap.has(e.from)) {
+                    childrenMap.get(e.from).push(e.to);
+                }
+            });
+
+            const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+            let leafCounter = 0;
+            const xSpacing = 62;
+            const ySpacing = 66;
+            const topPad = 34;
+            const leftPad = 38;
+
+            function assignPositions(nodeId, depth) {
+                const node = nodeMap.get(nodeId);
+                const kids = childrenMap.get(nodeId) || [];
+                node.y = topPad + depth * ySpacing;
+
+                if (kids.length === 0) {
+                    node.x = leftPad + leafCounter * xSpacing;
+                    leafCounter++;
+                } else {
+                    kids.forEach((kidId) => assignPositions(kidId, depth + 1));
+                    const firstChild = nodeMap.get(kids[0]);
+                    const lastChild = nodeMap.get(kids[kids.length - 1]);
+                    node.x = (firstChild.x + lastChild.x) / 2;
+                }
+            }
+
+            assignPositions(nodes[0].id, 0);
+        }
+
+        const state = {
+            datasetKey: 'default',
+            dataset: DATASETS.default,
+            trace: null,
+            currentStep: 0,
+            isPlaying: false,
+            speed: 1,
+            timerId: null
+        };
+
+        const dom = {
+            datasetSelect: document.getElementById('datasetSelect'),
+            btnFirst: document.getElementById('btnFirst'),
+            btnPrev: document.getElementById('btnPrev'),
+            btnPlay: document.getElementById('btnPlay'),
+            btnPlayLabel: document.getElementById('btnPlayLabel'),
+            iconPlay: document.getElementById('iconPlay'),
+            iconPause: document.getElementById('iconPause'),
+            btnNext: document.getElementById('btnNext'),
+            btnLast: document.getElementById('btnLast'),
+            speedBtns: document.querySelectorAll('.speed-btn'),
+            stepCounter: document.getElementById('stepCounter'),
+            stepSlider: document.getElementById('stepSlider'),
+            btnNextWrite: document.getElementById('btnNextWrite'),
+            btnNextHit: document.getElementById('btnNextHit'),
+            activeLineBadge: document.getElementById('activeLineBadge'),
+            codeContainer: document.getElementById('codeContainer'),
+            inlineScopeMethod: document.getElementById('inlineScopeMethod'),
+            inlineVarsContainer: document.getElementById('inlineVarsContainer'),
+            stackDepthBadge: document.getElementById('stackDepthBadge'),
+            stackOpBanner: document.getElementById('stackOpBanner'),
+            stackOpBadge: document.getElementById('stackOpBadge'),
+            stackOpDescription: document.getElementById('stackOpDescription'),
+            callStackContainer: document.getElementById('callStackContainer'),
+            stepPhaseTag: document.getElementById('stepPhaseTag'),
+            pedagogyWhat: document.getElementById('pedagogyWhat'),
+            pedagogyWhy: document.getElementById('pedagogyWhy'),
+            pedagogyImpact: document.getElementById('pedagogyImpact'),
+            taskDecompBadge: document.getElementById('taskDecompBadge'),
+            taskDecompContainer: document.getElementById('taskDecompContainer'),
+            memoTableContainer: document.getElementById('memoTableContainer'),
+            memoTooltip: document.getElementById('memoTooltip'),
+            treeScrollContainer: document.getElementById('treeScrollContainer'),
+            recursionTreeSvg: document.getElementById('recursionTreeSvg')
+        };
+
+        function renderSourceCode() {
+            const lines = getJavaSourceLines(state.dataset);
+            dom.codeContainer.innerHTML = lines
+                .map((lineText, idx) => {
+                    const lineNum = idx + 1;
+                    const highlighted = highlightJavaLine(lineText);
+                    return `
+                        <div id="code-line-${lineNum}" data-line="${lineNum}" class="code-line flex items-start px-2.5 py-[1.5px] hover:bg-white/[0.02]">
+                            <span class="w-8 shrink-0 text-right pr-3 select-none text-ide-muted/60 text-[11px] pt-[1px]">${lineNum}</span>
+                            <span id="gutter-tag-${lineNum}" class="w-12 shrink-0 text-[10px] font-semibold uppercase tracking-tighter select-none"></span>
+                            <pre class="flex-1 whitespace-pre overflow-x-visible font-mono">${highlighted}</pre>
+                        </div>
+                    `;
+                })
+                .join('');
+        }
+
+        function renderStep() {
+            const step = state.trace.steps[state.currentStep];
+            const totalSteps = state.trace.steps.length;
+
+            dom.stepCounter.textContent = `Шаг ${state.currentStep + 1} / ${totalSteps}`;
+            dom.stepSlider.max = totalSteps - 1;
+            dom.stepSlider.value = state.currentStep;
+
+            dom.btnFirst.disabled = state.currentStep === 0;
+            dom.btnPrev.disabled = state.currentStep === 0;
+            dom.btnNext.disabled = state.currentStep === totalSteps - 1;
+            dom.btnLast.disabled = state.currentStep === totalSteps - 1;
+
+            [dom.btnFirst, dom.btnPrev, dom.btnNext, dom.btnLast].forEach((btn) => {
+                btn.classList.toggle('opacity-40', btn.disabled);
+                btn.classList.toggle('pointer-events-none', btn.disabled);
+            });
+
+            dom.activeLineBadge.textContent = `Строка ${step.activeLine}`;
+            const suspendedSet = new Set(step.suspendedLines);
+            const totalLinesCode = getJavaSourceLines(state.dataset).length;
+
+            for (let ln = 1; ln <= totalLinesCode; ln++) {
+                const lineEl = document.getElementById(`code-line-${ln}`);
+                const gutterEl = document.getElementById(`gutter-tag-${ln}`);
+                if (!lineEl || !gutterEl) continue;
+
+                lineEl.classList.remove('code-line-active', 'code-line-active-amber', 'code-line-suspended');
+                gutterEl.textContent = '';
+                gutterEl.className = 'w-12 shrink-0 text-[10px] font-semibold uppercase tracking-tighter select-none';
+
+                if (ln === step.activeLine) {
+                    lineEl.classList.add(step.lineVariant === 'amber' ? 'code-line-active-amber' : 'code-line-active');
+                    gutterEl.textContent = 'EXEC >';
+                    gutterEl.classList.add(step.lineVariant === 'amber' ? 'text-ide-amber' : 'text-ide-accent');
+                } else if (suspendedSet.has(ln)) {
+                    lineEl.classList.add('code-line-suspended');
+                    gutterEl.textContent = 'ПАУЗА';
+                    gutterEl.classList.add('text-ide-purple');
+                }
+            }
+
+            const activeLineEl = document.getElementById(`code-line-${step.activeLine}`);
+            if (activeLineEl) {
+                const container = dom.codeContainer;
+                const elTop = activeLineEl.offsetTop;
+                const elBottom = elTop + activeLineEl.offsetHeight;
+                const viewTop = container.scrollTop;
+                const viewBottom = viewTop + container.clientHeight;
+                if (elTop < viewTop + 40 || elBottom > viewBottom - 40) {
+                    container.scrollTo({
+                        top: Math.max(0, elTop - container.clientHeight / 2 + 20),
+                        behavior: 'smooth'
+                    });
+                }
+            }
+
+            dom.inlineScopeMethod.textContent = step.inlineMethod;
+            if (step.inlineVars.length === 0) {
+                dom.inlineVarsContainer.innerHTML = '<span class="text-ide-muted text-[11px]">Переменные ещё не объявлены</span>';
+            } else {
+                dom.inlineVarsContainer.innerHTML = step.inlineVars
+                    .map(
+                        (v) => `
+                        <div class="px-2 py-1 rounded bg-ide-bg border ${v.highlight ? 'border-ide-accent/60 text-white' : 'border-ide-border text-ide-text'} flex items-center gap-1.5">
+                            <span class="text-ide-muted">${v.name}:</span>
+                            <span class="font-semibold ${v.highlight ? 'text-ide-accent' : 'text-ide-emerald'}">${v.value}</span>
+                        </div>
+                    `
+                    )
+                    .join('');
+            }
+
+            renderCallStack(step);
+
+            dom.stepPhaseTag.textContent = step.phaseTag;
+            dom.pedagogyWhat.textContent = step.pedagogy.what;
+            dom.pedagogyWhy.textContent = step.pedagogy.why;
+            dom.pedagogyImpact.textContent = step.pedagogy.impact;
+
+            renderTaskDecomposition(step);
+            renderMemoTable(step);
+            renderRecursionTree(step);
+        }
+
+        function renderCallStack(step) {
+            dom.stackDepthBadge.textContent = `Глубина: ${step.callStack.length}`;
+
+            const opTypeStyles = {
+                PUSH: 'bg-ide-accent/20 text-ide-accent border-ide-accent/40',
+                PREPARE_CALL: 'bg-ide-purple/20 text-ide-purple border-ide-purple/40',
+                EXEC: 'bg-ide-elevated text-ide-text border-ide-borderHover',
+                RESUME: 'bg-ide-accent/20 text-ide-accent border-ide-accent/40',
+                WRITE_HEAP: 'bg-ide-emerald/20 text-ide-emerald border-ide-emerald/40',
+                CACHE_HIT: 'bg-ide-amber/20 text-ide-amber border-ide-amber/40',
+                POP_RETURN: 'bg-ide-amber/20 text-ide-amber border-ide-amber/40',
+                FINISH: 'bg-ide-emerald/20 text-ide-emerald border-ide-emerald/40'
+            };
+
+            dom.stackOpBadge.className = `inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold uppercase tracking-wide border ${
+                opTypeStyles[step.stackOp.type] || opTypeStyles.EXEC
+            }`;
+            dom.stackOpBadge.textContent = step.stackOp.badge;
+            dom.stackOpDescription.textContent = step.stackOp.description;
+
+            dom.callStackContainer.innerHTML = step.callStack
+                .map((frame, index) => {
+                    const isTop = index === step.callStack.length - 1;
+                    const isReturning = frame.status.startsWith('ВОЗВРАТ');
+
+                    let cardBorder = 'border-ide-border bg-ide-elevated/70 opacity-85';
+                    let statusBadgeClass = 'bg-ide-purple/20 text-ide-purple border-ide-purple/40';
+
+                    if (isTop) {
+                        if (isReturning) {
+                            cardBorder = 'border-ide-amber bg-ide-amber/[0.07] shadow-md';
+                            statusBadgeClass = 'bg-ide-amber/20 text-ide-amber border-ide-amber/40';
+                        } else {
+                            cardBorder = 'border-ide-accent bg-ide-accent/[0.07] shadow-md';
+                            statusBadgeClass = 'bg-ide-accent/20 text-ide-accent border-ide-accent/40';
+                        }
+                    }
+
+                    let varsHtml = '';
+                    if (frame.method === 'main') {
+                        const v = frame.vars;
+                        varsHtml = `
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 font-mono text-[11px] mt-2">
+                                <div class="bg-ide-bg/80 border border-ide-border rounded px-2 py-1">
+                                    <span class="text-ide-muted">capacity:</span> <span class="text-white font-semibold">${v.capacity ?? '—'}</span>
+                                </div>
+                                <div class="bg-ide-bg/80 border border-ide-border rounded px-2 py-1 col-span-2">
+                                    <span class="text-ide-muted">memo:</span> <span class="text-ide-emerald font-semibold">${v.memoStatus ?? 'не создан'}</span>
+                                </div>
+                                <div class="bg-ide-bg/80 border border-ide-border rounded px-2 py-1 col-span-2 sm:col-span-3">
+                                    <span class="text-ide-muted">result:</span> <span class="${v.result !== undefined ? 'text-ide-amber font-bold' : 'text-ide-muted'}">${v.result !== undefined ? v.result : 'ожидание bestValue(0, ' + state.dataset.capacity + ')'}</span>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        const v = frame.vars;
+                        const formatStateVal = (val) => {
+                            if (typeof val === 'number') return `<span class="text-ide-emerald font-bold">${val}</span>`;
+                            if (val === 'ожидание...') return `<span class="text-ide-amber italic">${val}</span>`;
+                            if (val === 'не влезает') return `<span class="text-ide-rose">${val}</span>`;
+                            return `<span class="text-ide-muted">${val}</span>`;
+                        };
+
+                        const itemMeta =
+                            v.item < state.dataset.weights.length
+                                ? `вес=${v.itemWeight}, цена=${v.itemPrice}`
+                                : 'базовый случай (нет предмета)';
+                                
+                        const skipVarName = v.isSkipOnly ? 'skipOnly' : 'skip';
+
+                        varsHtml = `
+                            <div class="text-[11px] font-mono text-ide-muted mt-1 mb-2 flex flex-wrap items-center justify-between gap-1">
+                                <span>Предмет #${v.item}: <span class="text-ide-text">${itemMeta}</span></span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-muted">
+                                    Вернётся в стр. ${frame.callerReturnLine}
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1.5 font-mono text-[11px]">
+                                <div class="bg-ide-bg/90 border border-ide-border rounded px-2 py-1">
+                                    <div class="text-[10px] text-ide-muted">${skipVarName}</div>
+                                    <div>${formatStateVal(v.skip)}</div>
+                                </div>
+                                <div class="bg-ide-bg/90 border border-ide-border rounded px-2 py-1">
+                                    <div class="text-[10px] text-ide-muted">take</div>
+                                    <div>${formatStateVal(v.take)}</div>
+                                </div>
+                                <div class="bg-ide-bg/90 border border-ide-border rounded px-2 py-1">
+                                    <div class="text-[10px] text-ide-muted">best</div>
+                                    <div>${formatStateVal(v.best)}</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    return `
+                        <div class="stack-frame-enter rounded-lg border ${cardBorder} p-2.5 transition-all">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-muted">
+                                        Frame #${frame.depth}
+                                    </span>
+                                    <span class="font-mono text-xs font-bold text-white">${frame.signature}</span>
+                                </div>
+                                <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded border ${statusBadgeClass}">
+                                    ${frame.status}
+                                </span>
+                            </div>
+                            ${varsHtml}
+                        </div>
+                    `;
+                })
+                .join('');
+        }
+
+        function renderCapacityBar(freeSpace, capacity, itemWeight = 0, mode = 'current') {
+            const usedBefore = Math.max(0, capacity - freeSpace);
+            const segments = [];
+
+            for (let unit = 0; unit < capacity; unit++) {
+                let bgClass = 'bg-ide-elevated border-ide-border';
+                let title = 'Свободное место';
+
+                if (unit < usedBefore) {
+                    bgClass = 'bg-slate-700/60 border-slate-600/60';
+                    title = 'Уже занято предыдущими решениями';
+                } else if (mode === 'take_ok' && unit < usedBefore + itemWeight) {
+                    bgClass = 'bg-ide-emerald/80 border-ide-emerald';
+                    title = `Занимает текущий предмет (вес ${itemWeight})`;
+                } else if (mode === 'take_ok') {
+                    bgClass = 'bg-ide-accent/45 border-ide-accent/70';
+                    title = `Останется свободно (${freeSpace - itemWeight} ед.)`;
+                } else if (mode === 'take_fail') {
+                    bgClass = 'bg-ide-rose/35 border-ide-rose/60';
+                    title = `Не хватает места (нужно ${itemWeight}, свободно ${freeSpace})`;
+                } else {
+                    bgClass = 'bg-ide-accent/65 border-ide-accent';
+                    title = `Доступно свободно (${freeSpace} ед.)`;
+                }
+
+                segments.push(`<span title="${title}" class="h-2 flex-1 rounded-[2px] border ${bgClass}"></span>`);
+            }
+
+            return `<div class="flex items-center gap-[2px] w-full">${segments.join('')}</div>`;
+        }
+
+        function renderTaskDecomposition(step) {
+            const { capacity, weights, prices } = state.dataset;
+            const n = weights.length;
+            const bvFrames = step.callStack.filter((f) => f.method === 'bestValue');
+
+            let chainHtml = '';
+            if (bvFrames.length > 0) {
+                const chainItems = bvFrames
+                    .map((f, idx) => {
+                        const v = f.vars;
+                        const isLast = idx === bvFrames.length - 1;
+                        const isReturning = f.status.startsWith('ВОЗВРАТ');
+
+                        let edgeHtml = '';
+                        if (idx > 0) {
+                            const isTakeBranch = v.branchType === 'take';
+                            const edgeLabel = isTakeBranch ? `TAKE (+${v.parentPriceAdded})` : 'SKIP';
+                            const edgeColor = isTakeBranch ? 'text-ide-emerald border-ide-emerald/40 bg-ide-emerald/10' : 'text-ide-accent border-ide-accent/40 bg-ide-accent/10';
+                            edgeHtml = `
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <span class="text-ide-muted font-mono text-[10px]">--</span>
+                                    <span class="px-1.5 py-0.5 rounded border font-mono text-[9.5px] font-semibold ${edgeColor}">${edgeLabel}</span>
+                                    <svg class="w-3 h-3 text-ide-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                        <polyline points="9 18 15 12 9 6"></polyline>
+                                    </svg>
+                                </div>
+                            `;
+                        }
+
+                        const boxStyle = isLast
+                            ? isReturning
+                                ? 'border-ide-amber bg-ide-amber/15 text-white'
+                                : 'border-ide-accent bg-ide-accent/15 text-white'
+                            : 'border-ide-purple/60 bg-ide-purple/10 text-ide-text';
+
+                        const returnTag =
+                            isReturning && v.returnValue !== null
+                                ? `<span class="ml-1 text-ide-amber font-bold">↑ ${v.returnValue}</span>`
+                                : '';
+
+                        return `
+                            ${edgeHtml}
+                            <div class="px-2 py-1 rounded-md border font-mono text-[10.5px] font-semibold shrink-0 ${boxStyle}">
+                                (${v.item}, ${v.freeSpace})${returnTag}
+                            </div>
+                        `;
+                    })
+                    .join('');
+
+                chainHtml = `
+                    <div class="bg-ide-surface border border-ide-border rounded-lg p-2.5">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="text-[10.5px] font-bold uppercase tracking-wider text-ide-muted">Цепочка вложенных задач от корня</span>
+                            <span class="font-mono text-[10px] text-ide-purple">Глубина рекурсии: ${bvFrames.length}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+                            ${chainItems}
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (bvFrames.length === 0) {
+                const doneSummary = step.rootCompletedSummary;
+                dom.taskDecompBadge.textContent = `bestValue(0, ${capacity})`;
+
+                if (!doneSummary) {
+                    const fits0 = weights[0] <= capacity;
+                    dom.taskDecompContainer.innerHTML = `
+                        <div class="rounded-lg border border-ide-border bg-ide-surface p-3">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="font-mono text-xs font-bold text-white">Корневая задача: bestValue(0, ${capacity})</span>
+                                <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-ide-elevated border border-ide-border text-ide-muted">Ожидает вызова из main()</span>
+                            </div>
+                            <p class="text-xs text-ide-muted mb-2">
+                                Начнём с <span class="text-white font-mono">Предмета #0</span> (вес = <span class="text-ide-accent font-mono">${weights[0]}</span>, цена = <span class="text-ide-emerald font-mono">${prices[0]}</span>). Рюкзак полностью свободен: <span class="text-white font-mono">${capacity} / ${capacity}</span>.
+                            </p>
+                            ${renderCapacityBar(capacity, capacity, 0, 'current')}
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 font-mono text-[11px]">
+                                <div class="p-2 rounded border border-ide-border bg-ide-bg/70">
+                                    <div class="text-ide-accent font-semibold">Подзадача 1 (SKIP)</div>
+                                    <div class="text-ide-muted mt-0.5">bestValue(1, ${capacity})</div>
+                                </div>
+                                <div class="p-2 rounded border border-ide-border bg-ide-bg/70">
+                                    <div class="text-ide-emerald font-semibold">Подзадача 2 (TAKE)</div>
+                                    <div class="text-ide-muted mt-0.5">${fits0 ? `${prices[0]} + bestValue(1, ${capacity - weights[0]})` : 'Не помещается'}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const takeText =
+                        typeof doneSummary.take === 'number'
+                            ? `${doneSummary.itemPrice} + ${doneSummary.subTakeReturn} = ${doneSummary.take}`
+                            : 'не помещается';
+                    dom.taskDecompContainer.innerHTML = `
+                        <div class="rounded-lg border border-ide-emerald/50 bg-ide-emerald/[0.06] p-3">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="font-mono text-xs font-bold text-white">Корневая задача решена: bestValue(0, ${capacity})</span>
+                                <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-ide-emerald/20 text-ide-emerald border border-ide-emerald/40">
+                                    Итог = ${doneSummary.best}
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 font-mono text-[11px]">
+                                <div class="p-2 rounded border border-ide-border bg-ide-bg/80">
+                                    <span class="text-ide-muted">SKIP bestValue(1, ${capacity}):</span>
+                                    <span class="text-white font-bold ml-1">${doneSummary.skip}</span>
+                                </div>
+                                <div class="p-2 rounded border border-ide-border bg-ide-bg/80">
+                                    <span class="text-ide-muted">TAKE:</span>
+                                    <span class="text-emerald-300 font-bold ml-1">${takeText}</span>
+                                </div>
+                            </div>
+                            <div class="mt-2 pt-2 border-t border-ide-border/70 font-mono text-[11px] text-ide-emerald flex items-center justify-between">
+                                <span>Math.max(${doneSummary.skip}, ${doneSummary.take}) = ${doneSummary.best}</span>
+                                <span>memo[0][${capacity}] = ${doneSummary.best}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            const topFrame = bvFrames[bvFrames.length - 1];
+            const v = topFrame.vars;
+            dom.taskDecompBadge.textContent = `bestValue(${v.item}, ${v.freeSpace})`;
+
+            if (v.isBaseCase) {
+                dom.taskDecompContainer.innerHTML = `
+                    <div class="rounded-lg border border-ide-purple/60 bg-ide-purple/[0.08] p-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                            <span class="font-mono text-xs font-bold text-white">Листовая задача: bestValue(${v.item}, ${v.freeSpace})</span>
+                            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-ide-purple/20 text-ide-purple border border-ide-purple/40">
+                                БАЗОВЫЙ СЛУЧАЙ
+                            </span>
+                        </div>
+                        <p class="text-xs text-ide-text leading-relaxed mb-2">
+                            Индекс <span class="font-mono text-white">item = ${v.item}</span> достиг конца массива (<span class="font-mono text-white">weights.length = ${n}</span>). Предметы закончились — дальнейшего ветвления на подзадачи <span class="font-mono text-ide-accent">SKIP</span> и <span class="font-mono text-ide-emerald">TAKE</span> нет.
+                        </p>
+                        <div class="p-2 rounded bg-ide-bg/80 border border-ide-purple/40 font-mono text-xs text-center text-ide-amber font-bold">
+                            Возвращает 0 наверх в родительскую задачу
+                        </div>
+                    </div>
+                    ${chainHtml}
+                `;
+                return;
+            }
+
+            if (v.isCacheHit) {
+                const cachedAnswer = v.returnValue;
+                dom.taskDecompContainer.innerHTML = `
+                    <div class="rounded-lg border border-ide-amber/70 bg-ide-amber/[0.08] p-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                            <span class="font-mono text-xs font-bold text-white">Задача: bestValue(${v.item}, ${v.freeSpace})</span>
+                            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-ide-amber/20 text-ide-amber border border-ide-amber/40">
+                                CACHE HIT (ОТСЕЧЕНИЕ ВЕТОК)
+                            </span>
+                        </div>
+                        <p class="text-xs text-ide-text leading-relaxed mb-2.5">
+                            В общей таблице <span class="font-mono text-ide-amber">memo[${v.item}][${v.freeSpace}]</span> уже хранится готовый ответ <span class="font-mono font-bold text-white">${cachedAnswer}</span>. Порождать подзадачи не требуется!
+                        </p>
+                        <div class="grid grid-cols-2 gap-2 opacity-55">
+                            <div class="p-2 rounded border border-dashed border-ide-border bg-ide-bg/60 font-mono text-[10.5px] text-ide-muted">
+                                <div class="line-through">SKIP: bestValue(${v.item + 1}, ${v.freeSpace})</div>
+                                <div class="text-[9.5px] mt-0.5">Отсечено кэшем</div>
+                            </div>
+                            <div class="p-2 rounded border border-dashed border-ide-border bg-ide-bg/60 font-mono text-[10.5px] text-ide-muted">
+                                <div class="line-through">TAKE: bestValue(${v.item + 1}, ${Math.max(0, v.freeSpace - v.itemWeight)})</div>
+                                <div class="text-[9.5px] mt-0.5">Отсечено кэшем</div>
+                            </div>
+                        </div>
+                        <div class="mt-2.5 p-2 rounded bg-ide-bg/90 border border-ide-amber/50 font-mono text-xs text-center text-ide-amber font-bold">
+                            Мгновенный возврат memo[${v.item}][${v.freeSpace}] = ${cachedAnswer}
+                        </div>
+                    </div>
+                    ${chainHtml}
+                `;
+                return;
+            }
+
+            const fits = v.itemWeight <= v.freeSpace;
+            const remSpaceAfterTake = v.freeSpace - v.itemWeight;
+
+            let skipStatusBadge = '<span class="px-1.5 py-0.5 rounded bg-ide-elevated text-ide-muted border border-ide-border">Ожидает запуска</span>';
+            let skipCardBorder = 'border-ide-border bg-ide-surface';
+            let skipArrowColor = '#4b5563';
+
+            if (v.skip === 'ожидание...') {
+                skipStatusBadge = '<span class="px-1.5 py-0.5 rounded bg-ide-accent/20 text-ide-accent border border-ide-accent/40">Выполняется в стеке</span>';
+                skipCardBorder = 'border-ide-accent bg-ide-accent/[0.07]';
+                skipArrowColor = '#4e9af1';
+            } else if (typeof v.skip === 'number') {
+                skipStatusBadge = `<span class="px-1.5 py-0.5 rounded bg-ide-emerald/20 text-ide-emerald border border-ide-emerald/40 font-bold">Решена = ${v.skip}</span>`;
+                skipCardBorder = 'border-ide-emerald/50 bg-ide-emerald/[0.05]';
+                skipArrowColor = '#3fb97c';
+            }
+
+            let takeStatusBadge = '<span class="px-1.5 py-0.5 rounded bg-ide-elevated text-ide-muted border border-ide-border">В очереди после SKIP</span>';
+            let takeCardBorder = 'border-ide-border bg-ide-surface';
+            let takeArrowColor = '#4b5563';
+            let takeArrowDash = '';
+
+            if (!fits) {
+                takeStatusBadge = '<span class="px-1.5 py-0.5 rounded bg-ide-rose/20 text-ide-rose border border-ide-rose/40">Не помещается (ветка отсечена)</span>';
+                takeCardBorder = 'border-ide-rose/40 bg-ide-rose/[0.04] opacity-80';
+                takeArrowColor = '#e06c75';
+                takeArrowDash = 'stroke-dasharray="4,3"';
+            } else if (v.take === 'ожидание...') {
+                takeStatusBadge = '<span class="px-1.5 py-0.5 rounded bg-ide-accent/20 text-ide-accent border border-ide-accent/40">Выполняется в стеке</span>';
+                takeCardBorder = 'border-ide-accent bg-ide-accent/[0.07]';
+                takeArrowColor = '#4e9af1';
+            } else if (typeof v.take === 'number') {
+                takeStatusBadge = `<span class="px-1.5 py-0.5 rounded bg-ide-emerald/20 text-ide-emerald border border-ide-emerald/40 font-bold">Решена = ${v.itemPrice} + ${v.subTakeReturn} = ${v.take}</span>`;
+                takeCardBorder = 'border-ide-emerald/50 bg-ide-emerald/[0.05]';
+                takeArrowColor = '#3fb97c';
+            }
+
+            let combineFormula = 'best = Math.max(?, ?)';
+            if (typeof v.skip === 'number' && !fits) {
+                combineFormula = `best = skipOnly = ${v.skip} (TAKE недоступна)`;
+            } else if (typeof v.skip === 'number' && typeof v.take !== 'number') {
+                combineFormula = `Предварительно best = skip = ${v.skip}`;
+            } else if (typeof v.skip === 'number' && typeof v.take === 'number') {
+                combineFormula = `best = Math.max(${v.skip}, ${v.take}) = ${v.best}`;
+            }
+
+            const memoStatusHtml = v.memoSaved
+                ? `<span class="text-ide-emerald font-bold">Сохранено: memo[${v.item}][${v.freeSpace}] = ${v.best}</span>`
+                : `<span class="text-ide-muted">memo[${v.item}][${v.freeSpace}] пока = -1</span>`;
+
+            dom.taskDecompContainer.innerHTML = `
+                <div class="rounded-lg border border-ide-accent/70 bg-ide-surface p-3 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+                        <span class="font-mono text-xs font-bold text-white">Текущая задача: bestValue(${v.item}, ${v.freeSpace})</span>
+                        <span class="font-mono text-[10.5px] px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-ide-accent">
+                            Свободно: ${v.freeSpace} / ${capacity}
+                        </span>
+                    </div>
+                    <div class="text-xs text-ide-muted mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <span>Рассматриваем <strong class="text-white">Предмет #${v.item}</strong>: вес = <span class="font-mono text-ide-accent font-semibold">${v.itemWeight}</span>, цена = <span class="font-mono text-ide-emerald font-semibold">${v.itemPrice}</span></span>
+                    </div>
+                    ${renderCapacityBar(v.freeSpace, capacity, v.itemWeight, 'current')}
+                </div>
+
+                <svg class="w-full h-7 block" viewBox="0 0 360 28" preserveAspectRatio="none">
+                    <path d="M 180 0 L 180 10 L 90 10 L 90 25" fill="none" stroke="${skipArrowColor}" stroke-width="1.8" />
+                    <polygon points="86,21 94,21 90,27" fill="${skipArrowColor}" />
+                    <path d="M 180 0 L 180 10 L 270 10 L 270 25" fill="none" stroke="${takeArrowColor}" stroke-width="1.8" ${takeArrowDash} />
+                    <polygon points="266,21 274,21 270,27" fill="${takeArrowColor}" />
+                </svg>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="rounded-lg border ${skipCardBorder} p-2.5 flex flex-col justify-between gap-2 transition-all">
+                        <div>
+                            <div class="flex items-center justify-between gap-1 mb-1">
+                                <span class="text-[10.5px] font-bold uppercase tracking-wider text-ide-accent">1. ${!fits ? 'SKIP (Единств.)' : 'SKIP (Не брать)'}</span>
+                            </div>
+                            <div class="font-mono text-[11px] font-semibold text-white mb-1.5">
+                                bestValue(${v.item + 1}, ${v.freeSpace})
+                            </div>
+                            <div class="text-[10px] font-mono text-ide-muted mb-1">Место не меняется (${v.freeSpace} ед.):</div>
+                            ${renderCapacityBar(v.freeSpace, capacity, 0, 'current')}
+                        </div>
+                        <div class="pt-1.5 border-t border-ide-border/60 font-mono text-[10.5px]">
+                            ${skipStatusBadge}
+                        </div>
+                    </div>
+
+                    <div class="rounded-lg border ${takeCardBorder} p-2.5 flex flex-col justify-between gap-2 transition-all">
+                        <div>
+                            <div class="flex items-center justify-between gap-1 mb-1">
+                                <span class="text-[10.5px] font-bold uppercase tracking-wider ${fits ? 'text-ide-emerald' : 'text-ide-rose'}">2. TAKE (Взять)</span>
+                                <span class="font-mono text-[9.5px] px-1.5 py-0.2 rounded ${fits ? 'bg-ide-emerald/15 text-ide-emerald' : 'bg-ide-rose/15 text-ide-rose'}">
+                                    ${v.itemWeight} &lt;= ${v.freeSpace} (${fits ? 'ДА' : 'НЕТ'})
+                                </span>
+                            </div>
+                            <div class="font-mono text-[11px] font-semibold text-white mb-1.5">
+                                ${fits ? `${v.itemPrice} + bestValue(${v.item + 1}, ${remSpaceAfterTake})` : `Не влезает (${v.itemWeight} > ${v.freeSpace})`}
+                            </div>
+                            <div class="text-[10px] font-mono text-ide-muted mb-1">
+                                ${fits ? `Займёт ${v.itemWeight}, останется ${remSpaceAfterTake} ед.:` : `Нужно ${v.itemWeight}, доступно ${v.freeSpace} ед.:`}
+                            </div>
+                            ${renderCapacityBar(v.freeSpace, capacity, v.itemWeight, fits ? 'take_ok' : 'take_fail')}
+                        </div>
+                        <div class="pt-1.5 border-t border-ide-border/60 font-mono text-[10.5px]">
+                            ${takeStatusBadge}
+                        </div>
+                    </div>
+                </div>
+
+                <svg class="w-full h-6 block" viewBox="0 0 360 24" preserveAspectRatio="none">
+                    <path d="M 90 0 L 90 12 L 180 12 L 180 21" fill="none" stroke="${typeof v.skip === 'number' ? '#3fb97c' : '#4b5563'}" stroke-width="1.6" />
+                    <path d="M 270 0 L 270 12 L 180 12" fill="none" stroke="${typeof v.take === 'number' ? '#3fb97c' : '#4b5563'}" stroke-width="1.6" ${takeArrowDash} />
+                    <polygon points="176,18 184,18 180,24" fill="${typeof v.best === 'number' ? '#3fb97c' : '#4b5563'}" />
+                </svg>
+
+                <div class="rounded-lg border ${v.memoSaved ? 'border-ide-emerald bg-ide-emerald/10' : 'border-ide-border bg-ide-surface'} p-2.5 font-mono text-[11px]">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <span class="font-bold text-white">${combineFormula}</span>
+                        ${memoStatusHtml}
+                    </div>
+                </div>
+
+                ${chainHtml}
+            `;
+        }
+
+        function renderMemoTable(step) {
+            const { capacity, weights, prices } = state.dataset;
+            const n = weights.length;
+            const memo = step.memo;
+            const hl = step.memoHighlight;
+
+            if (!memo) {
+                dom.memoTableContainer.innerHTML = `
+                    <div class="text-center py-6 text-xs text-ide-muted font-mono border border-dashed border-ide-border rounded-lg">
+                        Массив memo ещё не выделен в куче.
+                    </div>
+                `;
+                return;
+            }
+
+            let headerCells = `
+                <th class="px-2 py-1.5 text-left font-mono text-[10px] text-ide-muted border-b border-ide-border bg-ide-bg/80 sticky left-0 z-10">
+                    item \\ freeSpace
+                </th>
+            `;
+            for (let c = 0; c <= capacity; c++) {
+                headerCells += `
+                    <th class="px-1.5 py-1.5 text-center font-mono text-[11px] font-semibold text-ide-muted border-b border-ide-border min-w-[30px]">
+                        ${c}
+                    </th>
+                `;
+            }
+
+            let bodyRows = '';
+            for (let r = 0; r < n; r++) {
+                let rowCells = `
+                    <td class="px-2 py-1.5 font-mono text-[11px] text-white border-b border-ide-border/60 bg-ide-surface sticky left-0 z-10 whitespace-nowrap">
+                        <span class="font-bold text-ide-accent">item ${r}</span>
+                        <span class="text-[10px] text-ide-muted ml-1">(w=${weights[r]}, p=${prices[r]})</span>
+                    </td>
+                `;
+
+                for (let c = 0; c <= capacity; c++) {
+                    const val = memo[r][c];
+                    const isUncomputed = val === -1;
+
+                    let cellClass = isUncomputed
+                        ? 'bg-ide-elevated/50 text-ide-muted/70'
+                        : 'bg-ide-emerald/15 text-ide-emerald font-bold';
+
+                    if (hl && hl.row === r && hl.col === c) {
+                        if (hl.mode === 'read_miss') cellClass += ' memo-cell-read-miss';
+                        if (hl.mode === 'read_hit') cellClass += ' memo-cell-read-hit';
+                        if (hl.mode === 'write') cellClass += ' memo-cell-write';
+                    }
+
+                    rowCells += `
+                        <td
+                            data-row="${r}"
+                            data-col="${c}"
+                            data-val="${val}"
+                            class="memo-cell px-1.5 py-1.5 text-center font-mono text-[11px] border-b border-l border-ide-border/50 cursor-default ${cellClass}"
+                        >
+                            ${val}
+                        </td>
+                    `;
+                }
+
+                bodyRows += `<tr>${rowCells}</tr>`;
+            }
+
+            let baseCells = `
+                <td class="px-2 py-1.5 font-mono text-[11px] text-ide-purple bg-ide-purple/[0.06] sticky left-0 z-10 whitespace-nowrap border-t border-dashed border-ide-purple/50">
+                    <span class="font-bold">item ${n}</span>
+                    <span class="text-[10px] text-ide-muted ml-1">(конец -&gt; 0)</span>
+                </td>
+            `;
+            for (let c = 0; c <= capacity; c++) {
+                baseCells += `
+                    <td class="px-1.5 py-1.5 text-center font-mono text-[11px] text-ide-purple/80 bg-ide-purple/[0.04] border-t border-l border-dashed border-ide-purple/40">
+                        0
+                    </td>
+                `;
+            }
+            bodyRows += `<tr>${baseCells}</tr>`;
+
+            dom.memoTableContainer.innerHTML = `
+                <table class="w-full border-collapse border border-ide-border rounded-lg overflow-hidden">
+                    <thead>
+                        <tr>${headerCells}</tr>
+                    </thead>
+                    <tbody>
+                        ${bodyRows}
+                    </tbody>
+                </table>
+            `;
+
+            dom.memoTableContainer.querySelectorAll('.memo-cell').forEach((cell) => {
+                cell.addEventListener('mouseenter', () => {
+                    const r = Number(cell.dataset.row);
+                    const c = Number(cell.dataset.col);
+                    const val = Number(cell.dataset.val);
+                    const statusText =
+                        val === -1
+                            ? '<span class="text-ide-muted">Ещё не вычислено (-1)</span>'
+                            : `<span class="text-ide-emerald font-semibold">Сохранено в кэше: ${val}</span>`;
+                    dom.memoTooltip.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 font-mono">
+                            <span class="text-white font-semibold">memo[${r}][${c}] — предмет #${r} (w=${weights[r]}, p=${prices[r]}), место=${c}</span>
+                            <span>${statusText}</span>
+                        </div>
+                    `;
+                    dom.memoTooltip.classList.remove('hidden');
+                });
+                cell.addEventListener('mouseleave', () => {
+                    dom.memoTooltip.classList.add('hidden');
+                });
+            });
+        }
+
+        function renderRecursionTree(step) {
+            const { treeNodes, treeEdges } = state.trace;
+            if (!treeNodes || treeNodes.length === 0) return;
+
+            let maxX = 320;
+            let maxY = 220;
+            treeNodes.forEach((n) => {
+                if (n.x + 48 > maxX) maxX = n.x + 48;
+                if (n.y + 42 > maxY) maxY = n.y + 42;
+            });
+
+            dom.recursionTreeSvg.setAttribute('width', maxX);
+            dom.recursionTreeSvg.setAttribute('height', maxY);
+            dom.recursionTreeSvg.setAttribute('viewBox', `0 0 ${maxX} ${maxY}`);
+
+            const nodeMap = new Map(treeNodes.map((n) => [n.id, n]));
+
+            const activeFrameNodeIds = new Set();
+            let topNodeId = null;
+            step.callStack.forEach((f, idx) => {
+                if (f.nodeId) {
+                    activeFrameNodeIds.add(f.nodeId);
+                    if (idx === step.callStack.length - 1) {
+                        topNodeId = f.nodeId;
+                    }
+                }
+            });
+
+            const edgesSvg = treeEdges
+                .map((edge) => {
+                    const target = nodeMap.get(edge.to);
+                    const source = nodeMap.get(edge.from);
+                    if (!target || !source || state.currentStep < target.enterStepIndex) return '';
+
+                    const isTake = edge.branchType === 'take';
+                    const strokeColor = isTake ? '#4e9af1' : '#525c75';
+                    const dashAttr = isTake ? '' : 'stroke-dasharray="3,3"';
+                    const midX = (source.x + target.x) / 2;
+                    const midY = (source.y + target.y) / 2;
+
+                    return `
+                        <g>
+                            <line x1="${source.x}" y1="${source.y}" x2="${target.x}" y2="${target.y}"
+                                stroke="${strokeColor}" stroke-width="1.5" ${dashAttr} />
+                            <text x="${midX}" y="${midY - 3}" text-anchor="middle"
+                                fill="${isTake ? '#6fb0ff' : '#858fa3'}"
+                                font-family="JetBrains Mono, monospace" font-size="9">
+                                ${edge.branchType}
+                            </text>
+                        </g>
+                    `;
+                })
+                .join('');
+
+            const nodesSvg = treeNodes
+                .map((node) => {
+                    if (state.currentStep < node.enterStepIndex) return '';
+
+                    const isFinished = node.exitStepIndex !== null && state.currentStep >= node.exitStepIndex;
+                    const isTop = node.id === topNodeId;
+                    const isWaiting = activeFrameNodeIds.has(node.id) && !isTop;
+
+                    let fill = '#1e222d';
+                    let stroke = '#3d465c';
+                    let textFill = '#d4d8e3';
+                    let badgeText = '';
+
+                    if (isTop) {
+                        fill = '#1b3554';
+                        stroke = '#4e9af1';
+                        textFill = '#ffffff';
+                    } else if (isWaiting) {
+                        fill = '#281f3d';
+                        stroke = '#a67ff5';
+                        textFill = '#e5d9ff';
+                    } else if (isFinished) {
+                        if (node.finishType === 'cache_hit') {
+                            fill = '#3b2e16';
+                            stroke = '#e5a93c';
+                            textFill = '#ffd584';
+                            badgeText = `HIT:${node.result}`;
+                        } else if (node.finishType === 'base_case') {
+                            fill = '#231d33';
+                            stroke = '#8c6bd1';
+                            textFill = '#cbb8f5';
+                            badgeText = '0';
+                        } else {
+                            fill = '#163326';
+                            stroke = '#3fb97c';
+                            textFill = '#8cf2be';
+                            badgeText = `${node.result}`;
+                        }
+                    }
+
+                    return `
+                        <g class="tree-node-group" data-jump-step="${node.enterStepIndex}">
+                            <title>Нажмите, чтобы перейти к вызову bestValue(${node.item}, ${node.freeSpace}) (Шаг ${node.enterStepIndex + 1})</title>
+                            <rect x="${node.x - 24}" y="${node.y - 14}" width="48" height="28" rx="7"
+                                fill="${fill}" stroke="${stroke}" stroke-width="${isTop ? '2.2' : '1.5'}" />
+                            <text x="${node.x}" y="${node.y + 3.5}" text-anchor="middle"
+                                fill="${textFill}" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">
+                                (${node.item},${node.freeSpace})
+                            </text>
+                            ${
+                                badgeText
+                                    ? `<rect x="${node.x - 16}" y="${node.y + 16}" width="32" height="13" rx="3" fill="#0f1117" stroke="${stroke}" stroke-width="1" />
+                                       <text x="${node.x}" y="${node.y + 25.5}" text-anchor="middle" fill="${textFill}" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700">${badgeText}</text>`
+                                    : ''
+                            }
+                        </g>
+                    `;
+                })
+                .join('');
+
+            dom.recursionTreeSvg.innerHTML = edgesSvg + nodesSvg;
+
+            dom.recursionTreeSvg.querySelectorAll('.tree-node-group').forEach((g) => {
+                g.addEventListener('click', () => {
+                    stopAutoPlay();
+                    const targetStep = Number(g.dataset.jumpStep);
+                    if (!Number.isNaN(targetStep)) {
+                        state.currentStep = targetStep;
+                        renderStep();
+                    }
+                });
+            });
+
+            if (topNodeId) {
+                const activeNode = nodeMap.get(topNodeId);
+                if (activeNode) {
+                    const box = dom.treeScrollContainer;
+                    const targetScrollLeft = Math.max(0, activeNode.x - box.clientWidth / 2);
+                    box.scrollTo({ left: targetScrollLeft, behavior: 'smooth' });
+                }
+            }
+        }
+
+        function startAutoPlay() {
+            if (state.isPlaying) return;
+            if (state.currentStep >= state.trace.steps.length - 1) {
+                state.currentStep = 0;
+            }
+            state.isPlaying = true;
+            updatePlayButtonUI();
+
+            const intervalMs = Math.round(1050 / state.speed);
+            state.timerId = setInterval(() => {
+                if (state.currentStep < state.trace.steps.length - 1) {
+                    state.currentStep++;
+                    renderStep();
+                } else {
+                    stopAutoPlay();
+                }
+            }, intervalMs);
+        }
+
+        function stopAutoPlay() {
+            state.isPlaying = false;
+            if (state.timerId !== null) {
+                clearInterval(state.timerId);
+                state.timerId = null;
+            }
+            updatePlayButtonUI();
+        }
+
+        function toggleAutoPlay() {
+            if (state.isPlaying) {
+                stopAutoPlay();
+            } else {
+                startAutoPlay();
+            }
+        }
+
+        function updatePlayButtonUI() {
+            if (state.isPlaying) {
+                dom.iconPlay.classList.add('hidden');
+                dom.iconPause.classList.remove('hidden');
+                dom.btnPlayLabel.textContent = 'Пауза';
+                dom.btnPlay.classList.remove('bg-ide-accent', 'hover:bg-ide-accent/90');
+                dom.btnPlay.classList.add('bg-ide-amber', 'hover:bg-ide-amber/90');
+            } else {
+                dom.iconPlay.classList.remove('hidden');
+                dom.iconPause.classList.add('hidden');
+                dom.btnPlayLabel.textContent = 'Старт';
+                dom.btnPlay.classList.remove('bg-ide-amber', 'hover:bg-ide-amber/90');
+                dom.btnPlay.classList.add('bg-ide-accent', 'hover:bg-ide-accent/90');
+            }
+        }
+
+        function loadDataset(datasetKey) {
+            stopAutoPlay();
+            state.datasetKey = datasetKey;
+            state.dataset = DATASETS[datasetKey] || DATASETS.default;
+            state.trace = generateTrace(state.dataset);
+            state.currentStep = 0;
+
+            const hasCacheHits = state.trace.steps.some((s) => s.stackOp.type === 'CACHE_HIT');
+            dom.btnNextHit.disabled = !hasCacheHits;
+            dom.btnNextHit.classList.toggle('opacity-40', !hasCacheHits);
+            dom.btnNextHit.title = hasCacheHits
+                ? 'Перейти к следующему попаданию в кэш memo'
+                : 'В этом наборе данных все подзадачи уникальны (попаданий в кэш нет — выберите второй набор данных для демо CACHE HIT)';
+
+            renderSourceCode();
+            renderStep();
+        }
+
+        dom.datasetSelect.addEventListener('change', (e) => {
+            loadDataset(e.target.value);
+        });
+
+        dom.btnFirst.addEventListener('click', () => {
+            stopAutoPlay();
+            state.currentStep = 0;
+            renderStep();
+        });
+
+        dom.btnPrev.addEventListener('click', () => {
+            stopAutoPlay();
+            if (state.currentStep > 0) {
+                state.currentStep--;
+                renderStep();
+            }
+        });
+
+        dom.btnPlay.addEventListener('click', toggleAutoPlay);
+
+        dom.btnNext.addEventListener('click', () => {
+            stopAutoPlay();
+            if (state.currentStep < state.trace.steps.length - 1) {
+                state.currentStep++;
+                renderStep();
+            }
+        });
+
+        dom.btnLast.addEventListener('click', () => {
+            stopAutoPlay();
+            state.currentStep = state.trace.steps.length - 1;
+            renderStep();
+        });
+
+        dom.stepSlider.addEventListener('input', (e) => {
+            stopAutoPlay();
+            state.currentStep = Number(e.target.value);
+            renderStep();
+        });
+
+        dom.speedBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.speed = Number(btn.dataset.speed);
+                dom.speedBtns.forEach((b) => {
+                    b.classList.remove('bg-ide-border', 'text-white', 'font-semibold');
+                    b.classList.add('text-ide-muted');
+                });
+                btn.classList.add('bg-ide-border', 'text-white', 'font-semibold');
+                btn.classList.remove('text-ide-muted');
+
+                if (state.isPlaying) {
+                    stopAutoPlay();
+                    startAutoPlay();
+                }
+            });
+        });
+
+        dom.btnNextWrite.addEventListener('click', () => {
+            stopAutoPlay();
+            const steps = state.trace.steps;
+            for (let i = state.currentStep + 1; i < steps.length; i++) {
+                if (steps[i].memoHighlight && steps[i].memoHighlight.mode === 'write') {
+                    state.currentStep = i;
+                    renderStep();
+                    return;
+                }
+            }
+            for (let i = 0; i <= state.currentStep; i++) {
+                if (steps[i].memoHighlight && steps[i].memoHighlight.mode === 'write') {
+                    state.currentStep = i;
+                    renderStep();
+                    return;
+                }
+            }
+        });
+
+        dom.btnNextHit.addEventListener('click', () => {
+            stopAutoPlay();
+            const steps = state.trace.steps;
+            for (let i = state.currentStep + 1; i < steps.length; i++) {
+                if (steps[i].stackOp.type === 'CACHE_HIT') {
+                    state.currentStep = i;
+                    renderStep();
+                    return;
+                }
+            }
+            for (let i = 0; i <= state.currentStep; i++) {
+                if (steps[i].stackOp.type === 'CACHE_HIT') {
+                    state.currentStep = i;
+                    renderStep();
+                    return;
+                }
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+                return;
+            }
+            if (e.code === 'ArrowRight') {
+                e.preventDefault();
+                stopAutoPlay();
+                if (state.currentStep < state.trace.steps.length - 1) {
+                    state.currentStep++;
+                    renderStep();
+                }
+            } else if (e.code === 'ArrowLeft') {
+                e.preventDefault();
+                stopAutoPlay();
+                if (state.currentStep > 0) {
+                    state.currentStep--;
+                    renderStep();
+                }
+            } else if (e.code === 'Space') {
+                e.preventDefault();
+                toggleAutoPlay();
+            }
+        });
+
+        loadDataset('default');
+    </script>
+</body>
+</html>

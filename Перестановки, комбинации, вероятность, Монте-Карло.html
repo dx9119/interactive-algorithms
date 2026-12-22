@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Перестановки, комбинации, вероятность, Монте-Карло — простое объяснение</title>
+<style>
+  :root {
+    --bg: #f6f8fa;
+    --card: #ffffff;
+    --text: #24292f;
+    --muted: #57606a;
+    --accent: #0969da;
+    --accent2: #8250df;
+    --accent3: #1a7f37;
+    --border: #d0d7de;
+    --code-bg: #1f2430;
+    --code-text: #e6e6e6;
+    --code-key: #ff7b72;
+    --code-str: #a5d6ff;
+    --code-num: #79c0ff;
+    --code-com: #8b949e;
+    --warn-bg: #fff8c5;
+    --warn-border: #d4a72c;
+    --ok-bg: #dafbe1;
+    --ok-border: #2da44e;
+    --info-bg: #ddf4ff;
+    --info-border: #0969da;
+    --formula-bg: #f3e8ff;
+    --formula-border: #8250df;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+
+  header {
+    text-align: center;
+    padding: 24px 0 8px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  header h1 {
+    margin: 0 0 8px;
+    font-size: 2rem;
+    color: var(--text);
+  }
+
+  header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 1rem;
+  }
+
+  h2 {
+    font-size: 1.45rem;
+    margin-top: 48px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--border);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  h2 .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  h3 {
+    font-size: 1.1rem;
+    margin-top: 28px;
+    color: var(--text);
+  }
+
+  p { margin: 12px 0; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 20px 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+
+  .callout {
+    padding: 14px 18px;
+    border-left: 4px solid var(--warn-border);
+    background: var(--warn-bg);
+    border-radius: 6px;
+    margin: 16px 0;
+  }
+
+  .callout.ok {
+    border-left-color: var(--ok-border);
+    background: var(--ok-bg);
+  }
+
+  .callout.info {
+    border-left-color: var(--info-border);
+    background: var(--info-bg);
+  }
+
+  .callout strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  ul, ol { margin: 10px 0; padding-left: 26px; }
+  li { margin: 6px 0; }
+
+  code.inline {
+    background: #eef1f4;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 0.92em;
+    color: #cf222e;
+  }
+
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 18px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-family: "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    margin: 12px 0 24px;
+  }
+
+  pre code { white-space: pre; }
+
+  .kw { color: var(--code-key); }
+  .str { color: var(--code-str); }
+  .num { color: var(--code-num); }
+  .com { color: var(--code-com); font-style: italic; }
+
+  .formula {
+    background: var(--formula-bg);
+    border: 1px solid var(--formula-border);
+    border-radius: 10px;
+    padding: 18px 24px;
+    margin: 16px 0;
+    text-align: center;
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 1.15rem;
+    color: #4a1d96;
+  }
+
+  .formula .label {
+    display: block;
+    font-family: -apple-system, sans-serif;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .step {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin: 18px 0;
+  }
+
+  .step-number {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+  }
+
+  .step-content { flex: 1; }
+  .step-content h3 { margin-top: 0; margin-bottom: 6px; }
+
+  .example {
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    background: #fbfcfd;
+  }
+
+  .example-title {
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 6px;
+    font-size: 0.95rem;
+  }
+
+  .example-title .badge {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 0.72rem;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+
+  .example .solution {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 0.9rem;
+    color: #1a7f37;
+    background: #f0fff4;
+    padding: 10px 14px;
+    border-radius: 6px;
+  }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 16px 0;
+  }
+
+  .compare > div {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+  }
+
+  .compare h4 {
+    margin: 0 0 10px;
+    font-size: 0.95rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    background: var(--card);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+
+  th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    background: #f0f3f6;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-right: 6px;
+  }
+
+  .tag.good { background: #dafbe1; color: #1a7f37; }
+  .tag.bad  { background: #ffebe9; color: #cf222e; }
+  .tag.perm { background: #ddf4ff; color: #0969da; }
+  .tag.comb { background: #f3e8ff; color: #8250df; }
+
+  .tree {
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 0.88rem;
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 16px 20px;
+    border-radius: 8px;
+    line-height: 1.6;
+    margin: 12px 0;
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  .tree .arrow { color: #79c0ff; }
+  .tree .leaf { color: #a5d6ff; }
+  .tree .root { color: #ff7b72; font-weight: 700; }
+
+  .toc {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 24px;
+    margin: 24px 0;
+  }
+
+  .toc h3 {
+    margin-top: 0;
+    color: var(--accent);
+  }
+
+  .toc ol { margin: 8px 0; }
+
+  .toc a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .toc a:hover { text-decoration: underline; }
+
+  @media (max-width: 640px) {
+    .compare { grid-template-columns: 1fr; }
+    header h1 { font-size: 1.5rem; }
+    pre { font-size: 0.8rem; padding: 14px; }
+    .formula { font-size: 1rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>Перестановки, комбинации, вероятность, Монте-Карло</h1>
+  <p>Простое объяснение: от принципа счёта до симуляции случайностей</p>
+</header>
+
+<div class="toc">
+  <h3>Содержание</h3>
+  <ol>
+    <li><a href="#counting">Принцип счёта — база всего</a></li>
+    <li><a href="#permutations">Перестановки (nPr) — порядок важен</a></li>
+    <li><a href="#combinations">Комбинации (nCr) — порядок не важен</a></li>
+    <li><a href="#probability">Вероятность — успех / все варианты</a></li>
+    <li><a href="#monte-carlo">Монте-Карло — просто попробуй миллион раз</a></li>
+  </ol>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="counting"><span class="num">1</span> Принцип счёта — база всего</h2>
+
+<div class="card">
+  <p>Всё начинается с одного простого правила. Если первое событие может произойти <strong>N</strong> способами, а второе — <strong>M</strong> способами, то вместе они могут произойти <strong>N · M</strong> способами.</p>
+  <p>Никакой магии: просто перемножаем количество вариантов на каждом шаге.</p>
+</div>
+
+<h3>Пример: сколько существует двузначных чисел (включая 00)?</h3>
+
+<p>На первой позиции — 10 вариантов (цифры 0–9). На второй позиции — тоже 10 вариантов. Перемножаем: <code class="inline">10 · 10 = 100</code>. Ответ — 100.</p>
+
+<div class="callout info">
+  <strong>Зачем это нужно?</strong>
+  Принцип счёта — фундамент. На нём строятся и перестановки, и комбинации, и вероятности. Если поняли его — дальше всё пойдёт легко.
+</div>
+
+<div class="example">
+  <div class="example-title"><span class="badge">1</span>Семизначные номера, начинающиеся с 445</div>
+  <p>Три цифры уже заданы. Остаётся четыре свободные позиции, на каждой — по 10 вариантов.</p>
+  <div class="solution">10 · 10 · 10 · 10 = 10 000 вариантов</div>
+</div>
+
+<div class="example">
+  <div class="example-title"><span class="badge">2</span>Названия радиостанций из 4 букв, начинающиеся с A или B</div>
+  <p>Первая буква — 2 варианта (A или B). Остальные три — по 26 вариантов (буквы могут повторяться).</p>
+  <div class="solution">2 · 26 · 26 · 26 = 35 152 варианта</div>
+</div>
+
+<div class="example">
+  <div class="example-title"><span class="badge">3</span>Чётные четырёхзначные числа больше 3000</div>
+  <p>Разбираем по позициям с учётом ограничений:</p>
+  <ul>
+    <li><strong>Первая цифра</strong> — число больше 3000, значит, первая цифра от 3 до 9: <strong>7 вариантов</strong>.</li>
+    <li><strong>Вторая цифра</strong> — без ограничений: <strong>10 вариантов</strong>.</li>
+    <li><strong>Третья цифра</strong> — без ограничений: <strong>10 вариантов</strong>.</li>
+    <li><strong>Четвёртая цифра</strong> — только чётные (0, 2, 4, 6, 8): <strong>5 вариантов</strong>.</li>
+  </ul>
+  <div class="solution">7 · 10 · 10 · 5 = 3 500 вариантов</div>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="permutations"><span class="num">2</span> Перестановки (nPr) — порядок важен</h2>
+
+<div class="card">
+  <p>Перестановка — это <strong>упорядоченная</strong> расстановка элементов. То есть комбинация, в которой <strong>порядок важен</strong>: «Ян–Парфений» и «Парфений–Ян» — это два разных варианта.</p>
+</div>
+
+<h3>Пример: марафон</h3>
+
+<p>Четыре человека (Ян, Парфений, Евлампий, Дермидонт) бегут марафон. Сколькими способами они могут занять первые три места?</p>
+
+<p>Считаем по позициям:</p>
+<ul>
+  <li>На первое место — <strong>4 варианта</strong> (любой из четверых).</li>
+  <li>На второе — <strong>3 варианта</strong> (один уже выбыл).</li>
+  <li>На третье — <strong>2 варианта</strong> (двое уже выбыли).</li>
+</ul>
+
+<p>По принципу счёта перемножаем: <code class="inline">4 · 3 · 2 = 24</code> способа.</p>
+
+<div class="tree">
+<span class="root">Первое место</span>      <span class="root">Второе место</span>
+  Ян           <span class="arrow">→</span>  <span class="leaf">Парфений, Евлампий, Дермидонт</span>
+  Парфений     <span class="arrow">→</span>  <span class="leaf">Ян, Евлампий, Дермидонт</span>
+  Евлампий     <span class="arrow">→</span>  <span class="leaf">Ян, Парфений, Дермидонт</span>
+  Дермидонт    <span class="arrow">→</span>  <span class="leaf">Ян, Парфений, Евлампий</span>
+</div>
+
+<p>Обратите внимание: на каждом шаге количество вариантов <strong>уменьшается на один</strong>. Именно эта последовательность <code class="inline">4 · 3 · 2</code> и есть начало факториала.</p>
+
+<h3>Пример: слово CAT</h3>
+
+<p>Сколькими способами можно переставить буквы в слове CAT?</p>
+
+<ul>
+  <li>Первая позиция — 3 варианта;</li>
+  <li>вторая — 2 варианта;</li>
+  <li>третья — 1 вариант.</li>
+</ul>
+
+<p>Итого: <code class="inline">3 · 2 · 1 = 6</code> способов. Это и есть <code class="inline">3! = 6</code>.</p>
+
+<div class="tree">
+<span class="root">C</span>AT   <span class="arrow">→</span>  <span class="leaf">CTA</span>
+<span class="root">A</span>CT   <span class="arrow">→</span>  <span class="leaf">ATC</span>
+<span class="root">T</span>CA   <span class="arrow">→</span>  <span class="leaf">TAC</span>
+</div>
+
+<div class="callout ok">
+  <strong>Логический смысл факториала</strong>
+  Факториал <code class="inline">n!</code> — это количество способов расставить <code class="inline">n</code> элементов по <code class="inline">n</code> позициям. Каждый шаг убирает один вариант: <code class="inline">n · (n−1) · (n−2) · … · 1</code>.
+</div>
+
+<h3>Формальная запись: nPr</h3>
+
+<p>Перестановка записывается как <code class="inline">nPr</code>:</p>
+<ul>
+  <li><strong>n</strong> — сколько элементов всего, из которых выбираем;</li>
+  <li><strong>r</strong> — сколько элементов выбираем.</li>
+</ul>
+
+<p>Читается: «количество перестановок из n по r».</p>
+
+<div class="formula">
+  <span class="label">Формула перестановок</span>
+  nPr = n! / (n − r)!
+</div>
+
+<p>Зачем деление? Полное число вариантов — это <code class="inline">n!</code>, но нам часто нужна только <em>часть</em> комбинаций. Деление «отрезает» лишние варианты. Чем больше <code class="inline">r</code>, тем меньше остаётся вариантов.</p>
+
+<div class="example">
+  <div class="example-title"><span class="badge">1</span>Выборы в классе: 20 учеников, 3 должности</div>
+  <p>Выбираем президента, вице-президента и секретаря из 20 человек. Порядок важен: президент и вице-президент — разные роли.</p>
+  <div class="solution">n = 20, r = 3<br>20P3 = 20! / 17! = 20 · 19 · 18 = 6 840 способов</div>
+</div>
+
+<h3>Частный случай: nPn</h3>
+
+<p>Когда количество элементов равно количеству позиций (<code class="inline">n = r</code>), формула упрощается:</p>
+
+<div class="formula">
+  <span class="label">Все элементы на все позиции</span>
+  nPn = n! / (n − n)! = n! / 0! = n!
+</div>
+
+<p>По определению <code class="inline">0! = 1</code> — это «единственный способ ничего не выбрать».</p>
+
+<div class="example">
+  <div class="example-title"><span class="badge">2</span>6 картин на стене</div>
+  <p>Сколькими способами можно расставить 6 картин в ряд?</p>
+  <div class="solution">6P6 = 6! = 720 способов</div>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="combinations"><span class="num">3</span> Комбинации (nCr) — порядок не важен</h2>
+
+<div class="card">
+  <p>Комбинация — это <strong>неупорядоченный</strong> набор элементов. Порядок здесь <strong>не важен</strong>: «один–два» и «два–один» — это <strong>один и тот же вариант</strong>.</p>
+  <p>Поэтому комбинаций всегда меньше, чем перестановок: часть вариантов «схлопывается» в один.</p>
+</div>
+
+<div class="compare">
+  <div>
+    <h4><span class="tag perm">ПЕРЕСТАНОВКИ</span> порядок важен</h4>
+    <p style="margin:6px 0;">«один–два» и «два–один» — <strong>два разных</strong> варианта.</p>
+    <p style="margin:6px 0;font-weight:600;color:#0969da;">= 2 варианта</p>
+  </div>
+  <div>
+    <h4><span class="tag comb">КОМБИНАЦИИ</span> порядок не важен</h4>
+    <p style="margin:6px 0;">«один–два» и «два–один» — <strong>один и тот же</strong> вариант.</p>
+    <p style="margin:6px 0;font-weight:600;color:#8250df;">= 1 вариант</p>
+  </div>
+</div>
+
+<p>Обозначается как <code class="inline">nCr</code>, <code class="inline">C(n,r)</code> или биномиальный коэффициент <code class="inline">(n:r)</code>.</p>
+
+<h3>Пример: командировка</h3>
+
+<p>Есть три человека: Иннокентий, Кузьма, Феоктист. Нужно отправить двоих. Порядок не важен (Иннокентий+Кузьма = Кузьма+Иннокентий).</p>
+
+<ul>
+  <li>Иннокентий, Кузьма</li>
+  <li>Иннокентий, Феоктист</li>
+  <li>Кузьма, Феоктист</li>
+</ul>
+
+<p>Итого <strong>3 комбинации</strong>. А если бы порядок был важен — было бы 6 перестановок.</p>
+
+<div class="formula">
+  <span class="label">Формула комбинаций</span>
+  nCr = n! / [(n − r)! · r!]
+</div>
+
+<p>Сравните с формулой перестановок — она отличается только <strong>делением на r!</strong>. Это логично: <code class="inline">r!</code> — это количество способов переставить выбранные элементы между собой, но в комбинации они считаются одинаковыми, поэтому мы «убираем» эти варианты делением.</p>
+
+<div class="formula">
+  <span class="label">Связь формул</span>
+  nCr = nPr / r!
+</div>
+
+<div class="callout info">
+  <strong>Не запоминайте формулу — поймите смысл</strong>
+  Комбинация = перестановка, в которой мы «убрали» перестановки выбранных элементов. Деление на факториал — это буквально «убрать лишние варианты».
+</div>
+
+<div class="example">
+  <div class="example-title"><span class="badge">1</span>Трое из шести кандидатов</div>
+  <p>Сколькими способами выбрать 3 человек из 6 (порядок не важен)?</p>
+  <div class="solution">6C3 = 6! / (3! · 3!) = 20 способов</div>
+</div>
+
+<div class="example">
+  <div class="example-title"><span class="badge">2</span>Два склада из двадцати</div>
+  <p>Сколькими способами выбрать 2 склада из 20?</p>
+  <div class="solution">20C2 = 20! / (18! · 2!) = (20 · 19) / 2 = 190 способов</div>
+</div>
+
+<div class="example">
+  <div class="example-title"><span class="badge">3</span>Комплексный пример: моторы и коробки передач</div>
+  <p>У производителя 8 моторов и 5 коробок передач. Сколько вариантов выбрать 2 мотора и 2 коробки?</p>
+  <p>Решение состоит из трёх шагов:</p>
+  <div class="step">
+    <div class="step-number">1</div>
+    <div class="step-content">Комбинация двух моторов из восьми: <code class="inline">8C2 = 28</code> способов.</div>
+  </div>
+  <div class="step">
+    <div class="step-number">2</div>
+    <div class="step-content">Комбинация двух коробок из пяти: <code class="inline">5C2 = 10</code> способов.</div>
+  </div>
+  <div class="step">
+    <div class="step-number">3</div>
+    <div class="step-content">По принципу счёта перемножаем: <code class="inline">28 · 10 = 280</code>.</div>
+  </div>
+  <div class="solution">Ответ: 280 способов</div>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="probability"><span class="num">4</span> Вероятность — успех / все варианты</h2>
+
+<div class="card">
+  <p>Вероятность показывает, насколько возможно событие. Она всегда между 0 и 1:</p>
+  <ul>
+    <li><code class="inline">P(A) = 0</code> — событие невозможно;</li>
+    <li><code class="inline">P(A) = 1</code> — событие достоверно.</li>
+  </ul>
+  <p>Буква «P» — от <em>probability</em> (вероятность).</p>
+</div>
+
+<div class="formula">
+  <span class="label">Основная формула вероятности</span>
+  P(A) = S / n
+</div>
+
+<p>Где:</p>
+<ul>
+  <li><strong>S</strong> — количество благоприятных исходов (способов, которыми событие происходит);</li>
+  <li><strong>n</strong> — общее количество возможных исходов.</li>
+</ul>
+
+<h3>Дополнение события</h3>
+
+<p>Если мы знаем вероятность события, то знаем и вероятность того, что оно <strong>не</strong> произойдёт. Это «дополнение» события A, обозначается <code class="inline">A'</code>:</p>
+
+<div class="formula">
+  <span class="label">Вероятность «не А»</span>
+  P(A') = 1 − P(A)
+</div>
+
+<div class="example">
+  <div class="example-title"><span class="badge">1</span>Туз из колоды</div>
+  <p>В колоде 52 карты, 4 туза. Какова вероятность вытащить туз?</p>
+  <div class="solution">P(A) = 4/52 = 1/13 ≈ 0,077<br>P(A') = 1 − 1/13 = 12/13 ≈ 0,923</div>
+</div>
+
+<div class="example">
+  <div class="example-title"><span class="badge">2</span>Угадать день рождения</div>
+  <p>Какова вероятность угадать день рождения случайного человека?</p>
+  <div class="solution">P(A) = 1/365 ≈ 0,0027<br>P(A') = 1 − 0,0027 = 0,9973</div>
+</div>
+
+<h3>Комплексная задача №1: машины</h3>
+
+<div class="example">
+  <div class="example-title"><span class="badge">3</span>18 компактных + 12 средних машин</div>
+  <p>Компания сдаёт 18 компактных и 12 машин среднего размера. Выбираем 4 машины. Какова вероятность получить по две каждого типа?</p>
+
+  <p>Используем формулу <code class="inline">P(A) = S / n</code>. Нужно найти <strong>n</strong> (все варианты) и <strong>S</strong> (благоприятные).</p>
+
+  <div class="step">
+    <div class="step-number">1</div>
+    <div class="step-content">
+      <strong>n</strong> — общее число способов выбрать 4 машины из 30:
+      <code class="inline">30C4 = 30! / (26! · 4!) = 27 405</code>
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-number">2</div>
+    <div class="step-content">
+      <strong>S</strong> — благоприятные исходы: 2 компактных из 18 И 2 средних из 12. По принципу счёта перемножаем:
+      <code class="inline">18C2 · 12C2 = 153 · 66 = 10 098</code>
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-number">3</div>
+    <div class="step-content">
+      Считаем вероятность:
+      <code class="inline">P(A) = 10 098 / 27 405 ≈ 0,368</code>
+    </div>
+  </div>
+
+  <div class="solution">Ответ: ≈ 0,368 (около 37%)</div>
+</div>
+
+<h3>Комплексная задача №2: шины</h3>
+
+<div class="example">
+  <div class="example-title"><span class="badge">4</span>20 шин, 3 дефектные</div>
+  <p>Всего 20 шин, 3 из них дефектные. Выбираем 4 шины. Какова вероятность получить <strong>хотя бы одну</strong> дефектную?</p>
+
+  <p>Ключевая идея: «хотя бы одна дефектная» — это обратное к «ни одной дефектной». Считаем проще через дополнение:</p>
+
+  <div class="formula" style="font-size:1rem;">
+    P(хотя бы одна дефектная) = 1 − P(ни одной дефектной)
+  </div>
+
+  <div class="step">
+    <div class="step-number">1</div>
+    <div class="step-content">
+      <strong>n</strong> — все способы выбрать 4 шины из 20:
+      <code class="inline">20C4 = 4 845</code>
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-number">2</div>
+    <div class="step-content">
+      <strong>S</strong> — способы выбрать 4 <em>исправные</em> шины (их 17):
+      <code class="inline">17C4 = 2 380</code>
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-number">3</div>
+    <div class="step-content">
+      Вероятность ни одной дефектной:
+      <code class="inline">P(0 дефектных) = 2 380 / 4 845 ≈ 0,491</code>
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-number">4</div>
+    <div class="step-content">
+      Вероятность хотя бы одной дефектной:
+      <code class="inline">1 − 0,491 = 0,509</code>
+    </div>
+  </div>
+
+  <div class="solution">Ответ: ≈ 0,509 (около 51%)</div>
+</div>
+
+<div class="callout ok">
+  <strong>Паттерн решения любой вероятностной задачи</strong>
+  <ol style="margin:6px 0 0;">
+    <li>Понять, что такое «успех» (благоприятный исход).</li>
+    <li>Посчитать <code class="inline">n</code> — все возможные исходы (обычно комбинации).</li>
+    <li>Посчитать <code class="inline">S</code> — благоприятные исходы (часто тоже комбинации, перемноженные по принципу счёта).</li>
+    <li>Разделить <code class="inline">S / n</code>.</li>
+    <li>Если задача про «хотя бы один» — использовать дополнение <code class="inline">1 − P(ни одного)</code>.</li>
+  </ol>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="monte-carlo"><span class="num">5</span> Монте-Карло — просто попробуй миллион раз</h2>
+
+<div class="card">
+  <p>Суть метода Монте-Карло максимально проста: <strong>зачем что-то высчитывать, если можно много раз попробовать и собрать статистику?</strong></p>
+  <p>Мы создаём виртуальную среду (симуляцию), загоняем в неё правила, генерируем эксперименты раз за разом — и на выходе получаем готовую вероятность.</p>
+</div>
+
+<div class="callout">
+  <strong>Плюсы и минусы</strong>
+  <ul style="margin:6px 0 0;">
+    <li><strong>Плюс:</strong> не нужно выводить формулы — просто «пробуем» и считаем.</li>
+    <li><strong>Минус:</strong> результат приблизительный, зависит от количества испытаний. Чем больше испытаний — тем точнее.</li>
+  </ul>
+</div>
+
+<h3>Пример: бросаем кубик миллион раз</h3>
+
+<p>Задача: определить вероятность выпадения шестёрки на кубике.</p>
+
+<p>Логика кода по шагам:</p>
+
+<div class="step">
+  <div class="step-number">1</div>
+  <div class="step-content">
+    <strong>Инициализация.</strong> Создаём генератор случайных чисел, задаём количество бросков (<code class="inline">1 000 000</code>) и счётчик шестёрок (<code class="inline">0</code>).
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-number">2</div>
+  <div class="step-content">
+    <strong>Цикл испытаний.</strong> Крутим цикл миллион раз. На каждой итерации генерируем случайное число от 1 до 6 — это «бросок кубика».
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-number">3</div>
+  <div class="step-content">
+    <strong>Подсчёт успехов.</strong> Если выпало 6 — увеличиваем счётчик.
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-number">4</div>
+  <div class="step-content">
+    <strong>Расчёт вероятности.</strong> Делим количество шестёрок на общее число бросков. Получаем эмпирическую вероятность. Для сравнения выводим теоретическую <code class="inline">1/6 ≈ 0,1667</code>.
+  </div>
+</div>
+
+<pre><code><span class="kw">public class</span> SimpleMonteCarlo {
+  <span class="kw">public static void</span> main(String[] args) {
+    <span class="kw">var</span> random = <span class="kw">new</span> Random();
+    <span class="kw">int</span> totalThrows = <span class="num">1_000_000</span>;
+    <span class="kw">int</span> sixCount = <span class="num">0</span>;
+
+    <span class="com">// &lt;- бросаем кубик миллион раз</span>
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; totalThrows; i++) {
+      <span class="kw">int</span> dice = random.nextInt(<span class="num">6</span>) + <span class="num">1</span>;   <span class="com">// &lt;- случайное число 1-6</span>
+      <span class="kw">if</span> (dice == <span class="num">6</span>) {
+        sixCount++;                     <span class="com">// &lt;- считаем шестерки</span>
+      }
+    }
+
+    <span class="com">// &lt;- вероятность через генерацию:</span>
+    <span class="com">//    (вероятность шестерки) = (количество шестерок) / (всего бросков)</span>
+    <span class="kw">double</span> probability = (<span class="kw">double</span>) sixCount / totalThrows;
+    out.println(<span class="str">"вероятность выпадения шестерки: "</span> + probability);
+    out.println(<span class="str">"теоретическая вероятность: "</span> + (<span class="num">1.0</span>/<span class="num">6</span>));
+  }
+}</code></pre>
+
+<p>После запуска вы увидите что-то вроде <code class="inline">0.1666...</code> — очень близко к теоретическому <code class="inline">1/6</code>. Чем больше бросков, тем ближе результат к теории.</p>
+
+<div class="callout info">
+  <strong>Почему это работает?</strong>
+  Закон больших чисел: чем больше испытаний, тем средняя частота события приближается к его истинной вероятности. Миллион бросков — уже достаточно для хорошей точности.
+</div>
+
+<!-- ===================================================== -->
+<h2>Шпаргалка</h2>
+
+<table>
+  <thead>
+    <tr><th>Понятие</th><th>Формула</th><th>Когда использовать</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Принцип счёта</strong></td>
+      <td><code class="inline">N · M · …</code></td>
+      <td>Несколько независимых выборов — перемножаем варианты</td>
+    </tr>
+    <tr>
+      <td><strong>Перестановки</strong> (nPr)</td>
+      <td><code class="inline">n! / (n−r)!</code></td>
+      <td>Порядок важен (должности, места в гонке)</td>
+    </tr>
+    <tr>
+      <td><strong>Перестановки всех</strong> (nPn)</td>
+      <td><code class="inline">n!</code></td>
+      <td>Расставить все элементы по всем позициям</td>
+    </tr>
+    <tr>
+      <td><strong>Комбинации</strong> (nCr)</td>
+      <td><code class="inline">n! / [(n−r)! · r!]</code></td>
+      <td>Порядок не важен (выбрать команду, набор)</td>
+    </tr>
+    <tr>
+      <td><strong>Вероятность</strong></td>
+      <td><code class="inline">P(A) = S / n</code></td>
+      <td>Доля благоприятных исходов от всех</td>
+    </tr>
+    <tr>
+      <td><strong>Дополнение</strong></td>
+      <td><code class="inline">P(A') = 1 − P(A)</code></td>
+      <td>«Хотя бы один» — считаем через «ни одного»</td>
+    </tr>
+    <tr>
+      <td><strong>Монте-Карло</strong></td>
+      <td>симуляция + статистика</td>
+      <td>Формула сложна или неизвестна — пробуем много раз</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout ok" style="margin-top:32px;">
+  <strong>Главный вывод</strong>
+  Всё сводится к одному: <strong>посчитай варианты, раздели благоприятные на все</strong>. Перестановки — когда порядок важен, комбинации — когда нет. А если лень выводить формулу — Монте-Карло всегда под рукой.
+</div>
+
+</div>
+</body>
+</html>

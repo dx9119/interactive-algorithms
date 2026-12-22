@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Круговая очередь — пошаговая визуализация</title>
+<style>
+  :root{
+    --bg:#0b0f18;
+    --panel:#121a28;
+    --panel2:#0d1421;
+    --line:#1e2a3e;
+    --text:#e6edf7;
+    --muted:#7b8ba6;
+    --accent:#4f8cff;
+    --head:#35d07f;
+    --tail:#ffb020;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(900px 500px at 20% -10%, #182338 0%, transparent 60%),
+      radial-gradient(700px 500px at 90% 10%, #1a1730 0%, transparent 55%),
+      var(--bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:26px 18px 60px}
+  header h1{
+    margin:0 0 6px;font-size:24px;letter-spacing:-.02em;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  .tag{
+    font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    background:rgba(79,140,255,.14);color:#8ab4ff;border:1px solid rgba(79,140,255,.35);
+    padding:3px 8px;border-radius:999px;
+  }
+  .sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+
+  .controls-bar{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,0)),var(--panel);
+    border:1px solid var(--line);border-radius:14px;
+    padding:10px 14px;margin-bottom:16px;
+  }
+  .step-badge{
+    font-size:13px;font-weight:700;color:#cfe0ff;
+    padding:6px 14px;border-radius:9px;background:#0d1421;
+    border:1px solid #22304a;letter-spacing:.02em;
+    min-width:140px;text-align:center;font-variant-numeric:tabular-nums;
+  }
+  .btn{
+    font:inherit;font-size:13px;font-weight:700;
+    padding:9px 16px;border-radius:10px;cursor:pointer;
+    background:#182234;border:1px solid #26344c;color:#cfe0ff;
+    transition:.18s;
+  }
+  .btn:hover:not(:disabled){background:#1f2b41;border-color:#33456a;transform:translateY(-1px)}
+  .btn:active:not(:disabled){transform:translateY(0)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .btn.primary{background:linear-gradient(160deg,#3568d4,#2a52a8);border-color:#4f8cff;color:#fff}
+  .btn.primary:hover:not(:disabled){background:linear-gradient(160deg,#3f74e6,#315cc0)}
+  .btn.ghost{background:transparent}
+
+  .grid{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
+    gap:16px;
+    align-items:start;
+  }
+  @media (max-width:1000px){ .grid{grid-template-columns:1fr} }
+
+  .card{
+    background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,0)) , var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:16px;
+  }
+  .card h2{
+    margin:0 0 12px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;
+  }
+
+  /* --- круг --- */
+  .circle-wrap{
+    display:flex;align-items:center;justify-content:center;
+    min-height:420px;padding:6px;
+  }
+  .circle{position:relative;flex:0 0 auto}
+  .circle.shake{animation:shake .3s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+  .cell{
+    position:absolute;transform:translate(-50%,-50%);
+    border-radius:16px;background:#0e1421;border:2px solid #22304a;
+    display:flex;align-items:center;justify-content:center;
+    color:#5d6d87;font-weight:800;
+    transition:background .3s,border-color .3s,box-shadow .3s,color .3s;
+  }
+  .cell.in-queue{
+    background:linear-gradient(160deg,#2b4d8f,#1b3266);
+    border-color:var(--accent);color:#fff;
+  }
+  .cell.stale{
+    background:#0b1019;border-style:dashed;border-color:#1d2739;color:#3a4760;
+  }
+  .cell .idx{
+    position:absolute;top:5px;left:0;right:0;text-align:center;
+    color:#7b8ba6;font-weight:700;opacity:.7;letter-spacing:.02em;
+  }
+  .cell.in-queue .idx{color:#a9c6ff;opacity:.9}
+  .cell.stale .idx{color:#3a4760}
+  .cell .val{line-height:1}
+  .cell.stale .val{text-decoration:line-through;text-decoration-thickness:2px}
+
+  .badge{
+    position:absolute;width:17px;height:17px;border-radius:50%;
+    font-size:10px;font-weight:900;line-height:1;
+    display:flex;align-items:center;justify-content:center;color:#08111d;
+    box-shadow:0 2px 6px rgba(0,0,0,.5);
+  }
+  .badge.head{background:var(--head);top:-8px;left:-8px}
+  .badge.tail{background:var(--tail);top:-8px;right:-8px}
+
+  .cell.flash{animation:flash .5s ease-out}
+  @keyframes flash{0%{filter:brightness(2.6)}100%{filter:brightness(1)}}
+
+  .legend{
+    display:flex;flex-wrap:wrap;gap:12px;justify-content:center;
+    font-size:12px;color:var(--muted);margin:2px 0 14px;
+  }
+  .legend span{display:flex;align-items:center;gap:6px}
+  .dot{width:12px;height:12px;border-radius:4px;display:inline-block;flex:0 0 auto}
+  .dot-in{background:linear-gradient(160deg,#2b4d8f,#1b3266);border:1px solid var(--accent)}
+  .dot-stale{background:#0b1019;border:1px dashed #33415a}
+  .dot-head,.dot-tail{
+    width:16px;height:16px;border-radius:50%;font-size:9px;font-weight:900;
+    color:#08111d;display:flex;align-items:center;justify-content:center;
+  }
+  .dot-head{background:var(--head)}
+  .dot-tail{background:var(--tail)}
+
+  .queue-strip{
+    margin-top:2px;padding:12px;
+    background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+  }
+  .strip-label{
+    font-size:11px;color:var(--muted);margin-bottom:9px;
+    text-transform:uppercase;letter-spacing:.08em;font-weight:700;
+  }
+  .strip-items{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:30px}
+  .pill{
+    background:linear-gradient(160deg,#2b4d8f,#1b3266);
+    border:1px solid var(--accent);color:#fff;
+    padding:4px 13px;border-radius:999px;font-weight:800;font-size:14px;
+  }
+  .arrow{color:#40506b;font-weight:700}
+  .strip-empty{color:#40506b;font-style:italic;font-size:14px}
+
+  .stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .stat{
+    background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    padding:6px 12px;font-size:13px;display:flex;gap:7px;align-items:center;
+  }
+  .stat .k{color:var(--muted)}
+  .stat .v{font-weight:800;color:#cfe0ff;font-variant-numeric:tabular-nums}
+  .stat.h .v{color:var(--head)}
+  .stat.t .v{color:var(--tail)}
+
+  /* --- код --- */
+  .codecard{padding:0;overflow:hidden}
+  .code-head{
+    padding:14px 16px 14px;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(79,140,255,.05),transparent);
+  }
+  .code-head h2{margin:0 0 10px}
+
+  .step-title{
+    font-size:14px;font-weight:800;color:#fff;
+    margin-bottom:10px;display:flex;align-items:center;gap:9px;
+  }
+  .step-title::before{
+    content:'';width:8px;height:8px;border-radius:50%;
+    background:var(--accent);box-shadow:0 0 10px var(--accent);flex:0 0 auto;
+  }
+
+  .qa{
+    display:grid;
+    grid-template-columns:104px 1fr;
+    gap:5px 12px;
+    font-size:13px;
+    background:#0d1421;border:1px solid #1f2c42;border-radius:11px;
+    padding:11px 13px;
+  }
+  .qa-label{
+    font-size:10.5px;font-weight:800;
+    letter-spacing:.06em;text-transform:uppercase;
+    color:#7b8ba6;padding-top:3px;
+  }
+  .qa-text{color:#c8d6ee;line-height:1.5}
+  .qa-text b{color:#fff}
+  .qa-text .hl-h{color:var(--head);font-weight:800}
+  .qa-text .hl-t{color:var(--tail);font-weight:800}
+  .qa-text code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12.5px;background:#111a2a;border:1px solid #22304a;
+    border-radius:5px;padding:0 5px;color:#8ab4ff;
+  }
+
+  .code-scroll{
+    position:relative;max-height:560px;overflow:auto;
+    background:#0a0f18;
+    scroll-behavior:smooth;
+  }
+  .code-scroll::-webkit-scrollbar{width:10px}
+  .code-scroll::-webkit-scrollbar-track{background:#0a0f18}
+  .code-scroll::-webkit-scrollbar-thumb{background:#22304a;border-radius:5px}
+  .code-scroll::-webkit-scrollbar-thumb:hover{background:#2e4060}
+
+  pre.code{
+    margin:0;padding:10px 0 14px 0;display:block;width:max-content;min-width:100%;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    font-size:12.5px;line-height:1.62;
+    color:#c8d6ee;tab-size:2;
+  }
+  .line{
+    display:block;min-width:100%;width:max-content;box-sizing:border-box;padding:0 16px 0 0;white-space:pre;
+    border-left:3px solid transparent;
+    transition:background .25s,border-color .25s;
+  }
+  .line .ln{
+    display:inline-block;width:42px;text-align:right;
+    color:#3d4d68;user-select:none;margin-right:14px;
+    font-variant-numeric:tabular-nums;
+  }
+  .line.active{
+    background:rgba(79,140,255,.13);
+    border-left-color:var(--accent);
+  }
+  .line.active .ln{color:#8ab4ff}
+
+  .kw{color:#ff7edb}
+  .str{color:#ce9178}
+  .cmt{color:#5d7a52;font-style:italic}
+  .num{color:#b5cea8}
+
+  .tabs{display:flex;gap:8px;margin:0 0 14px}
+  .tab{font:inherit;font-size:13px;font-weight:700;padding:8px 16px;border-radius:10px;cursor:pointer;background:transparent;border:1px solid #26344c;color:#7b8ba6}
+  .tab.on{background:rgba(79,140,255,.16);border-color:var(--accent);color:#fff}
+  details.idea{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:13.5px;color:#c8d6ee;line-height:1.55}
+  details.idea summary{cursor:pointer;font-weight:700;color:#8ab4ff}
+  details.idea code{background:#111a2a;border:1px solid #22304a;border-radius:5px;padding:0 5px;color:#8ab4ff}
+  .arr{display:flex;gap:6px}
+  .ac{flex:1;text-align:center;border:2px dashed #1d2739;border-radius:10px;padding:5px 2px;background:#0b1019;color:#3a4760;transition:.3s}
+  .ac small{display:block;font-size:10px;color:#5d6d87}
+  .ac b{font-size:18px}
+  .ac em{display:flex;justify-content:center;gap:3px;min-height:16px;font-style:normal}
+  .ac.in{background:linear-gradient(160deg,#2b4d8f,#1b3266);border:2px solid var(--accent);color:#fff}
+  .ac.old b{text-decoration:line-through}
+  .ac i{font-style:normal;font-size:9px;font-weight:900;width:16px;height:16px;border-radius:50%;color:#08111d;display:flex;align-items:center;justify-content:center}
+  .ac i.h{background:var(--head)}.ac i.t{background:var(--tail)}
+  .sbctl{display:none;align-items:center;gap:10px;flex-wrap:wrap}
+  .sbctl input{font:inherit;width:90px;padding:8px 10px;border-radius:10px;background:#0d1421;border:1px solid #26344c;color:#fff}
+  .stat.flag .v{color:#ff7a7a}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Круговая очередь <span class="tag">пошаговая демонстрация</span></h1>
+    <p class="sub">
+      <b>Урок</b>: «Назад» / «Вперёд» (или стрелки ←/→): сначала разбираем код, затем выполняем его двигают очередь и подсветку кода. <b>Песочница</b>: управляйте очередью сами и ловите ошибки.
+    </p>
+  </header>
+
+  <div class="tabs"><button class="tab on" id="tabL">Урок по шагам</button><button class="tab" id="tabS">Песочница</button></div>
+  <details class="idea"><summary>Главная идея за 20 секунд</summary>
+    Удаление с начала массива кажется дорогим: «надо сдвинуть всё влево». Но сдвигать не нужно — достаточно <b>логического индекса начала</b> (head). Индекс конца (tail) тоже логический. Оба «ходят по кругу» благодаря <code>% data.length</code>, а чтобы они не путались, вводится третья величина — <code>size</code>: size = 0 — пусто, size = capacity — полно. Порядок в массиве ≠ порядок в очереди — и это нормально.
+  </details>
+
+  <div class="controls-bar">
+   <div id="lessonCtl" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <button id="btnFirst" class="btn ghost">↺ В начало</button>
+    <button id="btnPrev"  class="btn">◀ Назад</button>
+    <span class="step-badge" id="stepBadge">Шаг 0 / 10</span>
+    <button id="btnNext"  class="btn primary">Вперёд ▶</button>
+   </div>
+   <div id="sbCtl" class="sbctl">
+    <input id="sbVal" type="number" value="7" aria-label="значение">
+    <button id="btnEnq" class="btn primary">enqueue</button>
+    <button id="btnDeq" class="btn">dequeue</button>
+    <button id="btnRst" class="btn ghost">↺ Сброс</button>
+   </div>
+  </div>
+
+  <div class="grid">
+    <!-- ЛЕВАЯ КОЛОНКА: ВИЗУАЛИЗАЦИЯ -->
+    <section class="card">
+      <h2>Состояние очереди</h2>
+
+      <div class="circle-wrap">
+        <div class="circle" id="circle"></div>
+      </div>
+
+      <div class="legend">
+        <span><i class="dot dot-in"></i>в очереди</span>
+        <span><i class="dot dot-stale"></i>логически удалён</span>
+        <span><i class="dot dot-head">H</i>head — начало</span>
+        <span><i class="dot dot-tail">T</i>tail — конец</span>
+      </div>
+
+      <div class="queue-strip">
+        <div class="strip-label">Логическая очередь (head → tail)</div>
+        <div class="strip-items" id="stripItems"></div>
+      </div>
+
+      <div class="queue-strip" style="margin-top:12px"><div class="strip-label">Физический массив data[] (как он лежит в памяти)</div><div class="arr" id="arr"></div></div>
+
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <!-- ПРАВАЯ КОЛОНКА: КОД + ОПИСАНИЕ ШАГА -->
+    <section class="card codecard">
+      <div class="code-head">
+        <h2>Демонстрационный код на Java</h2>
+        <div class="step-title" id="stepTitle">Инициализация</div>
+        <div class="qa" id="stepDesc"></div>
+      </div>
+      <div class="code-scroll">
+        <pre class="code" id="code"></pre>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============ ЧИСТЫЙ КОД БЕЗ КОММЕНТАРИЕВ И ПУСТЫХ СТРОК ============ */
+  const CODE_LINES = [
+    'package demo;',                                                                                // 1
+    'import static java.lang.System.*;',                                                            // 2
+    'public class PrimitiveCircularArrayQueue {',                                                   // 3
+    '  static class CircularQueue {',                                                               // 4
+    '    private int[] data;',                                                                      // 5
+    '    private int head;',                                                                        // 6
+    '    private int tail;',                                                                        // 7
+    '    private int size;',                                                                        // 8
+    '    public CircularQueue(int capacity) {',                                                     // 9
+    '      data = new int[capacity];',                                                              // 10
+    '      head = 0;',                                                                              // 11
+    '      tail = -1;',                                                                             // 12
+    '      size = 0;',                                                                              // 13
+    '    }',                                                                                        // 14
+    '    public boolean isFull() {',                                                                // 15
+    '      return size >= data.length;',                                                            // 16
+    '    }',                                                                                        // 17
+    '    public boolean isEmpty() {',                                                               // 18
+    '      return size == 0;',                                                                      // 19
+    '    }',                                                                                        // 20
+    '    public void enqueue(int value) {',                                                         // 21
+    '      if (isFull()) {',                                                                        // 22
+    '        throw new IllegalStateException("Cannot enqueue into a full queue");',                 // 23
+    '      }',                                                                                      // 24
+    '      tail = (tail + 1) % data.length;',                                                       // 25
+    '      data[tail] = value;',                                                                    // 26
+    '      size++;',                                                                                // 27
+    '    }',                                                                                        // 28
+    '    public int dequeue() {',                                                                   // 29
+    '      if (isEmpty()) {',                                                                       // 30
+    '        throw new IllegalStateException("Cannot dequeue from an empty queue");',               // 31
+    '      }',                                                                                      // 32
+    '      int value = data[head];',                                                                // 33
+    '      head = (head + 1) % data.length;',                                                       // 34
+    '      size--;',                                                                                // 35
+    '      return value;',                                                                          // 36
+    '    }',                                                                                        // 37
+    '  }',                                                                                          // 38
+    '  public static void main(String[] args) {',                                                   // 39
+    '    var cq = new CircularQueue(4);',                                                           // 40
+    '    cq.enqueue(11);',                                                                          // 41
+    '    cq.enqueue(12);',                                                                          // 42
+    '    cq.enqueue(10);',                                                                          // 43
+    '    out.println(cq.dequeue());',                                                               // 44
+    '    cq.enqueue(20);',                                                                          // 45
+    '    out.println(cq.dequeue());',                                                               // 46
+    '    cq.enqueue(30);',                                                                          // 47
+    '    out.println(cq.dequeue());',                                                               // 48
+    '    cq.enqueue(40);',                                                                          // 49
+    '    out.println(cq.dequeue());',                                                               // 50
+    '  }',                                                                                          // 51
+    '}'                                                                                             // 52
+  ];
+
+  /* ============ ШАГИ ДЕМОНСТРАЦИИ ============ */
+  const E = function () { return { head: 0, tail: -1, size: 0, data: [null, null, null, null] }; };
+  const STEPS = [
+    {
+      title: 'Код: из чего состоит очередь', theory: true,
+      what: 'Очередь описана четырьмя переменными. Их достаточно, чтобы в любой момент знать о очереди всё.',
+      why:  'Очередь работает по правилу «первым пришёл — первым вышел»: новые элементы добавляются в конец, а забираются с начала. Чтобы не сдвигать все элементы после каждого удаления, мы просто запоминаем, где сейчас начало и где конец.',
+      affects: 'Пока ничего не выполняется: здесь только описание данных.',
+      how:  'Начало и конец — это не адреса в памяти, а обычные числа: номера ячеек. Мы сами решаем, как их менять, поэтому такие номера называют «логическими». Сами ячейки при этом остаются на своих местах.',
+      lines: [5, 6, 7, 8], flash: -1, state: E(),
+      walk: [
+        [5, 'data — массив: ряд пронумерованных ячеек, в каждой из которых лежит число. Номера начинаются с 0. Размер массива задан заранее и равен максимуму элементов, которые поместятся в очередь.'],
+        [6, 'head («голова») — номер ячейки, из которой мы заберём следующий элемент. Это начало очереди.'],
+        [7, 'tail («хвост») — номер ячейки, в которую записан последний добавленный элемент. Это конец очереди.'],
+        [8, 'size — сколько элементов лежит в очереди прямо сейчас.']
+      ]
+    },
+    {
+      title: 'Код: конструктор', theory: true,
+      what: 'Конструктор — это код, который выполняется при создании очереди. Он получает нужный размер, готовит массив и задаёт начальные значения переменных.',
+      why:  'Очередь с самого начала должна быть в понятном состоянии — пустой.',
+      affects: 'Итог: head = 0, tail = −1, size = 0.',
+      how:  'Странное значение tail = −1 нужно потому, что при добавлении мы сначала увеличиваем tail на 1 и только потом записываем число. Начав с −1, мы получим 0, и первый элемент ляжет в самую первую ячейку.',
+      lines: [9, 10, 11, 12, 13], flash: -1, state: E(),
+      walk: [
+        [9, 'В скобках указано, сколько ячеек нужно (capacity — «вместимость»).'],
+        [10, 'Создаём массив из этого количества ячеек.'],
+        [11, 'head = 0: первый добавленный элемент будет лежать в ячейке с номером 0, оттуда его и заберут.'],
+        [12, 'tail = −1: «конец» стоит на шаг раньше начала, потому что элементов ещё нет.'],
+        [13, 'size = 0: очередь пуста.']
+      ]
+    },
+    {
+      title: 'Код: isFull() и isEmpty()', theory: true,
+      what: 'Два коротких метода отвечают на вопросы «очередь заполнена целиком?» и «очередь пуста?». Они только смотрят на счётчик size и ничего не меняют.',
+      why:  'Нельзя добавлять в заполненную очередь: новое число затёрло бы ещё не прочитанное. И нельзя забирать из пустой: там нечего брать.',
+      affects: 'Состояние очереди не меняется.',
+      how:  'Почему проверять нужно по size, а не по head и tail? Потому что у пустой и у заполненной очереди head и tail расположены относительно друг друга одинаково — по ним эти случаи не различить. Счётчик size снимает путаницу.',
+      lines: [15, 16, 17, 18, 19, 20], flash: -1, state: E(),
+      walk: [
+        [16, 'Элементов столько же, сколько ячеек (или больше): свободных мест нет, очередь заполнена. Метод возвращает true («да») или false («нет»).'],
+        [19, 'Элементов ноль: очередь пуста.']
+      ]
+    },
+    {
+      title: 'Код: добавление (enqueue)', theory: true,
+      what: 'Метод добавляет число в конец очереди. Он делает четыре вещи: проверяет, есть ли место; переставляет tail на следующую ячейку; записывает в неё число; увеличивает size.',
+      why:  'Это единственное место, где очередь пополняется.',
+      affects: 'Меняются tail, содержимое одной ячейки и size. Значение head остаётся прежним.',
+      how:  'Сначала tail переставляется, и только потом в эту ячейку идёт запись. Поэтому и понадобилось начальное значение −1. Как tail переходит с последней ячейки на первую, объясняет строка 25.',
+      lines: [21, 22, 23, 24, 25, 26, 27, 28], flash: -1, state: E(),
+      walk: [
+        [22, 'Если свободных мест нет, добавлять нельзя: мы затёрли бы числа, которые ещё не забрали.'],
+        [23, 'Сообщаем об ошибке: выбрасываем исключение. Исключение — это сигнал «так делать нельзя», который останавливает работу программы или обрабатывается отдельно.'],
+        [25, 'Переставляем tail на следующую ячейку. Знак % означает «остаток от деления». Например, 5 % 4 = 1, а 4 % 4 = 0. Если ячеек четыре (номера 0–3), то после ячейки 3 получается (3 + 1) % 4 = 0: счёт возвращается к началу. Так массив превращается в кольцо.'],
+        [26, 'Записываем число в ячейку с номером tail.'],
+        [27, 'Увеличиваем счётчик: элементов стало на один больше.']
+      ]
+    },
+    {
+      title: 'Код: извлечение (dequeue)', theory: true,
+      what: 'Метод забирает число с начала очереди и возвращает его. Порядок действий: убедиться, что очередь не пуста; запомнить число из ячейки head; переставить head на следующую ячейку; уменьшить size.',
+      why:  'Так соблюдается правило «первым пришёл — первым вышел»: забираем самый давний элемент.',
+      affects: 'Меняются head и size. Значение tail и содержимое массива остаются прежними.',
+      how:  'Число нужно запомнить до перестановки head, иначе мы потеряем место, где оно лежало. Из ячейки число не стирается: она просто перестаёт считаться частью очереди, а позже в неё запишут новое значение. Это быстрее, чем сдвигать все элементы к началу.',
+      lines: [29, 30, 31, 32, 33, 34, 35, 36, 37], flash: -1, state: E(),
+      walk: [
+        [30, 'Если элементов нет, забирать нечего: сообщаем об ошибке.'],
+        [33, 'Копируем число из ячейки head во временную переменную value.'],
+        [34, 'Переставляем head на следующую ячейку тем же приёмом с остатком от деления, что и tail: после последней ячейки возвращаемся к нулевой.'],
+        [35, 'Элементов стало на один меньше.'],
+        [36, 'Возвращаем запомненное число тому, кто вызвал метод.']
+      ]
+    },
+    {
+      title: 'Код: программа main', theory: true,
+      what: 'Дальше мы по шагам выполним программу из main: создадим очередь на 4 ячейки, затем несколько раз добавим и заберём числа.',
+      why:  'Так head и tail дойдут до конца массива и вернутся к началу. Именно поэтому очередь называют круговой.',
+      affects: 'Каждый следующий шаг — один вызов из main. Справа видно, какие строки выполнились и с какими числами.',
+      how:  'Следите за значками на схеме: H — head (отсюда заберём следующий элемент), T — tail (сюда записан последний). Синие ячейки — элементы очереди, пунктирные — числа, которые уже забрали, но ещё не затёрли.',
+      lines: [39, 40, 41, 42, 43, 44], flash: -1, state: E(),
+      walk: [
+        [40, 'Создаём очередь на 4 ячейки.'],
+        [41, 'Первые три добавления заполнят ячейки с номерами 0, 1 и 2.'],
+        [44, 'Потом добавления и извлечения чередуются, и индексы доходят до конца массива.']
+      ]
+    },
+    {
+      title: 'Инициализация',
+      what: 'Создаём очередь на 4 ячейки. Выполняется конструктор: готовится массив и задаются head = 0, tail = −1, size = 0.',
+      why:  'Начинаем с пустой очереди.',
+      affects: 'Все четыре ячейки пусты. Очередь: [ ].',
+      how:  'tail = −1 означает «последнего элемента пока нет». Первое добавление переставит его на 0.',
+      lines: [40, 11, 12, 13], flash: -1,
+      state: { head: 0, tail: -1, size: 0, data: [null, null, null, null] }
+    },
+    {
+      title: 'enqueue(11)',
+      what: 'Добавляем число 11. tail переставляется с −1 на 0: (−1 + 1) % 4 = 0. В ячейку 0 записывается 11, size становится 1.',
+      why:  'Положить в очередь первый элемент.',
+      affects: 'tail = 0, size = 1. Очередь: [11].',
+      how:  'Операция % (остаток от деления) следит, чтобы номер не вышел за пределы массива. Пока номер меньше 4, он не меняется: остаток от деления равен самому числу.',
+      lines: [41, 25, 26, 27], flash: 0,
+      state: { head: 0, tail: 0, size: 1, data: [11, null, null, null] }
+    },
+    {
+      title: 'enqueue(12)',
+      what: 'Добавляем 12. tail: (0 + 1) % 4 = 1. Число записывается в ячейку 1, size = 2.',
+      why:  'Продолжаем наполнять очередь.',
+      affects: 'tail = 1, size = 2. Очередь: [11, 12].',
+      how:  'tail всегда указывает на последний добавленный элемент, поэтому следующее число ляжет в соседнюю ячейку.',
+      lines: [42, 25], flash: 1,
+      state: { head: 0, tail: 1, size: 2, data: [11, 12, null, null] }
+    },
+    {
+      title: 'enqueue(10)',
+      what: 'Добавляем 10. tail: (1 + 1) % 4 = 2. Число записывается в ячейку 2, size = 3.',
+      why:  'Заполняем очередь до трёх элементов.',
+      affects: 'tail = 2, size = 3. Свободна только ячейка 3. Очередь: [11, 12, 10].',
+      how:  'Пока size меньше 4, isFull() возвращает false, и добавление разрешено.',
+      lines: [43, 25], flash: 2,
+      state: { head: 0, tail: 2, size: 3, data: [11, 12, 10, null] }
+    },
+    {
+      title: 'dequeue() → 11',
+      what: 'Забираем число с начала. Читаем ячейку 0 (там 11) и возвращаем его. head переставляется: (0 + 1) % 4 = 1, size = 2.',
+      why:  'По правилу очереди первым выходит тот, кто пришёл раньше всех, то есть 11.',
+      affects: 'head = 1, size = 2. Очередь: [12, 10]. В ячейке 0 число 11 физически осталось, но очередью больше не считается.',
+      how:  'Элементы никуда не сдвигаются. Мы лишь переставили head, и этого достаточно, чтобы 11 считалось удалённым. Ячейка 0 теперь свободна для новых чисел.',
+      lines: [44, 33, 34, 35, 36], flash: 0,
+      state: { head: 1, tail: 2, size: 2, data: [11, 12, 10, null] }
+    },
+    {
+      title: 'enqueue(20)',
+      what: 'Добавляем 20. tail: (2 + 1) % 4 = 3. Число записывается в ячейку 3, size = 3.',
+      why:  'Занять последнюю ячейку массива.',
+      affects: 'tail = 3, size = 3. Очередь: [12, 10, 20]. Конец массива достигнут.',
+      how:  'Очередь не заполнена: size = 3 меньше 4. Ячейка 0 свободна, хотя tail уже стоит в конце массива. На следующих шагах увидим, как он до неё доберётся.',
+      lines: [45, 25], flash: 3,
+      state: { head: 1, tail: 3, size: 3, data: [11, 12, 10, 20] }
+    },
+    {
+      title: 'dequeue() → 12',
+      what: 'Читаем ячейку 1 (там 12) и возвращаем это число. head: (1 + 1) % 4 = 2, size = 2.',
+      why:  'Снова забираем самый давний элемент.',
+      affects: 'head = 2, size = 2. Очередь: [10, 20].',
+      how:  'Границы очереди определяют head и size, а не содержимое ячеек: то, что осталось в ячейке 1, больше не учитывается.',
+      lines: [46, 33, 34, 35, 36], flash: 1,
+      state: { head: 2, tail: 3, size: 2, data: [11, 12, 10, 20] }
+    },
+    {
+      title: 'enqueue(30)',
+      what: 'Добавляем 30. tail: (3 + 1) % 4 = 0. Остаток от деления 4 на 4 равен нулю, поэтому tail возвращается в начало массива. 30 записывается в ячейку 0 поверх старого 11, size = 3.',
+      why:  'Это главный приём круговой очереди: после конца массива счёт начинается сначала.',
+      affects: 'tail = 0, size = 3. Очередь: [10, 20, 30]. В массиве: [30, 12, 10, 20].',
+      how:  'Ячейка 0 освободилась ещё при извлечении числа 11, поэтому запись поверх старого значения безопасна. Теперь порядок чисел в массиве отличается от порядка в очереди, и это нормально.',
+      lines: [47, 25], flash: 0,
+      state: { head: 2, tail: 0, size: 3, data: [30, 12, 10, 20] }
+    },
+    {
+      title: 'dequeue() → 10',
+      what: 'Читаем ячейку 2 (там 10). head: (2 + 1) % 4 = 3, size = 2.',
+      why:  'Продолжаем забирать элементы по порядку.',
+      affects: 'head = 3, size = 2. Очередь: [20, 30].',
+      how:  'head и tail движутся по одному кольцу в одну сторону. Между ними всегда лежит ровно size элементов.',
+      lines: [48, 33, 34, 35, 36], flash: 2,
+      state: { head: 3, tail: 0, size: 2, data: [30, 12, 10, 20] }
+    },
+    {
+      title: 'enqueue(40)',
+      what: 'Добавляем 40. tail: (0 + 1) % 4 = 1. Число записывается в ячейку 1 поверх старого 12, size = 3.',
+      why:  'Ещё раз используем освободившееся место.',
+      affects: 'tail = 1, size = 3. Очередь: [20, 30, 40]. В массиве: [30, 40, 10, 20].',
+      how:  'Ячейка 1 свободна с тех пор, как мы забрали 12. Номер tail теперь меньше номера head, но это нормально: на кольце нет «левее» и «правее», есть только порядок обхода.',
+      lines: [49, 25], flash: 1,
+      state: { head: 3, tail: 1, size: 3, data: [30, 40, 10, 20] }
+    },
+    {
+      title: 'dequeue() → 20',
+      what: 'Читаем ячейку 3 (там 20). head: (3 + 1) % 4 = 0, и он тоже возвращается в начало массива. size = 2.',
+      why:  'Завершаем демонстрацию: head, как и tail, прошёл полный круг.',
+      affects: 'head = 0, tail = 1, size = 2. Очередь: [30, 40].',
+      how:  'Оба индекса бегают по одному кольцу. Пуста очередь или заполнена, определяет только size: 0 — пуста, 4 — заполнена.',
+      lines: [50, 33, 34, 35, 36], flash: 3,
+      state: { head: 0, tail: 1, size: 2, data: [30, 40, 10, 20] }
+    }
+  ];
+
+  const CAPACITY = 4;
+
+  /* ============ DOM ============ */
+  const circleEl   = document.getElementById('circle');
+  const circleWrap = document.querySelector('.circle-wrap');
+  const stripEl    = document.getElementById('stripItems');
+  const statsEl    = document.getElementById('stats');
+  const codeEl     = document.getElementById('code');
+  const codeScroll = document.querySelector('.code-scroll');
+  const stepTitleEl = document.getElementById('stepTitle');
+  const stepDescEl  = document.getElementById('stepDesc');
+  const stepBadge   = document.getElementById('stepBadge');
+  const btnFirst   = document.getElementById('btnFirst');
+  const btnPrev    = document.getElementById('btnPrev');
+  const btnNext    = document.getElementById('btnNext');
+
+  let current = 0;
+  let S = 400, cellSize = 62;
+
+  /* ============ ПОДСВЕТКА КОДА ============ */
+  const KW = new Set([
+    'package','import','public','private','protected','static','class','interface',
+    'extends','implements','new','return','if','else','for','while','do','switch',
+    'case','break','continue','throw','throws','try','catch','finally',
+    'void','int','long','double','float','boolean','char','byte','short',
+    'var','this','super','null','true','false'
+  ]);
+
+  function escapeHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function tokenize(line) {
+    const tokens = [];
+    let i = 0;
+    while (i < line.length) {
+      const c = line[i];
+      if (/\s/.test(c)) {
+        let j = i;
+        while (j < line.length && /\s/.test(line[j])) j++;
+        tokens.push({ t:'ws', v: line.slice(i, j) });
+        i = j;
+        continue;
+      }
+      if (c === '/' && line[i+1] === '/') {
+        tokens.push({ t:'cmt', v: line.slice(i) });
+        break;
+      }
+      if (c === '"') {
+        let j = i + 1;
+        while (j < line.length && line[j] !== '"') {
+          if (line[j] === '\\') j++;
+          j++;
+        }
+        j++;
+        tokens.push({ t:'str', v: line.slice(i, j) });
+        i = j;
+        continue;
+      }
+      if (/[A-Za-z_]/.test(c)) {
+        let j = i;
+        while (j < line.length && /[A-Za-z0-9_]/.test(line[j])) j++;
+        const w = line.slice(i, j);
+        tokens.push({ t: KW.has(w) ? 'kw' : 'id', v: w });
+        i = j;
+        continue;
+      }
+      if (/\d/.test(c)) {
+        let j = i;
+        while (j < line.length && /\d/.test(line[j])) j++;
+        tokens.push({ t:'num', v: line.slice(i, j) });
+        i = j;
+        continue;
+      }
+      tokens.push({ t:'p', v: c });
+      i++;
+    }
+    return tokens;
+  }
+
+  function renderCodeLine(line) {
+    return tokenize(line).map(function (tok) {
+      const v = escapeHtml(tok.v);
+      switch (tok.t) {
+        case 'kw':  return '<span class="kw">'  + v + '</span>';
+        case 'str': return '<span class="str">' + v + '</span>';
+        case 'cmt': return '<span class="cmt">' + v + '</span>';
+        case 'num': return '<span class="num">' + v + '</span>';
+        default:    return v;
+      }
+    }).join('');
+  }
+
+  function buildCode() {
+    codeEl.innerHTML = CODE_LINES.map(function (line, idx) {
+      const n = idx + 1;
+      return '<span class="line" data-line="' + n + '">' +
+             '<span class="ln">' + n + '</span>' +
+             renderCodeLine(line) +
+             '</span>';
+    }).join('');
+  }
+
+  function highlightLines(lineNumbers) {
+    codeEl.querySelectorAll('.line.active').forEach(function (el) {
+      el.classList.remove('active');
+    });
+    if (!lineNumbers || !lineNumbers.length) return;
+
+    const els = [];
+    lineNumbers.forEach(function (n) {
+      const el = codeEl.querySelector('[data-line="' + n + '"]');
+      if (el) { el.classList.add('active'); els.push(el); }
+    });
+    if (!els.length) return;
+
+    const base = codeScroll.getBoundingClientRect().top - codeScroll.scrollTop;
+    function top(el) { return el.getBoundingClientRect().top - base; }
+    const h = codeScroll.clientHeight;
+    let from = Infinity, to = 0;
+    els.forEach(function (el) { from = Math.min(from, top(el)); to = Math.max(to, top(el) + el.offsetHeight); });
+
+    let target;
+    if (to - from <= h - 40) {
+      target = from + (to - from) / 2 - h / 2;
+    } else {
+      // фрагмент не помещается целиком: показываем тело метода (все строки до main)
+      const body = els.filter(function (el) { return +el.dataset.line < 39; });
+      const part = body.length ? body : els;
+      const a = top(part[0]), b = top(part[part.length - 1]) + part[part.length - 1].offsetHeight;
+      target = a + (b - a) / 2 - h / 2;
+    }
+    codeScroll.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+  }
+
+  /* ============ ЛОГИЧЕСКАЯ ОЧЕРЕДЬ ============ */
+  function isInQueue(i, head, size, capacity) {
+    if (size === 0) return false;
+    return ((i - head + capacity) % capacity) < size;
+  }
+
+  /* ============ ГЕОМЕТРИЯ ============ */
+  function geometry() {
+    const avail = (circleWrap.clientWidth || 420) - 30;
+    S = Math.max(240, Math.min(400, avail));
+    cellSize = Math.round(S * 0.155);
+    circleEl.style.width  = S + 'px';
+    circleEl.style.height = S + 'px';
+  }
+
+  /* ============ ОТРИСОВКА КРУГА ============ */
+  function renderCircle() {
+    geometry();
+    const st = view().state;
+    const n = CAPACITY;
+    const C = S / 2;
+    const R = S / 2 - cellSize / 2 - 5;
+
+    circleEl.innerHTML = '';
+
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / n;
+      const x = C + R * Math.cos(a);
+      const y = C + R * Math.sin(a);
+
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.style.width  = cellSize + 'px';
+      cell.style.height = cellSize + 'px';
+      cell.style.left   = x + 'px';
+      cell.style.top    = y + 'px';
+      cell.style.fontSize = Math.round(cellSize * 0.34) + 'px';
+
+      const hasVal = st.data[i] !== null && st.data[i] !== undefined;
+      const inQ = isInQueue(i, st.head, st.size, CAPACITY);
+      const isHead = (i === st.head) && st.size > 0;
+      const isTail = (i === st.tail) && st.size > 0;
+
+      if (inQ) cell.classList.add('in-queue');
+      else if (hasVal) cell.classList.add('stale');
+
+      const shadows = [];
+      if (isHead) shadows.push('0 0 0 3px #35d07f');
+      if (isTail) shadows.push('0 0 0 ' + (isHead ? 7 : 3) + 'px #ffb020');
+      if (inQ)    shadows.push('0 0 20px rgba(79,140,255,.4)');
+      if (shadows.length) cell.style.boxShadow = shadows.join(', ');
+
+      const idx = document.createElement('span');
+      idx.className = 'idx';
+      idx.style.fontSize = Math.max(9, Math.round(cellSize * 0.2)) + 'px';
+      idx.textContent = '[' + i + ']';
+      cell.appendChild(idx);
+
+      const val = document.createElement('span');
+      val.className = 'val';
+      val.textContent = hasVal ? st.data[i] : '·';
+      if (!hasVal) val.style.opacity = '.25';
+      cell.appendChild(val);
+
+      if (isHead) {
+        const b = document.createElement('span');
+        b.className = 'badge head';
+        b.textContent = 'H';
+        cell.appendChild(b);
+      }
+      if (isTail) {
+        const b = document.createElement('span');
+        b.className = 'badge tail';
+        b.textContent = 'T';
+        cell.appendChild(b);
+      }
+
+      if (i === view().flash) cell.classList.add('flash');
+
+      circleEl.appendChild(cell);
+    }
+  }
+
+  function renderStrip() {
+    const st = view().state;
+    stripEl.innerHTML = '';
+    if (st.size === 0) {
+      const e = document.createElement('span');
+      e.className = 'strip-empty';
+      e.textContent = 'очередь пуста';
+      stripEl.appendChild(e);
+      return;
+    }
+    for (let k = 0; k < st.size; k++) {
+      const i = (st.head + k) % CAPACITY;
+      const pill = document.createElement('span');
+      pill.className = 'pill';
+      pill.textContent = st.data[i];
+      pill.title = 'ячейка [' + i + ']';
+      stripEl.appendChild(pill);
+
+      if (k < st.size - 1) {
+        const ar = document.createElement('span');
+        ar.className = 'arrow';
+        ar.textContent = '→';
+        stripEl.appendChild(ar);
+      }
+    }
+  }
+
+  function renderStats() {
+    const st = view().state;
+    statsEl.innerHTML = '';
+    const items = [
+      { k: 'head',     v: st.head,  cls: 'h' },
+      { k: 'tail',     v: st.tail,  cls: 't' },
+      { k: 'size',     v: st.size,  cls: '' },
+      { k: 'capacity', v: CAPACITY, cls: '' },
+      { k: '(tail+1) % ' + CAPACITY, v: (st.tail + 1) % CAPACITY, cls: 't' },
+      { k: 'isEmpty()', v: st.size === 0, cls: st.size === 0 ? 'flag' : '' },
+      { k: 'isFull()', v: st.size >= CAPACITY, cls: st.size >= CAPACITY ? 'flag' : '' }
+    ];
+    items.forEach(function (it) {
+      const d = document.createElement('div');
+      d.className = 'stat ' + it.cls;
+      d.innerHTML = '<span class="k">' + it.k + '</span>' +
+                    '<span class="v">' + it.v + '</span>';
+      statsEl.appendChild(d);
+    });
+  }
+
+
+  function demoWalk(st) {
+    const i = STEPS.indexOf(st), p = i > 0 ? STEPS[i - 1].state : null, n = st.state;
+    if (st.title === 'Инициализация') return [[40, 'Создаём очередь: в конструктор передано 4, столько и будет ячеек.'], [10, 'Создан массив из 4 ячеек.'], [11, 'head = 0.'], [12, 'tail = −1: элементов ещё нет.'], [13, 'size = 0: очередь пуста.']];
+    if (!p) return null;
+    if (st.title.indexOf('enqueue') === 0) return [
+      [22, 'Сейчас в очереди элементов: ' + p.size + ', ячеек 4. Место есть, поэтому isFull() вернёт false и ошибки не будет.'],
+      [25, 'tail = (' + p.tail + ' + 1) % 4 = ' + n.tail + (n.tail < p.tail ? '. После последней ячейки счёт вернулся к началу.' : '.')],
+      [26, 'В ячейку ' + n.tail + ' записано число ' + n.data[n.tail] + '.'],
+      [27, 'Счётчик size: было ' + p.size + ', стало ' + n.size + '.']];
+    if (st.title.indexOf('dequeue') === 0) return [
+      [30, 'В очереди элементов: ' + p.size + '. Она не пуста, поэтому isEmpty() вернёт false и ошибки не будет.'],
+      [33, 'Из ячейки ' + p.head + ' взято число ' + p.data[p.head] + ' и сохранено в value до перестановки head.'],
+      [34, 'head = (' + p.head + ' + 1) % 4 = ' + n.head + (n.head < p.head ? '. head тоже вернулся к началу массива.' : '.')],
+      [35, 'Счётчик size: было ' + p.size + ', стало ' + n.size + '.'],
+      [36, 'Метод возвращает число ' + p.data[p.head] + '.']];
+    return null;
+  }
+  function walkHtml(w) {
+    return w.map(function (r) {
+      return '<div style="margin-bottom:5px"><code>' + escapeHtml(CODE_LINES[r[0] - 1].trim()) + '</code> <span style="color:#5d6d87">(строка ' + r[0] + ')</span><br>' + r[1] + '</div>';
+    }).join('');
+  }
+  function renderDesc() {
+    const st = view();
+    stepTitleEl.textContent = st.ttl || ('Шаг ' + current + ' · ' + st.title);
+    stepDescEl.innerHTML = [['Что делаем',st.what],['Зачем',st.why],['На что влияет',st.affects],['Почему так',st.how]]
+      .concat([['Разбор строк', (function () { var w = st.walk || (mode === 'lesson' ? demoWalk(st) : null); return w ? walkHtml(w) : ''; })()]])
+      .filter(function (r) { return r[1]; })
+      .map(function (r) { return '<div class="qa-label">' + r[0] + '</div><div class="qa-text">' + r[1] + '</div>'; }).join('');
+  }
+
+  function renderControls() {
+    stepBadge.textContent = 'Шаг ' + current + ' / ' + (STEPS.length - 1);
+    btnPrev.disabled  = (current === 0);
+    btnNext.disabled  = (current === STEPS.length - 1);
+    btnFirst.disabled = (current === 0);
+  }
+
+  function render() {
+    renderCircle();
+    renderStrip();
+    renderArr();
+    renderStats();
+    renderDesc();
+    renderControls();
+    highlightLines(view().lines);
+  }
+
+  /* ============ НАВИГАЦИЯ ============ */
+  function goTo(idx) {
+    if (mode !== 'lesson') return;
+    if (idx < 0 || idx >= STEPS.length) return;
+    current = idx;
+    render();
+  }
+
+  btnNext.addEventListener('click',  function () { goTo(current + 1); });
+  btnPrev.addEventListener('click',  function () { goTo(current - 1); });
+  btnFirst.addEventListener('click', function () { goTo(0); });
+
+  document.addEventListener('keydown', function (e) {
+    if (mode !== 'lesson') return;
+    if (e.key === 'ArrowRight') { goTo(current + 1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft')  { goTo(current - 1); e.preventDefault(); }
+    if (e.key === 'Home')       { goTo(0); e.preventDefault(); }
+    if (e.key === 'End')        { goTo(STEPS.length - 1); e.preventDefault(); }
+  });
+
+  window.addEventListener('resize', render);
+
+
+  /* ====== ПЕСОЧНИЦА, АВТОПРОИГРЫВАНИЕ, РЕЖИМЫ ====== */
+  let mode = 'lesson', timer = null;
+  const SB = { ttl: 'Песочница', flash: -1, lines: [],
+    what: 'Добавляйте и удаляйте элементы сами. Попробуйте переполнить очередь или извлечь из пустой — и посмотрите на код.',
+    why: '', affects: '', how: '', state: null };
+  function sbReset() {
+    SB.state = { head: 0, tail: -1, size: 0, data: [null, null, null, null] };
+    SB.flash = -1; SB.lines = []; SB.ttl = 'Песочница';
+    SB.what = 'Очередь пуста: head = 0, tail = −1, size = 0.'; SB.why = SB.affects = SB.how = '';
+  }
+  function view() { return mode === 'lesson' ? STEPS[current] : SB; }
+  function queueList(s) {
+    const r = [];
+    for (let k = 0; k < s.size; k++) r.push(s.data[(s.head + k) % CAPACITY]);
+    return '[' + r.join(', ') + ']';
+  }
+  function renderArr() {
+    const st = view().state;
+    let h = '';
+    for (let i = 0; i < CAPACITY; i++) {
+      const hv = st.data[i] !== null && st.data[i] !== undefined;
+      const inQ = isInQueue(i, st.head, st.size, CAPACITY);
+      h += '<div class="ac ' + (inQ ? 'in' : hv ? 'old' : '') + '"><small>[' + i + ']</small><b>' + (hv ? st.data[i] : '·') + '</b><em>' +
+        (i === st.head && st.size > 0 ? '<i class="h">H</i>' : '') +
+        (i === st.tail && st.size > 0 ? '<i class="t">T</i>' : '') + '</em></div>';
+    }
+    document.getElementById('arr').innerHTML = h;
+  }
+  function sbFail(ttl, msg, lines) {
+    SB.ttl = ttl; SB.what = msg; SB.lines = lines; SB.flash = -1;
+    SB.why = 'Защита от порчи данных: без проверки tail затёр бы head (или head прочитал бы мусор).';
+    SB.affects = 'Состояние не изменилось: ' + queueList(SB.state) + '.'; SB.how = '';
+    render();
+    circleEl.classList.add('shake');
+    setTimeout(function () { circleEl.classList.remove('shake'); }, 320);
+  }
+  function sbEnq() {
+    const v = parseInt(document.getElementById('sbVal').value, 10), s = SB.state;
+    if (isNaN(v)) return;
+    if (s.size >= CAPACITY) { sbFail('enqueue(' + v + ') → ошибка', 'Очередь полна (size = capacity = 4): <code>isFull()</code> вернул true, выброшено IllegalStateException.', [22, 23]); return; }
+    const old = s.tail;
+    s.tail = (s.tail + 1) % CAPACITY; s.data[s.tail] = v; s.size++;
+    SB.ttl = 'enqueue(' + v + ')'; SB.flash = s.tail; SB.lines = [25, 26, 27]; SB.why = '';
+    SB.what = 'tail = (' + old + ' + 1) % 4 = ' + s.tail + '. Пишем ' + v + ' в data[' + s.tail + '], size = ' + s.size + '.';
+    SB.affects = 'Очередь: ' + queueList(s) + '.'; SB.how = '';
+    render();
+  }
+  function sbDeq() {
+    const s = SB.state;
+    if (s.size === 0) { sbFail('dequeue() → ошибка', 'Очередь пуста (size = 0): <code>isEmpty()</code> вернул true, выброшено IllegalStateException.', [30, 31]); return; }
+    const old = s.head, v = s.data[old];
+    s.head = (s.head + 1) % CAPACITY; s.size--;
+    SB.ttl = 'dequeue() → ' + v; SB.flash = old; SB.lines = [33, 34, 35, 36]; SB.why = '';
+    SB.what = 'Читаем data[' + old + '] = ' + v + '. head = (' + old + ' + 1) % 4 = ' + s.head + ', size = ' + s.size + '.';
+    SB.affects = 'Очередь: ' + queueList(s) + '. Ячейка [' + old + '] только логически свободна.'; SB.how = '';
+    render();
+  }
+  function setMode(m) {
+    mode = m;
+    document.getElementById('lessonCtl').style.display = m === 'lesson' ? 'flex' : 'none';
+    document.getElementById('sbCtl').style.display = m === 'sandbox' ? 'flex' : 'none';
+    document.getElementById('tabL').classList.toggle('on', m === 'lesson');
+    document.getElementById('tabS').classList.toggle('on', m === 'sandbox');
+    render();
+  }
+  document.getElementById('tabL').addEventListener('click', function () { setMode('lesson'); });
+  document.getElementById('tabS').addEventListener('click', function () { setMode('sandbox'); });
+  document.getElementById('btnEnq').addEventListener('click', sbEnq);
+  document.getElementById('btnDeq').addEventListener('click', sbDeq);
+  document.getElementById('btnRst').addEventListener('click', function () { sbReset(); render(); });
+  document.getElementById('sbVal').addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') sbEnq(); });
+  sbReset();
+
+  buildCode();
+  render();
+})();
+</script>
+</body>
+</html>

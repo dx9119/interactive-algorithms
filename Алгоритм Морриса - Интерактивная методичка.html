@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Алгоритм Морриса - Интерактивная методичка</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            color: #d4d4d4;
+            background: #1e1e1e;
+        }
+        h1 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #ffffff;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 1.2fr 1.2fr 1fr;
+            gap: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        .panel {
+            background: #252526;
+            border: 1px solid #3c3c3c;
+            border-radius: 6px;
+            padding: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+        }
+        .panel-title {
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #3c3c3c;
+            font-size: 16px;
+            color: #e7e7e7;
+        }
+        
+        svg {
+            width: 100%;
+            height: 300px;
+        }
+        .edge { stroke: #666; stroke-width: 2; }
+        .temp-edge {
+            stroke: #f14c4c;
+            stroke-width: 2;
+            stroke-dasharray: 6, 4;
+            fill: none;
+        }
+        .node circle {
+            fill: #2d2d30;
+            stroke: #888;
+            stroke-width: 2;
+            transition: all 0.2s;
+        }
+        .node text {
+            font-size: 14px;
+            font-weight: bold;
+            text-anchor: middle;
+            alignment-baseline: central;
+            fill: #d4d4d4;
+        }
+        .node.done circle { fill: #1e3a1e; stroke: #4caf50; }
+        .node.active circle { fill: #062f4f; stroke: #007acc; stroke-width: 3; }
+        .node.pred circle { fill: #4d3800; stroke: #cca700; stroke-width: 3; }
+        
+        pre {
+            margin: 0;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 13.5px;
+            line-height: 1.5;
+            overflow-x: auto;
+            color: #d4d4d4;
+            counter-reset: line-number;
+        }
+        .line {
+            display: block;
+            border-left: 3px solid transparent;
+            white-space: pre;
+        }
+        .line::before {
+            counter-increment: line-number;
+            content: counter(line-number);
+            display: inline-block;
+            width: 25px;
+            padding-right: 10px;
+            margin-right: 10px;
+            color: #606060;
+            text-align: right;
+            border-right: 1px solid #3c3c3c;
+            user-select: none;
+        }
+        .line.active {
+            background-color: #2c313a;
+            border-left: 3px solid #007acc;
+        }
+        .line.active::before {
+            color: #d4d4d4;
+        }
+        
+        .kw { color: #569cd6; }
+        .type { color: #4ec9b0; }
+        .func { color: #dcdcaa; }
+        .prop { color: #9cdcfe; }
+        .op { color: #d4d4d4; }
+
+        .step-counter { font-size: 14px; color: #999; margin-bottom: 10px; font-weight: bold; }
+        .description { 
+            font-size: 14.5px; 
+            line-height: 1.6; 
+            color: #cccccc;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+        .description ul {
+            padding-left: 20px;
+            margin-top: 10px;
+            margin-bottom: 10px;
+        }
+        .description li {
+            margin-bottom: 8px;
+        }
+        .description b { color: #ffffff; }
+        .description .note {
+            margin-top: 10px;
+            padding: 8px 12px;
+            background: #2d2d2d;
+            border-left: 3px solid #cca700;
+            font-size: 13.5px;
+            color: #bbb;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        button {
+            padding: 8px 16px;
+            cursor: pointer;
+            background: #0e639c;
+            color: #fff;
+            border: none;
+            border-radius: 3px;
+            font-size: 14px;
+            transition: background 0.1s;
+        }
+        button:hover:not(:disabled) { background: #1177bb; }
+        button:disabled { background: #4d4d4d; color: #888; cursor: not-allowed; }
+        
+        .output-box {
+            margin-bottom: 20px;
+            padding: 10px;
+            background: #1e1e1e;
+            border: 1px solid #444;
+            border-radius: 4px;
+            font-family: Consolas, monospace;
+            font-size: 14px;
+        }
+        #output-text { color: #4caf50; font-weight: bold; }
+        
+        .legend {
+            margin-top: 15px;
+            font-size: 12px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            color: #bbb;
+        }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .color-box { width: 12px; height: 12px; border: 1px solid #555; border-radius: 2px; }
+    .blk{margin:0 0 10px;padding:7px 10px;border-left:3px solid #555;background:#2a2a2b;border-radius:0 4px 4px 0}
+        .blk b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+        .blk.w{border-color:#007acc}.blk.w b{color:#4fb3f0}.blk.h{border-color:#b180d7}.blk.h b{color:#c9a0e8}
+        .blk.y{border-color:#cca700}.blk.y b{color:#e6c34a}.blk.e{border-color:#4caf50}.blk.e b{color:#7fd081}
+        .description code{background:#1e1e1e;padding:1px 5px;border-radius:3px;font-family:Consolas,monospace;font-size:13px;color:#ce9178}
+        .intro{max-width:1600px;margin:0 auto 20px;padding:12px 16px;background:#252526;border:1px solid #3c3c3c;border-left:3px solid #007acc;border-radius:6px;font-size:14px;line-height:1.6}
+        .state{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;font-size:12.5px}
+        .state span{padding:3px 8px;border-radius:10px;background:#1e1e1e;border:1px solid #444;font-family:Consolas,monospace}
+        .state .ph{background:#0e639c;border-color:#0e639c;color:#fff;font-family:inherit;font-weight:bold}
+        @media(max-width:1100px){.container{grid-template-columns:1fr}}
+    </style>
+</head>
+<body>
+
+<h1>Алгоритм Морриса (In-Order Traversal)</h1>
+
+<div class="intro"><b>Задача:</b> напечатать узлы бинарного дерева по возрастанию (in-order: левое → узел → правое) <b>без стека и рекурсии</b>. <b>Как это возможно:</b> перед спуском влево мы временно записываем в пустую правую ссылку самого правого узла левого поддерева адрес текущего узла (красная пунктирная «нить»). Дойдя до неё, мы возвращаемся наверх и убираем нить. Листайте шаги кнопками или стрелками ← →. Каждый шаг разобран по четырём вопросам: что делаем, как это происходит, зачем и на что это влияет.</div>
+
+<div class="container">
+    <div class="panel">
+        <div class="panel-title">Визуализация структуры</div>
+        <svg id="tree-svg">
+            <g id="edges"></g>
+            <g id="temp-edges"></g>
+            <g id="nodes"></g>
+        </svg>
+        <div class="legend">
+            <div class="legend-item"><div class="color-box" style="background:#062f4f; border-color:#007acc;"></div> current</div>
+            <div class="legend-item"><div class="color-box" style="background:#4d3800; border-color:#cca700;"></div> predecessor</div>
+            <div class="legend-item"><div class="color-box" style="background:#1e3a1e; border-color:#4caf50;"></div> напечатан</div>
+            <div class="legend-item"><div style="width:20px; height:2px; border-top:2px dashed #f14c4c;"></div> временная связь</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title">Исходный код (Java)</div>
+        <pre id="code-block">
+<span class="line" id="l-1"><span class="kw">class</span> <span class="type">Node</span> {</span>
+<span class="line" id="l-2">    <span class="type">int</span> <span class="prop">value</span>;</span>
+<span class="line" id="l-3">    <span class="type">Node</span> <span class="prop">left</span>, <span class="prop">right</span>;</span>
+<span class="line" id="l-4">}</span>
+<span class="line" id="l-5"></span>
+<span class="line" id="l-6"><span class="kw">public void</span> <span class="func">printMorris</span>(<span class="type">Node</span> <span class="prop">root</span>) {</span>
+<span class="line" id="l-7">    <span class="type">Node</span> current <span class="op">=</span> <span class="prop">root</span>;</span>
+<span class="line" id="l-8">    <span class="kw">while</span> (current <span class="op">!=</span> <span class="kw">null</span>) {</span>
+<span class="line" id="l-9">        <span class="kw">if</span> (current.<span class="prop">left</span> <span class="op">==</span> <span class="kw">null</span>) {</span>
+<span class="line" id="l-10">            <span class="type">System</span>.<span class="prop">out</span>.<span class="func">print</span>(current.<span class="prop">value</span> <span class="op">+</span> <span class="prop">" "</span>);</span>
+<span class="line" id="l-11">            current <span class="op">=</span> current.<span class="prop">right</span>;</span>
+<span class="line" id="l-12">        } <span class="kw">else</span> {</span>
+<span class="line" id="l-13">            <span class="type">Node</span> predecessor <span class="op">=</span> current.<span class="prop">left</span>;</span>
+<span class="line" id="l-14">            <span class="kw">while</span> (predecessor.<span class="prop">right</span> <span class="op">!=</span> <span class="kw">null</span> <span class="op">&&</span> predecessor.<span class="prop">right</span> <span class="op">!=</span> current) {</span>
+<span class="line" id="l-15">                predecessor <span class="op">=</span> predecessor.<span class="prop">right</span>;</span>
+<span class="line" id="l-16">            }</span>
+<span class="line" id="l-17">            <span class="kw">if</span> (predecessor.<span class="prop">right</span> <span class="op">==</span> <span class="kw">null</span>) {</span>
+<span class="line" id="l-18">                predecessor.<span class="prop">right</span> <span class="op">=</span> current;</span>
+<span class="line" id="l-19">                current <span class="op">=</span> current.<span class="prop">left</span>;</span>
+<span class="line" id="l-20">            } <span class="kw">else</span> {</span>
+<span class="line" id="l-21">                predecessor.<span class="prop">right</span> <span class="op">=</span> <span class="kw">null</span>;</span>
+<span class="line" id="l-22">                <span class="type">System</span>.<span class="prop">out</span>.<span class="func">print</span>(current.<span class="prop">value</span> <span class="op">+</span> <span class="prop">" "</span>);</span>
+<span class="line" id="l-23">                current <span class="op">=</span> current.<span class="prop">right</span>;</span>
+<span class="line" id="l-24">            }</span>
+<span class="line" id="l-25">        }</span>
+<span class="line" id="l-26">    }</span>
+<span class="line" id="l-27">}</span></pre>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title">Теоретический и практический разбор</div>
+        
+        <!-- Кнопки и консоль теперь сверху -->
+        <div class="controls">
+            <button id="btn-prev" onclick="prevStep()">Назад</button>
+            <button id="btn-next" onclick="nextStep()">Вперед</button>
+        </div>
+        
+        <div class="output-box">
+            System.out: <span id="output-text"></span>
+        </div>
+
+        <div class="state" id="state"></div>
+        <div class="step-counter" id="step-counter">Шаг: 0 / 0</div>
+        <div class="description" id="step-description">Инициализация...</div>
+    </div>
+</div>
+
+<script>
+    const treeData = {
+        4: { id: 4, x: 200, y: 30, left: 2, right: 6 },
+        2: { id: 2, x: 100, y: 110, left: 1, right: 3 },
+        6: { id: 6, x: 300, y: 110, left: 5, right: 7 },
+        1: { id: 1, x: 50, y: 190, left: null, right: null },
+        3: { id: 3, x: 150, y: 190, left: null, right: null },
+        5: { id: 5, x: 250, y: 190, left: null, right: null },
+        7: { id: 7, x: 350, y: 190, left: null, right: null }
+    };
+
+    let steps = [];
+    let currentStepIndex = 0;
+
+    function generateAlgorithmSteps() {
+    let st = [], out = [], links = [];
+    const M = JSON.parse(JSON.stringify(treeData));
+    let current = 4, pred = null;
+    const add = (line, phase, desc, c = current, p = pred) => st.push({
+        line, phase, current: c, pred: p, output: [...out],
+        links: JSON.parse(JSON.stringify(links)), desc });
+    const B = (a, b, c, d, e) =>
+        `<div class="blk w"><b>Что делаем</b>${a}</div><div class="blk h"><b>Как это происходит</b>${b}</div>` +
+        `<div class="blk y"><b>Зачем</b>${c}</div><div class="blk e"><b>На что влияет</b>${d}</div>` +
+        (e ? `<div class="note">${e}</div>` : '');
+    const n = v => v === null ? 'null' : v;
+
+    add(7, 'Подготовка', B(
+        `Устанавливаем указатель <code>current</code> на корень дерева — узел <b>4</b>.`,
+        `Переменная <code>current</code> хранит узел, который мы обрабатываем в данный момент. Кроме неё нам понадобится только одна вспомогательная переменная, <code>predecessor</code>. Стека и рекурсии в алгоритме нет.`,
+        `При обходе in-order сначала посещают левое поддерево, затем сам узел, затем правое. Сложность в том, что после левого поддерева нужно вернуться к узлу, а ссылки на родителя в узле нет. Обычно путь возврата хранят в стеке, но он занимает память, пропорциональную высоте дерева. Алгоритм Морриса обходится без стека: он временно прокладывает путь возврата прямо в самом дереве.`,
+        `Обход начнётся с корня и будет управляться одним указателем, поэтому дополнительной памяти потребуется всего O(1). В итоге числа будут выведены в порядке 1 2 3 4 5 6 7.`,
+        `<b>Главная идея.</b> Прежде чем уйти в левое поддерево, мы оставляем «закладку»: записываем в пустую правую ссылку последнего узла этого поддерева адрес текущего узла. Когда левая часть будет пройдена, закладка приведёт нас обратно, и мы её уберём.`));
+
+    while (current !== null) {
+        add(8, 'Проверка цикла', B(
+            `Проверяем условие цикла <code>current != null</code>. Сейчас <code>current</code> указывает на узел <b>${current}</b>, значит, обход ещё не окончен.`,
+            `Условие проверяется перед каждым новым витком цикла.`,
+            `Значение <code>null</code> появится у <code>current</code> только тогда, когда мы выйдем вправо за самый правый узел дерева. Это и есть признак того, что все узлы пройдены.`,
+            `Поскольку условие выполнено, начинается обработка узла <b>${current}</b>.`));
+        add(9, 'Проверка левого поддерева', B(
+            `Проверяем, есть ли у узла <b>${current}</b> левый потомок.`,
+            `Читаем поле <code>current.left</code>. Сейчас в нём находится ${M[current].left === null ? '<code>null</code>' : 'узел <b>' + M[current].left + '</b>'}.`,
+            `По правилу in-order узел нельзя выводить, пока не пройдено всё его левое поддерево. Если же левого поддерева нет, ждать нечего.`,
+            M[current].left === null
+                ? `Левого потомка нет, поэтому сработает ветка <b>if</b>: узел можно печатать сразу.`
+                : `Левый потомок есть, поэтому сработает ветка <b>else</b>: сначала нужно поставить закладку и спуститься в левое поддерево.`));
+
+        if (M[current].left === null) {
+            const v = current; out.push(v);
+            add(10, 'Печать', B(
+                `Печатаем значение <b>${v}</b>.`,
+                `Метод <code>System.out.print</code> добавляет число в вывод. В окне справа оно появится после чисел, напечатанных ранее.`,
+                `У узла нет левого поддерева, или оно уже полностью пройдено. Следовательно, наступила очередь самого узла.`,
+                `Узел <b>${v}</b> выведен и теперь отмечен зелёным. Он стал ${out.length}-м числом в выводе.`), current, null);
+            const nx = M[current].right, thread = nx !== null && treeData[current].right !== nx;
+            current = nx;
+            add(11, 'Переход вправо', B(
+                `Переходим вправо: <code>current</code> теперь указывает на ${current === null ? '<code>null</code>' : 'узел <b>' + current + '</b>'}.`,
+                thread
+                    ? `Правая ссылка этого узла — не настоящая, а временная нить (красная пунктирная линия), которую мы проложили раньше. В исходном дереве у узла правого потомка нет, поэтому переход по нити возвращает нас к родителю.`
+                    : `Это обычная правая ссылка. Она ведёт к правому потомку или, если его нет, равна <code>null</code>.`,
+                thread
+                    ? `Ради этого перехода нить и создавалась. Левое поддерево родителя полностью пройдено, и мы вернулись к родителю без стека.`
+                    : `Левая часть и сам узел уже обработаны, поэтому остаётся пройти правое поддерево.`,
+                thread
+                    ? `На следующем витке мы снова окажемся в узле <b>${current}</b>, найдём там свою нить и уберём её.`
+                    : (current === null ? `Правого поддерева нет, поэтому цикл завершится.` : `Обход продолжится в правом поддереве, начиная с узла <b>${current}</b>.`)), current, null);
+        } else {
+            pred = M[current].left;
+            add(13, 'Поиск предшественника', B(
+                `Создаём указатель <code>predecessor</code> и ставим его на левого потомка — узел <b>${pred}</b>.`,
+                `Выполняем присваивание <code>predecessor = current.left</code>. Дальше этот указатель будет двигаться только по правым ссылкам.`,
+                `Нам нужен самый правый узел левого поддерева. Именно его in-order выводит последним перед узлом <b>${current}</b>, а его правая ссылка обычно пуста. В эту пустую ссылку мы и положим закладку, ведущую обратно к узлу <b>${current}</b>.`,
+                `Начинается поиск. Когда он закончится, <code>predecessor</code> будет указывать на нужный узел.`), current, pred);
+
+            while (M[pred].right !== null && M[pred].right !== current) {
+                const r = M[pred].right;
+                add(14, 'Поиск предшественника', B(
+                    `Проверяем условие внутреннего цикла для узла <b>${pred}</b>. Его правый потомок — узел <b>${r}</b>. Он не равен <code>null</code> и не равен <code>current</code> (узлу ${current}), поэтому поиск продолжается.`,
+                    `Условие состоит из двух частей, и обе выполняются: <code>predecessor.right != null</code> и <code>predecessor.right != current</code>.`,
+                    `Первая часть не даёт обратиться к несуществующему узлу. Вторая защищает от бесконечного цикла: если справа обнаружится сам <code>current</code>, значит, это наша прежняя нить, и дальше идти не нужно.`,
+                    `Правая цепочка ещё не закончилась, поэтому на следующем шаге мы сдвинем <code>predecessor</code> вправо.`), current, pred);
+                pred = r;
+                add(15, 'Поиск предшественника', B(
+                    `Сдвигаем <code>predecessor</code> вправо, на узел <b>${pred}</b>.`,
+                    `Выполняем присваивание <code>predecessor = predecessor.right</code>.`,
+                    `Мы спускаемся по правому краю левого поддерева, пока не дойдём до его конца.`,
+                    `Указатель приблизился к искомому узлу. После этого условие цикла будет проверено заново.`), current, pred);
+            }
+            const second = M[pred].right === current;
+            add(14, 'Поиск предшественника', B(
+                `Проверяем условие внутреннего цикла для узла <b>${pred}</b>. Поиск прекращается, потому что ${second ? `правая ссылка этого узла ведёт на <b>${current}</b>. Это нить, проложенная при первом визите` : `правая ссылка этого узла равна <code>null</code>. Мы дошли до конца правой цепочки`}.`,
+                second
+                    ? `Вторая часть условия не выполняется: <code>predecessor.right == current</code>.`
+                    : `Первая часть условия не выполняется: <code>predecessor.right == null</code>.`,
+                `Поиск закончен. Указатель <code>predecessor</code> стоит на последнем узле левого поддерева, то есть на in-order предшественнике узла <b>${current}</b>.`,
+                `Теперь можно выяснить, в который раз мы пришли в узел <b>${current}</b>.`), current, pred);
+            add(17, 'Выбор фазы', B(
+                `Определяем, в первый или во второй раз мы оказались в узле <b>${current}</b>.`,
+                `Проверяем, равна ли правая ссылка узла <b>${pred}</b> значению <code>null</code>. Сейчас она ${second ? `ведёт на узел <b>${current}</b>` : 'пуста'}.`,
+                `Пустая ссылка означает, что закладку мы ещё не ставили, то есть пришли в узел впервые. Если же в ссылке уже лежит адрес узла <b>${current}</b>, значит, закладку поставили раньше, а теперь мы вернулись по ней из левого поддерева.`,
+                second
+                    ? `Выполнится ветка <b>else</b>: нить будет убрана, а узел напечатан.`
+                    : `Выполнится ветка <b>if</b>: будет поставлена нить, после чего мы уйдём в левое поддерево.`), current, pred);
+
+            if (!second) {
+                M[pred].right = current; links.push({ from: pred, to: current });
+                add(18, 'Установка нити', B(
+                    `Записываем в правую ссылку узла <b>${pred}</b> адрес узла <b>${current}</b>. На схеме появилась <b style="color:#f14c4c">красная пунктирная линия</b> от ${pred} к ${current}.`,
+                    `Выполняем присваивание <code>predecessor.right = current</code>. Раньше в этой ссылке было значение <code>null</code>.`,
+                    `Это и есть закладка вместо стека. Когда левое поддерево будет пройдено и мы выйдем вправо из узла <b>${pred}</b>, то сразу окажемся в узле <b>${current}</b>.`,
+                    `Дерево на время изменено и теперь содержит цикл. Поэтому при возврате нить обязательно нужно убрать, иначе структура дерева будет испорчена.`,
+                    `<b>Почему можно занять именно эту ссылку?</b> Она всё равно пуста, поэтому мы ничего не затираем. При других видах обхода, например pre-order, закладку ставят в другое свободное место.`), current, pred);
+                current = M[current].left;
+                add(19, 'Спуск влево', B(
+                    `Переходим в левое поддерево: <code>current</code> теперь указывает на узел <b>${current}</b>.`,
+                    `Выполняем присваивание <code>current = current.left</code>. Указатель <code>predecessor</code> свою задачу выполнил, поэтому подсветка с него снимается.`,
+                    `Путь назад уже сохранён, и в левое поддерево можно спускаться безопасно.`,
+                    `Начинается новый виток цикла для узла <b>${current}</b>, который будет обработан по тем же правилам.`), current, null);
+            } else {
+                M[pred].right = null; links = links.filter(l => l.from !== pred);
+                add(21, 'Возврат по нити', B(
+                    `Мы вернулись в узел <b>${current}</b> по нити. Обнуляем правую ссылку узла <b>${pred}</b>, и красная линия исчезает.`,
+                    `Выполняем присваивание <code>predecessor.right = null</code>, то есть возвращаем ссылке исходное значение.`,
+                    `Левое поддерево узла <b>${current}</b> уже полностью пройдено, поэтому нить больше не нужна. Кроме того, алгоритм не должен оставлять в дереве следов своей работы.`,
+                    `Структура дерева снова такая же, как в начале, и цикла в ней больше нет.`), current, pred);
+                const v = current; out.push(v);
+                add(22, 'Печать', B(
+                    `Печатаем значение <b>${v}</b>.`,
+                    `Метод <code>System.out.print</code> добавляет число в вывод.`,
+                    `Порядок in-order такой: левое поддерево, затем узел, затем правое поддерево. Левое поддерево уже пройдено, и наступила очередь самого узла.`,
+                    `Узел <b>${v}</b> отмечен зелёным и стал ${out.length}-м числом в выводе${out.length === 7 ? ', то есть напечатаны все узлы' : ''}.`), current, null);
+                current = M[current].right;
+                add(23, 'Переход вправо', B(
+                    `Переходим в правое поддерево: <code>current</code> теперь указывает на ${current === null ? '<code>null</code>' : 'узел <b>' + current + '</b>'}.`,
+                    `Выполняем присваивание <code>current = current.right</code>. Нить уже убрана, поэтому это настоящая ссылка на правого потомка.`,
+                    `Левое поддерево и сам узел обработаны, остаётся только правое.`,
+                    `Следующий виток цикла начнётся с ${current === null ? 'проверки, которая завершит обход' : 'узла <b>' + current + '</b>'}.`), current, null);
+            }
+        }
+    }
+    add(27, 'Завершение', B(
+        `Алгоритм завершён: указатель <code>current</code> стал равен <code>null</code>.`,
+        `Последним действием мы вышли вправо из узла 7, у которого нет настоящего правого потомка.`,
+        `К этому моменту все узлы пройдены и напечатаны по возрастанию: <b>${out.join(' ')}</b>.`,
+        `Время работы алгоритма равно O(n), дополнительная память — O(1), а дерево осталось в исходном состоянии. Каждое ребро проходится не более двух раз: при спуске и при поиске предшественника.`,
+        `<b>Кратко:</b> ставим закладку, спускаемся влево, возвращаемся по закладке, убираем её, печатаем узел и идём вправо.`), null, null);
+    return st;
+}
+
+function drawBaseTree() {
+        const edgesG = document.getElementById('edges');
+        const nodesG = document.getElementById('nodes');
+        
+        for (let key in treeData) {
+            let node = treeData[key];
+            if (node.left) {
+                let target = treeData[node.left];
+                edgesG.innerHTML += `<line class="edge" x1="${node.x}" y1="${node.y}" x2="${target.x}" y2="${target.y}" />`;
+            }
+            if (node.right) {
+                let target = treeData[node.right];
+                edgesG.innerHTML += `<line class="edge" x1="${node.x}" y1="${node.y}" x2="${target.x}" y2="${target.y}" />`;
+            }
+        }
+
+        for (let key in treeData) {
+            let node = treeData[key];
+            nodesG.innerHTML += `
+                <g class="node" id="node-${node.id}">
+                    <circle cx="${node.x}" cy="${node.y}" r="18" />
+                    <text x="${node.x}" y="${node.y}">${node.id}</text>
+                </g>
+            `;
+        }
+    }
+
+    function renderStep(index) {
+        const state = steps[index];
+
+        document.getElementById('step-counter').innerText = `Шаг: ${index} из ${steps.length - 1}`;
+        document.getElementById('step-description').innerHTML = state.desc;
+        document.getElementById('output-text').innerText = state.output.join(' ');
+        document.getElementById('state').innerHTML = `<span class="ph">${state.phase}</span><span>current = ${state.current ?? 'null'}</span><span>predecessor = ${state.pred ?? '—'}</span><span>нити: ${state.links.length ? state.links.map(l => l.from + '→' + l.to).join(', ') : 'нет'}</span>`;
+        document.querySelectorAll('.node').forEach(el => el.classList.toggle('done', state.output.includes(+el.id.slice(5))));
+
+        document.querySelectorAll('.line').forEach(el => el.classList.remove('active'));
+        if (state.line) {
+            const lineEl = document.getElementById(`l-${state.line}`);
+            if (lineEl) lineEl.classList.add('active');
+        }
+
+        document.querySelectorAll('.node').forEach(el => {
+            el.classList.remove('active');
+            el.classList.remove('pred');
+        });
+        
+        if (state.current !== null && document.getElementById(`node-${state.current}`)) {
+            document.getElementById(`node-${state.current}`).classList.add('active');
+        }
+        if (state.pred !== null && document.getElementById(`node-${state.pred}`)) {
+            document.getElementById(`node-${state.pred}`).classList.add('pred');
+        }
+
+        const tempEdgesG = document.getElementById('temp-edges');
+        tempEdgesG.innerHTML = '';
+        state.links.forEach(link => {
+            let from = treeData[link.from];
+            let to = treeData[link.to];
+            let dx = to.x - from.x;
+            let dy = to.y - from.y;
+            let sweep = dx > 0 ? 1 : 0;
+            tempEdgesG.innerHTML += `<path class="temp-edge" d="M ${from.x},${from.y} A 80 80 0 0 ${sweep} ${to.x},${to.y}" />`;
+        });
+
+        document.getElementById('btn-prev').disabled = index === 0;
+        document.getElementById('btn-next').disabled = index === steps.length - 1;
+    }
+
+    function nextStep() {
+        if (currentStepIndex < steps.length - 1) {
+            currentStepIndex++;
+            renderStep(currentStepIndex);
+        }
+    }
+
+    function prevStep() {
+        if (currentStepIndex > 0) {
+            currentStepIndex--;
+            renderStep(currentStepIndex);
+        }
+    }
+
+    document.addEventListener("keydown", e => { if (e.key === "ArrowRight") nextStep(); if (e.key === "ArrowLeft") prevStep(); });
+    window.onload = () => {
+        drawBaseTree();
+        steps = generateAlgorithmSteps();
+        renderStep(0);
+    };
+</script>
+
+</body>
+</html>

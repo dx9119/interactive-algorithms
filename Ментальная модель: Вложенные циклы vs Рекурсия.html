@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ментальная модель: Вложенные циклы vs Рекурсия</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        pre, code { font-family: 'Fira Code', monospace; }
+        
+        .glass-panel {
+            background: #0f172a;
+            border: 1px solid #334155;
+        }
+        
+        .glow-grid {
+            box-shadow: 0 0 12px 1px rgba(34, 197, 94, 0.4);
+            border-color: #4ade80 !important;
+            transform: scale(1.05);
+        }
+        
+        .glow-tree {
+            filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.6));
+        }
+
+        .edge { transition: stroke 0.3s ease; }
+        .node { transition: all 0.3s ease; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 min-h-screen p-4 md:p-6 flex flex-col">
+
+    <div class="max-w-[1400px] mx-auto w-full mb-6">
+        <h1 class="text-2xl md:text-3xl font-bold mb-2 text-white">Ментальная модель: Вложенные циклы vs Рекурсия</h1>
+        <p class="text-slate-400 text-sm md:text-base">Сравнение принципов обхода. Циклы перебирают элементы в ширину (2D-матрица), а рекурсия формирует древовидную структуру вызовов (вглубь).</p>
+    </div>
+
+    <div class="max-w-[1400px] mx-auto w-full grid grid-cols-1 xl:grid-cols-2 gap-6 flex-grow">
+        
+        <!-- ЛЕВАЯ ПАНЕЛЬ: Вложенные циклы -->
+        <div class="glass-panel rounded-xl shadow-xl flex flex-col border-t-4 border-t-green-500 overflow-hidden">
+            <div class="px-5 py-3 bg-slate-900 border-b border-slate-800 flex justify-between items-center">
+                <h2 class="font-bold text-green-400">Вложенные циклы (Grid 2D)</h2>
+                <span class="text-xs bg-slate-800 px-2 py-1 rounded text-slate-400 font-mono">O(N²)</span>
+            </div>
+            
+            <div class="p-4 flex-grow flex flex-col gap-4">
+                
+                <!-- Локальные контролы -->
+                <div class="flex flex-col gap-2 mb-2">
+                    <div class="flex justify-between items-center bg-slate-900/50 p-2 rounded-lg border border-slate-700/50">
+                        <button id="grid-reset" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm transition-colors">Сброс</button>
+                        <div class="flex gap-2">
+                            <button id="grid-prev" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm transition-colors text-slate-300" disabled>&larr; Назад</button>
+                            <button id="grid-play" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 rounded text-sm transition-colors font-medium w-20">Авто</button>
+                            <button id="grid-next" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded text-sm transition-colors text-white font-bold">Вперед &rarr;</button>
+                        </div>
+                    </div>
+                    <div class="w-full bg-slate-800 h-1 rounded-full overflow-hidden">
+                        <div id="grid-progress" class="bg-green-500 h-full w-0 transition-all duration-300"></div>
+                    </div>
+                    <div class="text-right text-[10px] text-slate-500 font-mono" id="grid-counter">0 / 0</div>
+                </div>
+
+                <pre class="bg-black p-3 rounded-lg text-sm border border-slate-800 text-slate-300">
+<span class="text-blue-400">public void</span> <span class="text-yellow-200">iterateGrid</span>() {
+    <span class="text-pink-400">for</span> (<span class="text-blue-400">int</span> i = <span class="text-orange-300">0</span>; i &lt; <span class="text-orange-300">3</span>; i++) {
+        <span class="text-pink-400">for</span> (<span class="text-blue-400">int</span> j = <span class="text-orange-300">0</span>; j &lt; <span class="text-orange-300">3</span>; j++) {
+            <span class="text-green-400">process</span>(i, j);
+        }
+    }
+}</pre>
+                
+                <div class="flex gap-4 justify-center">
+                    <div class="bg-slate-900 px-4 py-2 rounded-lg border border-slate-800 text-center min-w-[100px]">
+                        <div class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Строка (i)</div>
+                        <div class="font-mono text-2xl font-bold text-white" id="grid-var-i">-</div>
+                    </div>
+                    <div class="bg-slate-900 px-4 py-2 rounded-lg border border-slate-800 text-center min-w-[100px]">
+                        <div class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Колонка (j)</div>
+                        <div class="font-mono text-2xl font-bold text-white" id="grid-var-j">-</div>
+                    </div>
+                </div>
+
+                <div class="flex-grow flex items-center justify-center my-4">
+                    <div class="grid grid-cols-3 gap-2" id="grid-container">
+                        <!-- Клетки генерируются через JS -->
+                    </div>
+                </div>
+
+                <div class="mt-auto bg-slate-900 p-4 rounded-lg border border-slate-800 min-h-[80px] flex items-center justify-center">
+                    <p id="grid-log" class="text-sm font-medium text-green-300 text-center leading-relaxed">
+                        Ожидание старта...
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ПРАВАЯ ПАНЕЛЬ: Рекурсия в цикле -->
+        <div class="glass-panel rounded-xl shadow-xl flex flex-col border-t-4 border-t-sky-500 overflow-hidden">
+            <div class="px-5 py-3 bg-slate-900 border-b border-slate-800 flex justify-between items-center">
+                <h2 class="font-bold text-sky-400">Рекурсия внутри цикла (Tree)</h2>
+                <span class="text-xs bg-slate-800 px-2 py-1 rounded text-slate-400 font-mono">Обход в глубину</span>
+            </div>
+            
+            <div class="p-4 flex-grow flex flex-col gap-4">
+
+                <!-- Локальные контролы -->
+                <div class="flex flex-col gap-2 mb-2">
+                    <div class="flex justify-between items-center bg-slate-900/50 p-2 rounded-lg border border-slate-700/50">
+                        <button id="tree-reset" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm transition-colors">Сброс</button>
+                        <div class="flex gap-2">
+                            <button id="tree-prev" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm transition-colors text-slate-300" disabled>&larr; Назад</button>
+                            <button id="tree-play" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 rounded text-sm transition-colors font-medium w-20">Авто</button>
+                            <button id="tree-next" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded text-sm transition-colors text-white font-bold">Вперед &rarr;</button>
+                        </div>
+                    </div>
+                    <div class="w-full bg-slate-800 h-1 rounded-full overflow-hidden">
+                        <div id="tree-progress" class="bg-sky-500 h-full w-0 transition-all duration-300"></div>
+                    </div>
+                    <div class="text-right text-[10px] text-slate-500 font-mono" id="tree-counter">0 / 0</div>
+                </div>
+
+                <pre class="bg-black p-3 rounded-lg text-sm border border-slate-800 text-slate-300">
+<span class="text-blue-400">public void</span> <span class="text-yellow-200">dfs</span>(<span class="text-blue-400">int</span> depth) {
+    <span class="text-pink-400">if</span> (depth == <span class="text-orange-300">2</span>) <span class="text-pink-400">return</span>; <span class="text-slate-500">// Базовый случай</span>
+    
+    <span class="text-pink-400">for</span> (<span class="text-blue-400">int</span> i = <span class="text-orange-300">0</span>; i &lt; <span class="text-orange-300">6</span>; i++) {
+        <span class="text-sky-400">dfs</span>(depth + <span class="text-orange-300">1</span>); <span class="text-slate-500">// Погружение вглубь</span>
+    }
+}</pre>
+                
+                <div class="flex gap-4 justify-center">
+                    <div class="bg-slate-900 px-4 py-2 rounded-lg border border-slate-800 text-center min-w-[120px]">
+                        <div class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Стек (depth)</div>
+                        <div class="font-mono text-2xl font-bold text-white" id="tree-var-depth">-</div>
+                    </div>
+                    <div class="bg-slate-900 px-4 py-2 rounded-lg border border-slate-800 text-center min-w-[100px]">
+                        <div class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Цикл (i)</div>
+                        <div class="font-mono text-2xl font-bold text-white" id="tree-var-i">-</div>
+                    </div>
+                </div>
+
+                <!-- Визуализация Дерева с внешними осями -->
+                <div class="flex flex-col w-full h-[320px] my-2">
+                    <!-- ОСЬ X -->
+                    <div class="text-center text-slate-400 text-[10px] font-bold tracking-widest uppercase mb-1 flex items-center justify-center gap-2">
+                        Итерации цикла: переменная i (движение вширь) &rarr;
+                    </div>
+                    
+                    <div class="flex flex-row flex-grow items-stretch relative">
+                        <!-- ОСЬ Y -->
+                        <div class="flex items-center justify-center w-6 mr-1">
+                            <div class="text-slate-400 text-[10px] font-bold tracking-widest uppercase whitespace-nowrap" style="writing-mode: vertical-rl; transform: rotate(180deg);">
+                                &larr; Глубина стека: переменная depth
+                            </div>
+                        </div>
+                        
+                        <!-- SVG Контейнер -->
+                        <div class="flex-grow bg-slate-950 rounded-lg border border-slate-800 overflow-hidden relative">
+                            <svg width="100%" height="100%" viewBox="0 0 780 280" preserveAspectRatio="xMidYMid meet" id="tree-svg">
+                                <!-- Линии и узлы генерируются через JS -->
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-auto bg-slate-900 p-4 rounded-lg border border-slate-800 min-h-[80px] flex items-center justify-center">
+                    <p id="tree-log" class="text-sm font-medium text-sky-300 text-center leading-relaxed">
+                        Ожидание старта...
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- СОСТОЯНИЯ ---
+        const gridState = { steps: [], current: 0, isPlaying: false, interval: null };
+        const treeState = { steps: [], current: 0, isPlaying: false, interval: null, nodes: [], edges: [] };
+
+        // --- ГЕНЕРАЦИЯ ШАГОВ (GRID) ---
+        function generateGridSteps() {
+            let gVisited = [];
+            gridState.steps.push({ msg: "Ожидание старта...", i: '-', j: '-', active: null, visited: [] });
+            
+            for(let i = 0; i < 3; i++) {
+                gridState.steps.push({ msg: `Внешний цикл: i = ${i}. Вызов внутреннего цикла j.`, i: i, j: '-', active: null, visited: [...gVisited] });
+                for(let j = 0; j < 3; j++) {
+                    gridState.steps.push({ msg: `Обработка элемента [${i}, ${j}].`, i: i, j: j, active: `${i}-${j}`, visited: [...gVisited] });
+                    gVisited.push(`${i}-${j}`);
+                    gridState.steps.push({ msg: `Завершено. Переход к следующему элементу в строке.`, i: i, j: j, active: null, visited: [...gVisited] });
+                }
+                gridState.steps.push({ msg: `Внутренний цикл завершен. Возврат во внешний цикл.`, i: i, j: '-', active: null, visited: [...gVisited] });
+            }
+            gridState.steps.push({ msg: "Обход матрицы полностью завершен.", i: '-', j: '-', active: null, visited: [...gVisited] });
+        }
+
+        // --- ГЕНЕРАЦИЯ СТРУКТУРЫ ДЕРЕВА (TREE) ---
+        function generateTreeStructure() {
+            const yOffsets = [60, 220]; // Без root-узла, только 2 уровня (depth 0 и depth 1)
+            const svgWidth = 780;
+            const totalLeafs = 36;
+            const leafSpacing = svgWidth / totalLeafs;
+            
+            let leafCounter = 0;
+            for (let i = 0; i < 6; i++) {
+                let parentId = `node-${i}`;
+                let childrenX = [];
+                for (let j = 0; j < 6; j++) {
+                    let id = `node-${i}-${j}`;
+                    // Равномерно распределяем 36 листьев по ширине (с отступами)
+                    let x = 12 + leafCounter * (leafSpacing - 0.5); 
+                    treeState.nodes.push({ id, x, y: yOffsets[1], label: j.toString(), r: 7, type: 'leaf' });
+                    treeState.edges.push([parentId, id]);
+                    childrenX.push(x);
+                    leafCounter++;
+                }
+                let parentX = childrenX.reduce((a, b) => a + b, 0) / childrenX.length;
+                treeState.nodes.push({ id: parentId, x: parentX, y: yOffsets[0], label: i.toString(), r: 12, type: 'branch' });
+            }
+        }
+
+        // --- ГЕНЕРАЦИЯ ШАГОВ (TREE) ---
+        function generateTreeSteps() {
+            let tVisited = [];
+
+            function record(msg, depth, i, active) {
+                treeState.steps.push({
+                    msg, depth: depth.toString(), i: (i !== null ? i.toString() : '-'),
+                    active, visited: [...tVisited]
+                });
+            }
+
+            function simulateDFS(depth, prefixId) {
+                if (depth === 2) {
+                    record(`Базовый случай (depth=2). Остановка и возврат (return).`, depth, null, prefixId);
+                    return;
+                }
+
+                for (let i = 0; i < 6; i++) {
+                    let currentId = depth === 0 ? `node-${i}` : `${prefixId}-${i}`;
+                    tVisited.push(currentId);
+                    
+                    record(`Глубина ${depth}: Цикл i=${i}. Шаг вниз.`, depth, i, currentId);
+                    
+                    simulateDFS(depth + 1, currentId);
+                    
+                    // При возврате из рекурсии активным снова становится родительский узел (если он есть)
+                    record(`Возврат из dfs(${depth+1}). Откат состояния.`, depth, i, depth === 0 ? null : prefixId);
+                }
+                
+                if (depth > 0) {
+                    record(`Цикл for на глубине ${depth} завершен. Возврат выше.`, depth, '-', prefixId);
+                }
+            }
+
+            record("Ожидание старта...", '-', '-', null);
+            record("Вызов dfs(0). Начинаем внешний цикл на нулевой глубине.", 0, '-', null);
+            simulateDFS(0, "");
+            record("Стек пуст. Полный обход дерева завершен.", '-', '-', null);
+        }
+
+
+        // --- ИНИЦИАЛИЗАЦИЯ И РЕНДЕР ---
+        function initGridDOM() {
+            const container = document.getElementById('grid-container');
+            container.innerHTML = '';
+            for(let i=0; i<3; i++) {
+                for(let j=0; j<3; j++) {
+                    const cell = document.createElement('div');
+                    cell.id = `cell-${i}-${j}`;
+                    cell.className = "w-14 h-14 md:w-16 md:h-16 rounded border-2 border-slate-700 bg-slate-900 flex flex-col items-center justify-center transition-all duration-300";
+                    cell.innerHTML = `<span class="text-xs text-slate-500 font-mono">[${i},${j}]</span>`;
+                    container.appendChild(cell);
+                }
+            }
+        }
+
+        function initTreeDOM() {
+            const svg = document.getElementById('tree-svg');
+            svg.innerHTML = '';
+            
+            treeState.edges.forEach(edge => {
+                const n1 = treeState.nodes.find(n => n.id === edge[0]);
+                const n2 = treeState.nodes.find(n => n.id === edge[1]);
+                const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                line.setAttribute("x1", n1.x); line.setAttribute("y1", n1.y);
+                line.setAttribute("x2", n2.x); line.setAttribute("y2", n2.y);
+                line.setAttribute("stroke", "#1e293b");
+                line.setAttribute("stroke-width", "2");
+                line.setAttribute("id", `edge-${edge[0]}-${edge[1]}`);
+                line.classList.add('edge');
+                svg.appendChild(line);
+            });
+
+            treeState.nodes.forEach(node => {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("transform", `translate(${node.x}, ${node.y})`);
+                
+                const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                circle.setAttribute("r", node.r);
+                circle.setAttribute("fill", "#0f172a"); 
+                circle.setAttribute("stroke", "#334155");
+                circle.setAttribute("stroke-width", "2");
+                circle.setAttribute("id", `node-${node.id}`);
+                circle.classList.add('node', 'transition-all', 'duration-300');
+                
+                g.appendChild(circle);
+
+                if (node.type !== 'leaf') {
+                    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    text.textContent = node.label;
+                    text.setAttribute("text-anchor", "middle");
+                    text.setAttribute("y", "4");
+                    text.setAttribute("fill", "#64748b");
+                    text.setAttribute("font-size", "10px");
+                    text.setAttribute("font-family", "monospace");
+                    g.appendChild(text);
+                }
+
+                svg.appendChild(g);
+            });
+        }
+
+        function renderGrid() {
+            const step = gridState.steps[gridState.current];
+            const total = gridState.steps.length;
+
+            document.getElementById('grid-counter').innerText = `${gridState.current} / ${total - 1}`;
+            document.getElementById('grid-progress').style.width = `${(gridState.current / (total - 1)) * 100}%`;
+            
+            document.getElementById('grid-prev').disabled = gridState.current === 0;
+            document.getElementById('grid-next').disabled = gridState.current === total - 1;
+
+            document.getElementById('grid-var-i').innerText = step.i;
+            document.getElementById('grid-var-j').innerText = step.j;
+            document.getElementById('grid-log').innerHTML = step.msg;
+
+            for(let i=0; i<3; i++) {
+                for(let j=0; j<3; j++) {
+                    const id = `${i}-${j}`;
+                    const el = document.getElementById(`cell-${id}`);
+                    
+                    if (step.active === id) {
+                        el.className = "w-14 h-14 md:w-16 md:h-16 rounded border-2 bg-green-900 flex flex-col items-center justify-center glow-grid z-10 relative transition-all duration-300";
+                    } else if (step.visited.includes(id)) {
+                        el.className = "w-14 h-14 md:w-16 md:h-16 rounded border border-slate-600 bg-slate-800 flex flex-col items-center justify-center opacity-70 transition-all duration-300";
+                    } else {
+                        el.className = "w-14 h-14 md:w-16 md:h-16 rounded border border-slate-700 bg-slate-900 flex flex-col items-center justify-center transition-all duration-300";
+                    }
+                }
+            }
+        }
+
+        function renderTree() {
+            const step = treeState.steps[treeState.current];
+            const total = treeState.steps.length;
+
+            document.getElementById('tree-counter').innerText = `${treeState.current} / ${total - 1}`;
+            document.getElementById('tree-progress').style.width = `${(treeState.current / (total - 1)) * 100}%`;
+            
+            document.getElementById('tree-prev').disabled = treeState.current === 0;
+            document.getElementById('tree-next').disabled = treeState.current === total - 1;
+
+            document.getElementById('tree-var-depth').innerText = step.depth;
+            document.getElementById('tree-var-i').innerText = step.i;
+            document.getElementById('tree-log').innerHTML = step.msg;
+
+            treeState.nodes.forEach(node => {
+                const el = document.getElementById(`node-${node.id}`);
+                if (step.active === node.id) {
+                    el.setAttribute("fill", "#0c4a6e");
+                    el.setAttribute("stroke", "#38bdf8");
+                    el.setAttribute("stroke-width", "3");
+                    el.classList.add('glow-tree');
+                } else if (step.visited.includes(node.id)) {
+                    el.setAttribute("fill", "#1e293b");
+                    el.setAttribute("stroke", "#475569");
+                    el.setAttribute("stroke-width", "2");
+                    el.classList.remove('glow-tree');
+                } else {
+                    el.setAttribute("fill", "#0f172a");
+                    el.setAttribute("stroke", "#334155");
+                    el.setAttribute("stroke-width", "2");
+                    el.classList.remove('glow-tree');
+                }
+            });
+            
+            treeState.edges.forEach(edge => {
+                const el = document.getElementById(`edge-${edge[0]}-${edge[1]}`);
+                // Подсветка пути, если оба узла посещены (или один активен)
+                if (step.visited.includes(edge[1]) || step.active === edge[1]) {
+                    el.setAttribute("stroke", "#475569"); 
+                    el.setAttribute("stroke-width", "2.5");
+                } else {
+                    el.setAttribute("stroke", "#1e293b");
+                    el.setAttribute("stroke-width", "2");
+                }
+            });
+        }
+
+        // --- ОБРАБОТЧИКИ СОБЫТИЙ (GRID) ---
+        document.getElementById('grid-next').onclick = () => {
+            if (gridState.current < gridState.steps.length - 1) { gridState.current++; renderGrid(); }
+        };
+        document.getElementById('grid-prev').onclick = () => {
+            if (gridState.current > 0) { gridState.current--; renderGrid(); }
+        };
+        document.getElementById('grid-reset').onclick = () => {
+            gridState.current = 0; gridState.isPlaying = false;
+            updatePlayBtn('grid'); clearInterval(gridState.interval); renderGrid();
+        };
+        document.getElementById('grid-play').onclick = () => togglePlay('grid');
+
+        // --- ОБРАБОТЧИКИ СОБЫТИЙ (TREE) ---
+        document.getElementById('tree-next').onclick = () => {
+            if (treeState.current < treeState.steps.length - 1) { treeState.current++; renderTree(); }
+        };
+        document.getElementById('tree-prev').onclick = () => {
+            if (treeState.current > 0) { treeState.current--; renderTree(); }
+        };
+        document.getElementById('tree-reset').onclick = () => {
+            treeState.current = 0; treeState.isPlaying = false;
+            updatePlayBtn('tree'); clearInterval(treeState.interval); renderTree();
+        };
+        document.getElementById('tree-play').onclick = () => togglePlay('tree');
+
+
+        function togglePlay(type) {
+            const state = type === 'grid' ? gridState : treeState;
+            const render = type === 'grid' ? renderGrid : renderTree;
+            
+            state.isPlaying = !state.isPlaying;
+            updatePlayBtn(type);
+            
+            if (state.isPlaying) {
+                if (state.current >= state.steps.length - 1) state.current = 0;
+                // Дерево проигрывается быстрее (так как там 100+ шагов)
+                const speed = type === 'grid' ? 600 : 200;
+                
+                state.interval = setInterval(() => {
+                    if (state.current < state.steps.length - 1) {
+                        state.current++;
+                        render();
+                    } else {
+                        state.isPlaying = false;
+                        updatePlayBtn(type);
+                        clearInterval(state.interval);
+                    }
+                }, speed);
+            } else {
+                clearInterval(state.interval);
+            }
+        }
+
+        function updatePlayBtn(type) {
+            const state = type === 'grid' ? gridState : treeState;
+            const btn = document.getElementById(`${type}-play`);
+            if (state.isPlaying) {
+                btn.innerText = "Пауза";
+                btn.classList.replace('bg-indigo-600', 'bg-amber-600');
+                btn.classList.replace('hover:bg-indigo-500', 'hover:bg-amber-500');
+            } else {
+                btn.innerText = "Авто";
+                btn.classList.replace('bg-amber-600', 'bg-indigo-600');
+                btn.classList.replace('hover:bg-amber-500', 'hover:bg-indigo-500');
+            }
+        }
+
+        // --- ЗАПУСК ---
+        generateGridSteps();
+        generateTreeStructure();
+        generateTreeSteps();
+        
+        initGridDOM();
+        initTreeDOM();
+        
+        renderGrid();
+        renderTree();
+
+    </script>
+</body>
+</html>

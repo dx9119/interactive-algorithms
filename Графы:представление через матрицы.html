@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Графы: Матрицы, Списки, Алгоритмы</title>
+    <style>
+        :root {
+            --bg-color: #f4f4f9;
+            --text-color: #333;
+            --accent-color: #0056b3;
+            --border-color: #ccc;
+            --code-bg: #282c34;
+            --code-text: #abb2bf;
+            --keyword: #c678dd;
+            --function: #61afef;
+            --comment: #5c6370;
+            --number: #d19a66;
+            --type: #e5c07b;
+            --operator: #56b6c2;
+            --highlight-bg: rgba(224, 108, 117, 0.3);
+            --highlight-border: #e06c75;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 8px 16px;
+            cursor: pointer;
+            border: none;
+            background-color: white;
+            color: var(--accent-color);
+            font-weight: bold;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        button:disabled {
+            background-color: #aaa;
+            color: #666;
+            cursor: not-allowed;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: #e0e0e0;
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .explanation-panel {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid var(--border-color);
+            background: white;
+            font-size: 1.05rem;
+            line-height: 1.5;
+        }
+
+        .code-panel {
+            flex: 1.5;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--code-bg);
+            overflow: hidden;
+        }
+
+        .visualization-area {
+            height: 370px;
+            background-color: #1e2227;
+            border-bottom: 2px solid #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 40px;
+            padding: 15px;
+            color: white;
+            box-sizing: border-box;
+        }
+
+        .matrix-table {
+            border-collapse: collapse;
+            font-family: monospace;
+            background-color: #2c313a;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+        }
+
+        .matrix-table th, .matrix-table td {
+            border: 1px solid #5c6370;
+            width: 40px;
+            height: 40px;
+            text-align: center;
+            vertical-align: middle;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .matrix-table th {
+            background-color: #3e4451;
+            font-weight: bold;
+        }
+
+        .matrix-corner {
+            position: relative;
+            background-color: #3e4451;
+        }
+        .matrix-corner::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: linear-gradient(to bottom right, transparent 48%, #5c6370 49%, #5c6370 51%, transparent 52%);
+        }
+        .matrix-corner .to { position: absolute; top: 3px; right: 4px; font-size: 10px; color: #abb2bf; font-family: sans-serif; }
+        .matrix-corner .from { position: absolute; bottom: 3px; left: 4px; font-size: 10px; color: #abb2bf; font-family: sans-serif; }
+
+        .matrix-table .zero-val {
+            color: #4b5263; 
+            font-weight: normal;
+        }
+
+        .code-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            margin: 0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--code-text);
+        }
+
+        .section-title {
+            color: var(--accent-color);
+            border-bottom: 2px solid var(--accent-color);
+            padding-bottom: 5px;
+            margin-top: 0;
+        }
+
+        .qa-block {
+            margin-bottom: 15px;
+            padding-left: 12px;
+            border-left: 4px solid var(--accent-color);
+            background-color: #f9f9fc;
+            padding: 12px;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .qa-block strong {
+            display: block;
+            color: #222;
+            margin-bottom: 6px;
+            font-size: 1.05rem;
+        }
+
+        .kw { color: var(--keyword); }
+        .fn { color: var(--function); }
+        .cm { color: var(--comment); font-style: italic; }
+        .nu { color: var(--number); }
+        .tp { color: var(--type); }
+        .op { color: var(--operator); }
+
+        .line-number {
+            color: #4b5263;
+            margin-right: 15px;
+            user-select: none;
+            display: inline-block;
+            width: 25px;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1 id="step-title">Графы: Матрицы и Алгоритмы</h1>
+        <div class="controls">
+            <button id="btn-prev" onclick="changeStep(-1)" disabled>Назад</button>
+            <span style="align-self: center; font-weight: bold;" id="step-counter">1 / 8</span>
+            <button id="btn-next" onclick="changeStep(1)">Вперед</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <div class="explanation-panel" id="explanation-content"></div>
+        <div class="code-panel">
+            <div class="visualization-area" id="visualization-content"></div>
+            <pre class="code-area" id="code-content"></pre>
+        </div>
+    </div>
+
+    <script>
+        const nodeColors = {
+            0: '#61afef', // Синий
+            1: '#98c379', // Зеленый
+            2: '#e5c07b', // Желтый
+            3: '#e06c75', // Красный
+            4: '#c678dd'  // Фиолетовый
+        };
+
+        const stdCoords = [
+            {id: 0, x: 60, y: 60},
+            {id: 1, x: 180, y: 60},
+            {id: 2, x: 180, y: 180},
+            {id: 3, x: 60, y: 180}
+        ];
+
+        const stdMatrix = [
+            [0, 1, 1, 1],
+            [1, 0, 1, 0],
+            [1, 1, 0, 1],
+            [1, 0, 1, 0]
+        ];
+
+        const stepsData = [
+            {
+                title: "Шаг 1: Матрица смежности",
+                explanation: `
+                    <h2 class="section-title">Визуальное представление графа</h2>
+                    <div class="qa-block">
+                        <strong>Проблема:</strong>
+                        Как перенести граф (кружочки и линии) в память компьютера для программной работы?
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Создает двумерную таблицу (матрицу), где строки — это узлы отправления, а столбцы — узлы прибытия. 1 означает наличие связи, 0 — ее отсутствие.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        Получается идеальная «карта дорог». Посмотрев на зеленую строку первого узла, мы видим единицы — это его прямые связи. 
+                    </div>
+                    <div class="qa-block">
+                        <strong>Итог:</strong>
+                        Наглядный инструмент, где архитектура связей лежит перед глазами в виде сетки.
+                    </div>
+                `,
+                code: `
+<span class="line-number">01</span><span class="kw">int</span>[][] adjacencyMatrix <span class="op">=</span> {
+<span class="line-number">02</span>    <span class="cm">// 0  1  2  3  (индексы куда идем)</span>
+<span class="line-number">03</span>    {<span class="nu">0</span>, <span class="nu">1</span>, <span class="nu">1</span>, <span class="nu">1</span>}, <span class="cm">// узел [0]: соединен с 1, 2, 3</span>
+<span class="line-number">04</span>    {<span class="nu">1</span>, <span class="nu">0</span>, <span class="nu">1</span>, <span class="nu">0</span>}, <span class="cm">// узел [1]: соединен с 0, 2</span>
+<span class="line-number">05</span>    {<span class="nu">1</span>, <span class="nu">1</span>, <span class="nu">0</span>, <span class="nu">1</span>}, <span class="cm">// узел [2]: соединен с 0, 1, 3</span>
+<span class="line-number">06</span>    {<span class="nu">1</span>, <span class="nu">0</span>, <span class="nu">1</span>, <span class="nu">0</span>}  <span class="cm">// узел [3]: соединен с 0, 2</span>
+<span class="line-number">07</span>};
+                `,
+                visType: 'matrix',
+                matrixData: stdMatrix,
+                graphCoords: stdCoords,
+                highlights: {}
+            },
+            {
+                title: "Шаг 2: Взвешенный граф",
+                explanation: `
+                    <h2 class="section-title">Добавление весов на ребра</h2>
+                    <div class="qa-block">
+                        <strong>Проблема:</strong>
+                        Дороги имеют длину, кабели — пропускную способность. Обычные 0 и 1 не передают эту информацию.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Заменяет 1 в ячейках на конкретные числа — «веса» ребер.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Итог:</strong>
+                        Матрица позволяет мгновенно перейти от простой сетки к сложной логистической модели, просто заменив цифры.
+                    </div>
+                `,
+                code: `
+<span class="line-number">01</span><span class="kw">int</span>[][] weightedAdjMatrix <span class="op">=</span> {
+<span class="line-number">02</span>    <span class="cm">// 0  1  2  3 </span>
+<span class="line-number">03</span>    {<span class="nu">0</span>, <span class="nu">2</span>, <span class="nu">4</span>, <span class="nu">1</span>},   <span class="cm">// узел [0]: до [1] 2км, до [2] 4км, до [3] 1км</span>
+<span class="line-number">04</span>    {<span class="nu">2</span>, <span class="nu">0</span>, <span class="nu">3</span>, <span class="nu">0</span>},   <span class="cm">// узел [1]: до [0] 2км, до [2] 3км</span>
+<span class="line-number">05</span>    {<span class="nu">4</span>, <span class="nu">3</span>, <span class="nu">0</span>, <span class="nu">5</span>},   <span class="cm">// узел [2]: до [0] 4км, до [1] 3км, до [3] 5км</span>
+<span class="line-number">06</span>    {<span class="nu">1</span>, <span class="nu">0</span>, <span class="nu">5</span>, <span class="nu">0</span>}    <span class="cm">// узел [3]: до [0] 1км, до [2] 5км</span>
+<span class="line-number">07</span>};
+                `,
+                visType: 'matrix-weighted',
+                matrixData: [
+                    [0, 2, 4, 1],
+                    [2, 0, 3, 0],
+                    [4, 3, 0, 5],
+                    [1, 0, 5, 0]
+                ],
+                graphCoords: stdCoords,
+                highlights: {}
+            },
+            {
+                title: "Шаг 3: Алгоритм hasEdge",
+                explanation: `
+                    <h2 class="section-title">Проверка наличия связи</h2>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Оборачивает прямые обращения к матрице в интуитивную функцию. <code>hasEdge</code> проверяет наличие дороги по координатам строки и столбца.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        Нам не нужно перебирать весь граф. Чтобы узнать, соединен ли синий узел [0] с желтым [2], мы просто смотрим в ячейку <code>[0][2]</code>. Операция выполняется мгновенно за время O(1).
+                    </div>
+                `,
+                code: `
+<span class="line-number">01</span><span class="cm">// Проверка наличия связи напрямую через координаты</span>
+<span class="line-number">02</span><span class="kw">public static boolean</span> <span class="fn">hasEdge</span>(<span class="kw">int</span>[][] matrix, <span class="kw">int</span> from, <span class="kw">int</span> to) {
+<span class="line-number">03</span>  <span class="cm">// Обращаемся к строке 'from' и столбцу 'to'</span>
+<span class="line-number">04</span>  <span class="kw">return</span> matrix[from][to] <span class="op">==</span> <span class="nu">1</span>; 
+<span class="line-number">05</span>}
+<span class="line-number">06</span>
+<span class="line-number">07</span><span class="cm">// Пример вызова:</span>
+<span class="line-number">08</span><span class="kw">boolean</span> result <span class="op">=</span> <span class="fn">hasEdge</span>(matrix, <span class="nu">0</span>, <span class="nu">2</span>); <span class="cm">// вернет true</span>
+                `,
+                visType: 'matrix',
+                matrixData: stdMatrix,
+                graphCoords: stdCoords,
+                highlights: {
+                    type: 'cell',
+                    row: 0,
+                    col: 2,
+                    edge: [0, 2]
+                }
+            },
+            {
+                title: "Шаг 4: Алгоритм getNeighbors",
+                explanation: `
+                    <h2 class="section-title">Поиск всех соседей</h2>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        <code>getNeighbors</code> принимает целевой узел, проходит циклом по всей его строке в матрице и собирает в список индексы столбцов, где значение отлично от нуля.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        Матрица хранит данные упорядоченно. Чтобы найти всех друзей желтого узла [2], мы изолируем 2-ю строку и проверяем каждую ячейку в ней слева направо. 
+                    </div>
+                `,
+                code: `
+<span class="line-number">01</span><span class="cm">// Сбор всех связей для конкретного узла</span>
+<span class="line-number">02</span><span class="kw">public static</span> <span class="tp">List</span><<span class="tp">Integer</span>> <span class="fn">getNeighbors</span>(<span class="kw">int</span>[][] matrix, <span class="kw">int</span> vertex) {
+<span class="line-number">03</span>    <span class="tp">List</span><<span class="tp">Integer</span>> neighbors <span class="op">=</span> <span class="kw">new</span> <span class="tp">ArrayList</span><>();
+<span class="line-number">04</span>    
+<span class="line-number">05</span>    <span class="cm">// Проходим циклом по выбранной строке 'vertex'</span>
+<span class="line-number">06</span>    <span class="kw">for</span> (<span class="kw">int</span> i <span class="op">=</span> <span class="nu">0</span>; i <span class="op"><</span> matrix[vertex].length; i<span class="op">++</span>) {
+<span class="line-number">07</span>        <span class="kw">if</span> (matrix[vertex][i] <span class="op">==</span> <span class="nu">1</span>) {
+<span class="line-number">08</span>          neighbors.<span class="fn">add</span>(i); <span class="cm">// Добавляем индекс столбца в ответ</span>
+<span class="line-number">09</span>        }
+<span class="line-number">10</span>    }
+<span class="line-number">11</span>    <span class="kw">return</span> neighbors;
+<span class="line-number">12</span>}
+                `,
+                visType: 'matrix',
+                matrixData: stdMatrix,
+                graphCoords: stdCoords,
+                highlights: {
+                    type: 'row',
+                    row: 2,
+                    node: 2,
+                    edgesFromNode: 2
+                }
+            },
+            {
+                title: "Шаг 5: Алгоритм isCompleteGraph",
+                explanation: `
+                    <h2 class="section-title">Проверка графа на полноту</h2>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Алгоритм проверяет всю матрицу целиком на отсутствие нулевых ячеек (исключая диагональ).
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        В нашем примере граф НЕ полный: между зеленым [1] и красным [3] узлами нет прямой связи. Алгоритм обнаружит 0 в ячейке <code>[1][3]</code> и вернет <code>false</code>.
+                    </div>
+                `,
+                code: `
+<span class="line-number">01</span><span class="kw">public static boolean</span> <span class="fn">isCompleteGraph</span>(<span class="kw">int</span>[][] matrix) {
+<span class="line-number">02</span>    <span class="kw">int</span> n <span class="op">=</span> matrix.length;
+<span class="line-number">03</span>    <span class="cm">// Проходим по всем ячейкам матрицы вложенным циклом</span>
+<span class="line-number">04</span>    <span class="kw">for</span> (<span class="kw">int</span> i <span class="op">=</span> <span class="nu">0</span>; i <span class="op"><</span> n; i<span class="op">++</span>) {
+<span class="line-number">05</span>        <span class="kw">for</span> (<span class="kw">int</span> j <span class="op">=</span> <span class="nu">0</span>; j <span class="op"><</span> n; j<span class="op">++</span>) {
+<span class="line-number">06</span>            <span class="cm">// Пропускаем диагональ (i != j)</span>
+<span class="line-number">07</span>            <span class="kw">if</span> (i <span class="op">!=</span> j <span class="op">&&</span> matrix[i][j] <span class="op">!=</span> <span class="nu">1</span>) {
+<span class="line-number">08</span>                <span class="kw">return false</span>; <span class="cm">// Найден разрыв, граф не полный</span>
+<span class="line-number">09</span>            }
+<span class="line-number">10</span>        }
+<span class="line-number">11</span>    }
+<span class="line-number">12</span>    <span class="kw">return true</span>;
+<span class="line-number">13</span>}
+                `,
+                visType: 'matrix',
+                matrixData: stdMatrix,
+                graphCoords: stdCoords,
+                highlights: {
+                    type: 'cell-error',
+                    row: 1,
+                    col: 3, 
+                    edgeMissing: [1, 3] 
+                }
+            },
+            {
+                title: "Шаг 6: Список смежности",
+                explanation: `
+                    <h2 class="section-title">Альтернатива (Map + List)</h2>
+                    <div class="qa-block">
+                        <strong>Проблема:</strong>
+                        Матрица на миллион узлов будет состоять на 99% из нулей, пожирая гигабайты памяти.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Заменяет матрицу на структуру <code>HashMap</code>, где хранятся только подтвержденные соседи. Пустые связи (нули) физически не существуют в памяти.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Итог:</strong>
+                        Обоснованный компромисс. Мы экономим память, но теряем идеальную наглядность квадратной матрицы.
+                    </div>
+                `,
+                code: `
+<span class="line-number">01</span><span class="kw">static class</span> <span class="tp">Graph</span> {
+<span class="line-number">02</span>  <span class="kw">private</span> <span class="tp">Map</span><<span class="tp">Integer</span>, <span class="tp">List</span><<span class="tp">Integer</span>>> adjList;
+<span class="line-number">03</span>
+<span class="line-number">04</span>  <span class="kw">public</span> <span class="fn">Graph</span>() {
+<span class="line-number">05</span>    adjList <span class="op">=</span> <span class="kw">new</span> <span class="tp">HashMap</span><>();
+<span class="line-number">06</span>  }
+<span class="line-number">07</span>
+<span class="line-number">08</span>  <span class="kw">public void</span> <span class="fn">addEdge</span>(<span class="kw">int</span> v1, <span class="kw">int</span> v2) {
+<span class="line-number">09</span>    <span class="cm">// Двусторонняя связь для неориентированного графа</span>
+<span class="line-number">10</span>    adjList.<span class="fn">get</span>(v1).<span class="fn">add</span>(v2);
+<span class="line-number">11</span>    adjList.<span class="fn">get</span>(v2).<span class="fn">add</span>(v1);
+<span class="line-number">12</span>  }
+<span class="line-number">13</span>}
+                `,
+                visType: 'list',
+                listData: {
+                    0: [1, 2, 3],
+                    1: [0, 2],
+                    2: [0, 1, 3],
+                    3: [0, 2]
+                },
+                graphCoords: stdCoords,
+                highlights: {}
+            },
+            {
+                title: "Шаг 7: BFS (Поиск в ширину)",
+                explanation: `
+                    <h2 class="section-title">Обход графа по уровням (Breadth-First Search)</h2>
+                    <div class="qa-block">
+                        <strong>Проблема:</strong>
+                        Нужно найти кратчайший путь (с минимальным числом переходов) между двумя узлами. Если искать наугад, мы можем уйти в длинную тупиковую ветку и получить неверный ответ.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Исследует граф равномерными слоями, используя структуру <strong>Очередь (FIFO)</strong>. Сначала программа опрашивает ВСЕХ прямых соседей стартового узла (уровень 1). Только когда они закончатся, она перейдет к "соседям соседей" (уровень 2).
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        Это похоже на круги от брошенного в воду камня. Волна распространяется во все стороны одновременно. В контексте соцсетей: мы сначала спрашиваем всех прямых друзей, затем всех друзей друзей. Очередь жестко контролирует порядок: алгоритм не перескочит на 3-й круг, пока полностью не отработает 2-й.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Итог:</strong>
+                        Гарантированное нахождение кратчайшего маршрута в невзвешенном графе без риска провалиться в бесконечную ветку.
+                    </div>
+                `,
+                code: `
+<span class="line-number">01</span><span class="kw">public void</span> <span class="fn">bfs</span>(<span class="kw">int</span> start) {
+<span class="line-number">02</span>  <span class="cm">// Что делаем: Создаем реестр посещенных узлов.</span>
+<span class="line-number">03</span>  <span class="cm">// Зачем делаем: Чтобы не зациклиться, если граф имеет кольцевые связи.</span>
+<span class="line-number">04</span>  <span class="cm">// Что нам это дает: Гарантию остановки алгоритма.</span>
+<span class="line-number">05</span>  <span class="tp">Set</span><<span class="tp">Integer</span>> visited <span class="op">=</span> <span class="kw">new</span> <span class="tp">HashSet</span><>();
+<span class="line-number">06</span>  
+<span class="line-number">07</span>  <span class="cm">// Что делаем: Инициализируем Очередь (Первый вошел - первый вышел).</span>
+<span class="line-number">08</span>  <span class="cm">// Зачем делаем: Очередь заставляет алгоритм обрабатывать старые узлы раньше новых.</span>
+<span class="line-number">09</span>  <span class="cm">// Что нам это дает: Равномерный обход "слоями" (кругами на воде).</span>
+<span class="line-number">10</span>  <span class="tp">Queue</span><<span class="tp">Integer</span>> queue <span class="op">=</span> <span class="kw">new</span> <span class="tp">LinkedList</span><>();
+<span class="line-number">11</span>
+<span class="line-number">12</span>  queue.<span class="fn">add</span>(start);
+<span class="line-number">13</span>  visited.<span class="fn">add</span>(start);
+<span class="line-number">14</span>
+<span class="line-number">15</span>  <span class="kw">while</span> (<span class="op">!</span>queue.<span class="fn">isEmpty</span>()) {
+<span class="line-number">16</span>    <span class="kw">int</span> vertex <span class="op">=</span> queue.<span class="fn">poll</span>(); <span class="cm">// Достаем первого в очереди на обработку</span>
+<span class="line-number">17</span>    <span class="tp">System</span>.out.<span class="fn">print</span>(vertex <span class="op">+</span> <span class="st">" "</span>);
+<span class="line-number">18</span>
+<span class="line-number">19</span>    <span class="cm">// Проходим по всем соседям извлеченного узла</span>
+<span class="line-number">20</span>    <span class="kw">for</span> (<span class="kw">int</span> neighbor : adjList.<span class="fn">get</span>(vertex)) {
+<span class="line-number">21</span>      <span class="kw">if</span> (<span class="op">!</span>visited.<span class="fn">contains</span>(neighbor)) {
+<span class="line-number">22</span>        visited.<span class="fn">add</span>(neighbor);
+<span class="line-number">23</span>        queue.<span class="fn">add</span>(neighbor); <span class="cm">// Ставим найденного соседа в КОНЕЦ очереди</span>
+<span class="line-number">24</span>      }
+<span class="line-number">25</span>    }
+<span class="line-number">26</span>  }
+<span class="line-number">27</span>}
+                `,
+                visType: 'list',
+                listData: { 1: [2, 3], 2: [1, 4], 3: [1], 4: [2] },
+                graphCoords: [
+                    {id: 1, x: 120, y: 50, order: 1}, 
+                    {id: 2, x: 60, y: 120, order: 2}, 
+                    {id: 3, x: 180, y: 120, order: 3}, 
+                    {id: 4, x: 60, y: 190, order: 4}
+                ],
+                highlights: {}
+            },
+            {
+                title: "Шаг 8: DFS (Поиск в глубину)",
+                explanation: `
+                    <h2 class="section-title">Исследование тупиков (Depth-First Search)</h2>
+                    <div class="qa-block">
+                        <strong>Проблема:</strong>
+                        Нужно проверить граф на связность (можно ли из узла А дойти вообще во все остальные), найти циклы или полностью обойти лабиринт. Управлять Очередью для таких задач избыточно.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Опирается на рекурсию. Зайдя в узел, алгоритм не осматривает всех его соседей. Вместо этого он берет <strong>первого попавшегося</strong> непосещенного соседа и мгновенно "проваливается" в него, вызывая ту же функцию снова.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        Аналогия — прохождение темного лабиринта с правилом "правой руки". Вы идете вперед до самого конца коридора. Упершись в глухую стену, вы отступаете на один шаг назад (возврат из рекурсии) и сворачиваете в следующий доступный проход.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Итог:</strong>
+                        Мощный метод полного исследования графа с минимальным объемом кода. Не требует дополнительных коллекций для управления обходом (используется скрытый системный стек вызовов).
+                    </div>
+                `,
+                code: `
+<span class="line-number">01</span><span class="kw">public void</span> <span class="fn">dfs</span>(<span class="kw">int</span> start) {
+<span class="line-number">02</span>  <span class="tp">Set</span><<span class="tp">Integer</span>> visited <span class="op">=</span> <span class="kw">new</span> <span class="tp">HashSet</span><>();
+<span class="line-number">03</span>  <span class="fn">dfsHelper</span>(start, visited); <span class="cm">// Запуск рекурсии</span>
+<span class="line-number">04</span>}
+<span class="line-number">05</span>
+<span class="line-number">06</span><span class="kw">private void</span> <span class="fn">dfsHelper</span>(<span class="kw">int</span> vertex, <span class="tp">Set</span><<span class="tp">Integer</span>> visited) {
+<span class="line-number">07</span>  <span class="cm">// Что делаем: Отмечаем "крестиком" стену лабиринта, где сейчас стоим.</span>
+<span class="line-number">08</span>  <span class="cm">// Зачем делаем: Чтобы при возврате не пойти по этому же пути снова.</span>
+<span class="line-number">09</span>  visited.<span class="fn">add</span>(vertex);
+<span class="line-number">10</span>  <span class="tp">System</span>.out.<span class="fn">print</span>(vertex <span class="op">+</span> <span class="st">" "</span>);
+<span class="line-number">11</span>
+<span class="line-number">12</span>  <span class="cm">// Что делаем: Перебираем доступные двери (соседей)</span>
+<span class="line-number">13</span>  <span class="kw">for</span> (<span class="kw">int</span> neighbor : adjList.<span class="fn">get</span>(vertex)) {
+<span class="line-number">14</span>    <span class="kw">if</span> (<span class="op">!</span>visited.<span class="fn">contains</span>(neighbor)) {
+<span class="line-number">15</span>      <span class="cm">// Что делаем: Мгновенный вызов функции в саму себя.</span>
+<span class="line-number">16</span>      <span class="cm">// Зачем делаем: Мы бросаем текущую комнату и уходим вглубь нового коридора.</span>
+<span class="line-number">17</span>      <span class="cm">// Что нам это дает: Движение "до упора" по одной ветви графа.</span>
+<span class="line-number">18</span>      <span class="fn">dfsHelper</span>(neighbor, visited); 
+<span class="line-number">19</span>    }
+<span class="line-number">20</span>  }
+<span class="line-number">21</span>  <span class="cm">// Когда цикл for завершится (тупик) - функция автоматически завершится,</span>
+<span class="line-number">22</span>  <span class="cm">// и управление вернется на шаг назад в предыдущий узел.</span>
+<span class="line-number">23</span>}
+                `,
+                visType: 'list',
+                listData: { 1: [2, 3], 2: [1, 4], 3: [1], 4: [2] },
+                graphCoords: [
+                    {id: 1, x: 120, y: 50, order: 1}, 
+                    {id: 2, x: 60, y: 120, order: 2}, 
+                    {id: 4, x: 60, y: 190, order: 3}, 
+                    {id: 3, x: 180, y: 120, order: 4}
+                ],
+                highlights: {}
+            }
+        ];
+
+        let currentStep = 0;
+
+        function drawGraphSVG(coords, matrixData, listData, highlights) {
+            let svg = '<svg viewBox="0 0 240 240" width="240" height="240">';
+            
+            if (matrixData) {
+                for(let i=0; i<matrixData.length; i++) {
+                    for(let j=i+1; j<matrixData[i].length; j++) {
+                        if (matrixData[i][j] > 0) {
+                            let isHighlighted = highlights && highlights.edge && 
+                                ((highlights.edge[0]===i && highlights.edge[1]===j) || (highlights.edge[0]===j && highlights.edge[1]===i));
+                            let isFromNodeHighlight = highlights && highlights.edgesFromNode === i;
+                            
+                            let stroke = (isHighlighted || isFromNodeHighlight) ? "var(--highlight-border)" : "#5c6370";
+                            let width = (isHighlighted || isFromNodeHighlight) ? "4" : "2";
+
+                            svg += `<line x1="${coords[i].x}" y1="${coords[i].y}" x2="${coords[j].x}" y2="${coords[j].y}" stroke="${stroke}" stroke-width="${width}"/>`;
+                            
+                            if (matrixData[i][j] > 1) {
+                                let midX = (coords[i].x + coords[j].x) / 2;
+                                let midY = (coords[i].y + coords[j].y) / 2 - 5;
+                                svg += `<text x="${midX}" y="${midY}" fill="#e5c07b" font-size="14" font-weight="bold" text-anchor="middle">(${matrixData[i][j]})</text>`;
+                            }
+                        }
+                    }
+                }
+            } else if (listData) {
+                let drawn = new Set();
+                for(let u in listData) {
+                    let fromNode = coords.find(c => c.id == u);
+                    listData[u].forEach(v => {
+                        let toNode = coords.find(c => c.id == v);
+                        let edgeKey = u < v ? `${u}-${v}` : `${v}-${u}`;
+                        if (!drawn.has(edgeKey)) {
+                            drawn.add(edgeKey);
+                            svg += `<line x1="${fromNode.x}" y1="${fromNode.y}" x2="${toNode.x}" y2="${toNode.y}" stroke="#5c6370" stroke-width="2"/>`;
+                        }
+                    });
+                }
+            }
+
+            if (highlights && highlights.edgeMissing) {
+                let u = highlights.edgeMissing[0];
+                let v = highlights.edgeMissing[1];
+                svg += `<line x1="${coords[u].x}" y1="${coords[u].y}" x2="${coords[v].x}" y2="${coords[v].y}" stroke="red" stroke-width="3" stroke-dasharray="5,5"/>`;
+            }
+
+            coords.forEach(c => {
+                let color = nodeColors[c.id];
+                let isHighlightedNode = highlights && (highlights.node === c.id);
+                let outlineStroke = isHighlightedNode ? "white" : "#282c34";
+                let radius = isHighlightedNode ? "23" : "20";
+
+                if (isHighlightedNode) {
+                    svg += `<circle cx="${c.x}" cy="${c.y}" r="28" fill="var(--highlight-bg)"/>`;
+                }
+
+                svg += `<circle cx="${c.x}" cy="${c.y}" r="${radius}" fill="${color}" stroke="${outlineStroke}" stroke-width="3"/>`;
+                svg += `<text x="${c.x}" y="${c.y + 6}" fill="#111" font-size="16" font-family="sans-serif" font-weight="bold" text-anchor="middle">${c.id}</text>`;
+                
+                if (c.order) {
+                    svg += `<text x="${c.x + 28}" y="${c.y - 12}" fill="#abb2bf" font-size="12" font-family="sans-serif" font-style="italic">шаг ${c.order}</text>`;
+                }
+            });
+
+            svg += '</svg>';
+            return svg;
+        }
+
+        function drawMatrixHtml(data, highlights) {
+            let html = '<div style="display: flex; flex-direction: column; align-items: center;">';
+            html += '<table class="matrix-table">';
+            
+            html += '<tr>';
+            html += '<th class="matrix-corner"><div class="to">Куда</div><div class="from">Откуда</div></th>';
+            for(let j=0; j<data.length; j++) {
+                html += `<th style="color: ${nodeColors[j]};">${j}</th>`;
+            }
+            html += '</tr>';
+
+            for(let i=0; i<data.length; i++) {
+                let rowBg = (highlights && highlights.type === 'row' && highlights.row === i) 
+                    ? 'style="background-color: var(--highlight-bg); border-top: 2px solid var(--highlight-border); border-bottom: 2px solid var(--highlight-border);"' 
+                    : '';
+                
+                html += `<tr ${rowBg}>`;
+                html += `<th style="color: ${nodeColors[i]};">${i}</th>`;
+                
+                for(let j=0; j<data[i].length; j++) {
+                    let val = data[i][j];
+                    let cellStyle = "";
+                    let valClass = "";
+                    
+                    if (val === 0) valClass = "zero-val";
+
+                    if (highlights && highlights.row === i && highlights.col === j) {
+                        if (highlights.type === 'cell') {
+                            cellStyle = `background-color: var(--highlight-bg); border: 2px solid var(--highlight-border); transform: scale(1.1); font-weight: bold;`;
+                        } else if (highlights.type === 'cell-error') {
+                            cellStyle = `background-color: rgba(255,0,0,0.3); border: 2px solid red; transform: scale(1.1);`;
+                            valClass = "";
+                        }
+                    }
+
+                    if (val !== 0) {
+                        cellStyle += `color: ${nodeColors[i]}; font-weight: bold; text-shadow: 0px 0px 4px rgba(0,0,0,0.5);`;
+                    }
+
+                    html += `<td class="${valClass}" style="${cellStyle}">${val}</td>`;
+                }
+                html += '</tr>';
+            }
+            html += '</table>';
+            
+            html += '<div style="margin-top: 15px; background-color: #2c313a; padding: 10px 15px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); font-size: 0.9rem; color: #abb2bf;">';
+            html += '<div style="margin-bottom: 5px;"><strong style="color: white;">Строки:</strong> исходные узлы (откуда)</div>';
+            html += '<div><strong style="color: white;">Столбцы:</strong> связи/веса (куда)</div>';
+            html += '</div>';
+
+            html += '</div>';
+            return html;
+        }
+
+        function drawListHtml(data) {
+            let html = '<div style="background-color: #2c313a; padding: 20px; border-radius: 6px; font-family: monospace; font-size: 1.1rem; box-shadow: 0 4px 6px rgba(0,0,0,0.3);">';
+            html += '<div style="color: #5c6370; margin-bottom: 12px; font-style: italic;">Map&lt;Integer, List&lt;Integer&gt;&gt;</div>';
+            
+            for(let key in data) {
+                let neighborsStr = data[key].join(', ');
+                html += `<div style="margin-bottom: 8px;">`;
+                html += `<span style="color: ${nodeColors[key]}; font-weight: bold;">[Узел ${key}]</span> `;
+                html += `<span style="color: #5c6370;">-></span> `;
+                html += `<span style="color: #abb2bf;">[ ${neighborsStr} ]</span>`;
+                html += `</div>`;
+            }
+            html += '</div>';
+            return html;
+        }
+
+        function updateUI() {
+            const step = stepsData[currentStep];
+            
+            document.getElementById('step-title').innerText = step.title;
+            document.getElementById('explanation-content').innerHTML = step.explanation;
+            document.getElementById('code-content').innerHTML = step.code;
+            document.getElementById('step-counter').innerText = `${currentStep + 1} / ${stepsData.length}`;
+            
+            const visDiv = document.getElementById('visualization-content');
+            let contentHtml = '';
+
+            let graphSvg = drawGraphSVG(step.graphCoords, step.matrixData, step.listData, step.highlights);
+            
+            if (step.visType.startsWith('matrix')) {
+                let matrixTable = drawMatrixHtml(step.matrixData, step.highlights);
+                contentHtml = `<div>${graphSvg}</div><div>${matrixTable}</div>`;
+            } else if (step.visType === 'list') {
+                let listHtml = drawListHtml(step.listData);
+                contentHtml = `<div>${graphSvg}</div><div>${listHtml}</div>`;
+            }
+
+            visDiv.innerHTML = contentHtml;
+
+            document.getElementById('btn-prev').disabled = currentStep === 0;
+            document.getElementById('btn-next').disabled = currentStep === stepsData.length - 1;
+        }
+
+        function changeStep(direction) {
+            currentStep += direction;
+            if (currentStep < 0) currentStep = 0;
+            if (currentStep >= stepsData.length) currentStep = stepsData.length - 1;
+            updateUI();
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>

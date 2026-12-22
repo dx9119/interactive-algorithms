@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Визуализация LCS (Longest Common Subsequence)</title>
+    <style>
+        :root {
+            --bg: #1e1f22;
+            --panel: #2b2d30;
+            --border: #43454a;
+            --text: #bcbec4;
+            --muted: #868a91;
+            --accent: #3574f0;
+            --guard: #232528;
+
+            /* Разделенные семантические цвета */
+            --col-current: #ffb86c;   /* Оранжевый: текущая ячейка / чтение символов */
+            --col-match: #50fa7b;     /* Зеленый: совпавшие символы / условие if */
+            --col-diag: #00d4ff;      /* Бирюзовый: источник по диагонали (+1) */
+            --col-winner: #bd93f9;    /* Фиолетовый: победитель Math.max */
+            --col-candidate: #7f8c9a; /* Серый: чтение кандидатов (сверху/слева) */
+            --col-final: #f1fa8c;     /* Золотой: финальный ответ (return) */
+            --col-init: #6ea8fe;      /* Синий: инициализация */
+
+            /* Цвета подсветки Java (Darcula) */
+            --syn-keyword: #cf8e6d;
+            --syn-string: #6aab73;
+            --syn-comment: #7a7e85;
+            --syn-number: #2aacb8;
+            --syn-type: #bcbec4;
+            --syn-method: #56a8f5;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 16px;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.45;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin: 0 0 12px 0;
+            font-size: 20px;
+            font-weight: 600;
+            color: #f8f8f2;
+        }
+
+        .controls-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+            background: var(--panel);
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .input-group label {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .input-group input {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: #f8f8f2;
+            padding: 7px 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 14px;
+            width: 150px;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        button {
+            background: var(--accent);
+            color: #ffffff;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: opacity 0.15s;
+        }
+
+        button:hover:not(:disabled) {
+            opacity: 0.85;
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        button.secondary {
+            background: var(--border);
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(520px, 1.2fr) minmax(420px, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        @media (max-width: 1080px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+        .card-title {
+            font-size: 12px;
+            color: var(--muted);
+            margin: 0 0 10px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Полный исходный код */
+        .code-container {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 0;
+            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.42;
+            overflow-x: auto;
+        }
+
+        .code-row {
+            display: flex;
+            padding: 1px 10px 1px 0;
+            border-left: 3px solid transparent;
+        }
+
+        .code-row.active-init {
+            background: rgba(110, 168, 254, 0.16);
+            border-left-color: var(--col-init);
+        }
+
+        .code-row.active-current {
+            background: rgba(255, 184, 108, 0.15);
+            border-left-color: var(--col-current);
+        }
+
+        .code-row.active-match {
+            background: rgba(80, 250, 123, 0.15);
+            border-left-color: var(--col-match);
+        }
+
+        .code-row.active-diag {
+            background: rgba(0, 212, 255, 0.16);
+            border-left-color: var(--col-diag);
+        }
+
+        .code-row.active-candidate {
+            background: rgba(127, 140, 154, 0.18);
+            border-left-color: var(--col-candidate);
+        }
+
+        .code-row.active-winner {
+            background: rgba(189, 147, 249, 0.18);
+            border-left-color: var(--col-winner);
+        }
+
+        .code-row.active-done {
+            background: rgba(241, 250, 140, 0.16);
+            border-left-color: var(--col-final);
+        }
+
+        .line-num {
+            width: 34px;
+            min-width: 34px;
+            text-align: right;
+            padding-right: 10px;
+            color: #4e5157;
+            user-select: none;
+        }
+
+        .line-text {
+            white-space: pre-wrap;
+            word-break: break-word;
+            color: var(--text);
+            flex: 1;
+        }
+
+        /* Токены синтаксиса Java */
+        .tok-kw { color: var(--syn-keyword); font-weight: 600; }
+        .tok-str { color: var(--syn-string); }
+        .tok-com { color: var(--syn-comment); font-style: italic; }
+        .tok-num { color: var(--syn-number); }
+        .tok-type { color: var(--syn-type); font-weight: 600; }
+        .tok-meth { color: var(--syn-method); }
+
+        /* Панель сравнения строк */
+        .strings-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 14px;
+            padding: 10px 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+        }
+
+        .string-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: monospace;
+            font-size: 13px;
+        }
+
+        .string-label {
+            width: 90px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .char-boxes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .char-box {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 36px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: var(--panel);
+            font-weight: 600;
+            font-size: 14px;
+            color: #f8f8f2;
+        }
+
+        .char-box span.c-idx {
+            font-size: 9px;
+            font-weight: 400;
+            color: var(--muted);
+        }
+
+        .char-box.comparing {
+            border-color: var(--col-current);
+            background: rgba(255, 184, 108, 0.2);
+            color: var(--col-current);
+        }
+
+        .char-box.matched {
+            border-color: var(--col-match);
+            background: rgba(80, 250, 123, 0.22);
+            color: var(--col-match);
+        }
+
+        /* Таблица */
+        .table-wrapper {
+            overflow-x: auto;
+            margin-bottom: 14px;
+        }
+
+        table {
+            border-collapse: collapse;
+            margin: 0 auto;
+            font-family: monospace;
+        }
+
+        th, td {
+            border: 1px solid var(--border);
+            width: 56px;
+            height: 52px;
+            text-align: center;
+            vertical-align: middle;
+            position: relative;
+        }
+
+        th {
+            background: var(--bg);
+            font-weight: 600;
+            font-size: 14px;
+            color: #f8f8f2;
+        }
+
+        th.header-comparing {
+            background: rgba(255, 184, 108, 0.2);
+            color: var(--col-current);
+        }
+
+        th.header-matched {
+            background: rgba(80, 250, 123, 0.22);
+            color: var(--col-match);
+            outline: 2px solid var(--col-match);
+            outline-offset: -2px;
+        }
+
+        .idx-sub {
+            display: block;
+            font-size: 10px;
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        td.guard-cell {
+            background: var(--guard);
+            color: var(--muted);
+        }
+
+        td.empty-cell {
+            color: transparent;
+        }
+
+        td.filled-cell {
+            color: #f8f8f2;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        /* Метка прошлых совпадений без заливки фона */
+        td.was-match::after {
+            content: "";
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--col-match);
+        }
+
+        /* Текущая ячейка — всегда оранжевая */
+        td.current-cell {
+            outline: 2px solid var(--col-current);
+            outline-offset: -2px;
+            background: rgba(255, 184, 108, 0.24);
+            color: var(--col-current);
+        }
+
+        /* Источник по диагонали — бирюзовый */
+        td.source-diag {
+            outline: 2px solid var(--col-diag);
+            outline-offset: -2px;
+            background: rgba(0, 212, 255, 0.18);
+            color: var(--col-diag);
+        }
+
+        /* Проигравший кандидат — серый пунктир */
+        td.source-candidate {
+            outline: 2px dashed var(--col-candidate);
+            outline-offset: -2px;
+            background: rgba(127, 140, 154, 0.12);
+        }
+
+        /* Победитель Math.max — фиолетовый */
+        td.source-winner {
+            outline: 2px solid var(--col-winner);
+            outline-offset: -2px;
+            background: rgba(189, 147, 249, 0.22);
+            color: var(--col-winner);
+        }
+
+        /* Финальный ответ — золотой */
+        td.final-answer {
+            outline: 3px solid var(--col-final);
+            outline-offset: -3px;
+            background: rgba(241, 250, 140, 0.22);
+            color: var(--col-final);
+        }
+
+        /* Описание шага */
+        .step-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .info-block {
+            margin-bottom: 10px;
+            font-size: 13.5px;
+            color: #f8f8f2;
+        }
+
+        .formula-box {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px 12px;
+            font-family: monospace;
+            font-size: 12.5px;
+            white-space: pre-wrap;
+            color: #f8f8f2;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: monospace;
+        }
+
+        .badge-match {
+            background: rgba(80, 250, 123, 0.2);
+            color: var(--col-match);
+        }
+
+        .badge-mismatch {
+            background: rgba(189, 147, 249, 0.2);
+            color: var(--col-winner);
+        }
+
+        .badge-init {
+            background: rgba(110, 168, 254, 0.2);
+            color: var(--col-init);
+        }
+
+        .badge-done {
+            background: rgba(241, 250, 140, 0.2);
+            color: var(--col-final);
+        }
+
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 8px 12px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            font-size: 11.5px;
+            color: var(--muted);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .swatch {
+            width: 14px;
+            height: 14px;
+            min-width: 14px;
+            border-radius: 3px;
+            border: 2px solid transparent;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Пошаговая визуализация LongestCommonSubsequence (LCS)</h1>
+
+    <div class="controls-bar">
+        <div class="input-group">
+            <label for="firstInput">firstText (строки)</label>
+            <input type="text" id="firstInput" value="abcde" maxlength="12">
+        </div>
+        <div class="input-group">
+            <label for="secondInput">secondText (столбцы)</label>
+            <input type="text" id="secondInput" value="azce" maxlength="12">
+        </div>
+        <div class="btn-group">
+            <button id="applyBtn">Применить</button>
+            <button id="startBtn" class="secondary">В начало</button>
+            <button id="prevBtn">Назад</button>
+            <button id="nextBtn">Вперед</button>
+            <button id="playBtn" class="secondary">Авто-шаг</button>
+            <button id="endBtn" class="secondary">В конец</button>
+        </div>
+    </div>
+
+    <div class="workspace">
+        <div class="card">
+            <div class="card-title">Исходный код (LongestCommonSubsequence.java)</div>
+            <div class="code-container" id="codeContainer"></div>
+        </div>
+
+        <div class="card">
+            <div class="step-header">
+                <span id="stepCounter">Шаг 0 / 0</span>
+                <span id="stepBadge" class="badge badge-init">Инициализация</span>
+            </div>
+
+            <div class="strings-panel" id="stringsPanel"></div>
+
+            <div class="table-wrapper" id="tableContainer"></div>
+
+            <div id="stepDescription" class="info-block"></div>
+            <div id="formulaBox" class="formula-box"></div>
+
+            <div class="legend">
+                <div class="legend-item">
+                    <span class="swatch" style="border-color: var(--col-current); background: rgba(255,184,108,0.24);"></span>
+                    Текущая ячейка / чтение символов
+                </div>
+                <div class="legend-item">
+                    <span class="swatch" style="border-color: var(--col-match); background: rgba(80,250,123,0.22);"></span>
+                    Совпавшие символы / условие if
+                </div>
+                <div class="legend-item">
+                    <span class="swatch" style="border-color: var(--col-diag); background: rgba(0,212,255,0.18);"></span>
+                    Источник по диагонали (+1)
+                </div>
+                <div class="legend-item">
+                    <span class="swatch" style="border-color: var(--col-winner); background: rgba(189,147,249,0.22);"></span>
+                    Победитель Math.max
+                </div>
+                <div class="legend-item">
+                    <span class="swatch" style="border: 2px dashed var(--col-candidate); background: rgba(127,140,154,0.12);"></span>
+                    Кандидаты (сверху/слева)
+                </div>
+                <div class="legend-item">
+                    <span class="swatch" style="border-color: var(--col-final); background: rgba(241,250,140,0.22);"></span>
+                    Итоговый ответ (return)
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const JAVA_CODE_LINES = [
+        'package org.example;',
+        '',
+        'public class LongestCommonSubsequence {',
+        '',
+        '    public static void main(String[] args) {',
+        '        String firstText = "abcde";',
+        '        String secondText = "azce";',
+        '',
+        '        int longestLength = findLongestCommonSubsequenceLength(firstText, secondText);',
+        '',
+        '        System.out.println("Первая строка: " + firstText);',
+        '        System.out.println("Вторая строка: " + secondText);',
+        '        System.out.println("Длина наибольшей общей подпоследовательности (LCS): " + longestLength);',
+        '    }',
+        '',
+        '    // Поиск длины наибольшей общей подпоследовательности (LCS).',
+        '    // В отличие от подстроки, здесь допустимы разрывы любой длины — важен только порядок символов.',
+        '    // Время: O(N * M), Память: O(N * M)',
+        '    public static int findLongestCommonSubsequenceLength(String firstText, String secondText) {',
+        '        int firstLength = firstText.length();',
+        '        int secondLength = secondText.length();',
+        '',
+        '        // Размер +1 нужен для защитного края из нулей (базовый случай: пустая строка).',
+        '        // В Java массив int заполняется нулями автоматически, поэтому отдельные циклы инициализации не нужны.',
+        '        int[][] subsequenceLengthTable = new int[firstLength + 1][secondLength + 1];',
+        '',
+        '        for (int row = 1; row <= firstLength; row++) {',
+        '            for (int col = 1; col <= secondLength; col++) {',
+        '                // Сдвиг -1 компенсирует защитный край матрицы (+1 к размеру и старт циклов с 1),',
+        '                // так как индексы символов в строках Java начинаются с 0. Нулевые границы работают только на чтение.',
+        '                char firstChar = firstText.charAt(row - 1);',
+        '                char secondChar = secondText.charAt(col - 1);',
+        '',
+        '                if (firstChar == secondChar) {',
+        '                    // Символы совпали: берем накопленный результат по диагонали (он сохранился',
+        '                    // через все прошлые разрывы) и увеличиваем длину на 1.',
+        '                    subsequenceLengthTable[row][col] = subsequenceLengthTable[row - 1][col - 1] + 1;',
+        '                } else {',
+        '                    // Символы не совпали: счетчик НЕ обнуляется.',
+        '                    // Мы переносим лучший прошлый результат дальше по таблице (как по эстафете),',
+        '                    // пропуская текущий мешающий символ. Так алгоритм «перешагивает» разрывы любой длины.',
+        '                    int withoutFirstChar = subsequenceLengthTable[row - 1][col];  // пропускаем символ первой строки (сверху)',
+        '                    int withoutSecondChar = subsequenceLengthTable[row][col - 1]; // пропускаем символ второй строки (слева)',
+        '',
+        '                    subsequenceLengthTable[row][col] = Math.max(withoutFirstChar, withoutSecondChar);',
+        '                }',
+        '            }',
+        '        }',
+        '',
+        '        // Поскольку результаты только накапливаются и не сбрасываются в 0,',
+        '        // итоговый ответ всегда находится в правом нижнем углу таблицы.',
+        '        return subsequenceLengthTable[firstLength][secondLength];',
+        '    }',
+        '}'
+    ];
+
+    let firstText = "abcde";
+    let secondText = "azce";
+    let steps = [];
+    let currentStepIndex = 0;
+    let playTimer = null;
+
+    const firstInput = document.getElementById("firstInput");
+    const secondInput = document.getElementById("secondInput");
+    const codeContainer = document.getElementById("codeContainer");
+    const stringsPanel = document.getElementById("stringsPanel");
+    const tableContainer = document.getElementById("tableContainer");
+    const stepCounter = document.getElementById("stepCounter");
+    const stepBadge = document.getElementById("stepBadge");
+    const stepDescription = document.getElementById("stepDescription");
+    const formulaBox = document.getElementById("formulaBox");
+
+    const applyBtn = document.getElementById("applyBtn");
+    const startBtn = document.getElementById("startBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const playBtn = document.getElementById("playBtn");
+    const endBtn = document.getElementById("endBtn");
+
+    function escapeHtml(str) {
+        return str
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+    }
+
+    function highlightJavaLine(rawLine) {
+        if (!rawLine) return " ";
+        const tokenRegex = /(\/\/.*)|("(?:\\.|[^"\\])*")|\b(package|public|class|static|void|int|char|new|for|if|else|return)\b|\b(String|System|Math|LongestCommonSubsequence)\b|\b(\d+)\b|\b([a-zA-Z_]\w*)(?=\s*\()/g;
+
+        let result = "";
+        let lastIndex = 0;
+        let match;
+
+        while ((match = tokenRegex.exec(rawLine)) !== null) {
+            if (match.index > lastIndex) {
+                result += escapeHtml(rawLine.slice(lastIndex, match.index));
+            }
+
+            if (match[1]) {
+                result += `<span class="tok-com">${escapeHtml(match[1])}</span>`;
+            } else if (match[2]) {
+                result += `<span class="tok-str">${escapeHtml(match[2])}</span>`;
+            } else if (match[3]) {
+                result += `<span class="tok-kw">${escapeHtml(match[3])}</span>`;
+            } else if (match[4]) {
+                result += `<span class="tok-type">${escapeHtml(match[4])}</span>`;
+            } else if (match[5]) {
+                result += `<span class="tok-num">${escapeHtml(match[5])}</span>`;
+            } else if (match[6]) {
+                result += `<span class="tok-meth">${escapeHtml(match[6])}</span>`;
+            }
+
+            lastIndex = tokenRegex.lastIndex;
+        }
+
+        if (lastIndex < rawLine.length) {
+            result += escapeHtml(rawLine.slice(lastIndex));
+        }
+
+        return result;
+    }
+
+    function renderFullCode() {
+        let html = "";
+        JAVA_CODE_LINES.forEach((line, idx) => {
+            const lineNum = idx + 1;
+            html += `<div class="code-row" data-line="${lineNum}">` +
+                `<span class="line-num">${lineNum}</span>` +
+                `<span class="line-text">${highlightJavaLine(line)}</span>` +
+                `</div>`;
+        });
+        codeContainer.innerHTML = html;
+    }
+
+    function cloneMatrix(m) {
+        return m.map(row => [...row]);
+    }
+
+    function buildSteps(s1, s2) {
+        const n = s1.length;
+        const m = s2.length;
+        const resultSteps = [];
+
+        const table = Array.from({ length: n + 1 }, (_, r) =>
+            Array.from({ length: m + 1 }, (_, c) => (r === 0 || c === 0 ? 0 : null))
+        );
+        const matchMask = Array.from({ length: n + 1 }, () =>
+            Array.from({ length: m + 1 }, () => false)
+        );
+
+        resultSteps.push({
+            type: "init",
+            row: null,
+            col: null,
+            table: cloneMatrix(table),
+            matchMask: cloneMatrix(matchMask),
+            lineHighlights: {
+                20: "active-init",
+                21: "active-init",
+                25: "active-init"
+            },
+            badgeText: "Инициализация",
+            badgeClass: "badge-init",
+            description: `Создана таблица размером (${n} + 1) x (${m} + 1). Нулевые строка и столбец образуют защитный край.`,
+            formula: `subsequenceLengthTable = new int[${n + 1}][${m + 1}]`
+        });
+
+        for (let row = 1; row <= n; row++) {
+            for (let col = 1; col <= m; col++) {
+                const c1 = s1[row - 1];
+                const c2 = s2[col - 1];
+
+                if (c1 === c2) {
+                    const diagVal = table[row - 1][col - 1];
+                    const newVal = diagVal + 1;
+                    table[row][col] = newVal;
+                    matchMask[row][col] = true;
+
+                    resultSteps.push({
+                        type: "match",
+                        row,
+                        col,
+                        c1,
+                        c2,
+                        diagVal,
+                        newVal,
+                        table: cloneMatrix(table),
+                        matchMask: cloneMatrix(matchMask),
+                        lineHighlights: {
+                            31: "active-current",
+                            32: "active-current",
+                            34: "active-match",
+                            37: "active-diag"
+                        },
+                        badgeText: "Совпадение (if)",
+                        badgeClass: "badge-match",
+                        description: `Символы '${c1}' (индекс ${row - 1}) и '${c2}' (индекс ${col - 1}) совпали. Берем диагональное значение [${row - 1}][${col - 1}] (бирюзовый) и записываем +1 в [${row}][${col}] (оранжевый).`,
+                        formula: `firstChar == secondChar ('${c1}' == '${c2}')\ntable[${row}][${col}] = table[${row - 1}][${col - 1}] + 1 = ${diagVal} + 1 = ${newVal}`
+                    });
+                } else {
+                    const topVal = table[row - 1][col];
+                    const leftVal = table[row][col - 1];
+                    const newVal = Math.max(topVal, leftVal);
+                    table[row][col] = newVal;
+
+                    resultSteps.push({
+                        type: "mismatch",
+                        row,
+                        col,
+                        c1,
+                        c2,
+                        topVal,
+                        leftVal,
+                        newVal,
+                        table: cloneMatrix(table),
+                        matchMask: cloneMatrix(matchMask),
+                        lineHighlights: {
+                            31: "active-current",
+                            32: "active-current",
+                            38: "active-candidate",
+                            42: "active-candidate",
+                            43: "active-candidate",
+                            45: "active-winner"
+                        },
+                        badgeText: "Несовпадение (else)",
+                        badgeClass: "badge-mismatch",
+                        description: `Символы '${c1}' и '${c2}' не совпали. Переносим максимум (фиолетовый) сверху [${row - 1}][${col}] или слева [${row}][${col - 1}] в текущую ячейку [${row}][${col}] (оранжевый).`,
+                        formula: `firstChar != secondChar ('${c1}' != '${c2}')\nwithoutFirstChar = ${topVal}, withoutSecondChar = ${leftVal}\ntable[${row}][${col}] = Math.max(${topVal}, ${leftVal}) = ${newVal}`
+                    });
+                }
+            }
+        }
+
+        resultSteps.push({
+            type: "done",
+            row: n,
+            col: m,
+            table: cloneMatrix(table),
+            matchMask: cloneMatrix(matchMask),
+            lineHighlights: {
+                52: "active-done"
+            },
+            badgeText: "Готово (return)",
+            badgeClass: "badge-done",
+            description: `Таблица заполнена. Итоговый ответ находится в правом нижнем углу (золотой).`,
+            formula: `return subsequenceLengthTable[${n}][${m}] -> ${table[n][m]}`
+        });
+
+        return resultSteps;
+    }
+
+    function renderStringsPanel(step) {
+        const activeRowIdx = step.row !== null && (step.type === "match" || step.type === "mismatch") ? step.row - 1 : -1;
+        const activeColIdx = step.col !== null && (step.type === "match" || step.type === "mismatch") ? step.col - 1 : -1;
+        const isMatch = step.type === "match";
+
+        let s1Html = "";
+        for (let i = 0; i < firstText.length; i++) {
+            let cls = "char-box";
+            if (i === activeRowIdx) {
+                cls += isMatch ? " matched" : " comparing";
+            }
+            s1Html += `<div class="${cls}">${escapeHtml(firstText[i])}<span class="c-idx">${i}</span></div>`;
+        }
+
+        let s2Html = "";
+        for (let j = 0; j < secondText.length; j++) {
+            let cls = "char-box";
+            if (j === activeColIdx) {
+                cls += isMatch ? " matched" : " comparing";
+            }
+            s2Html += `<div class="${cls}">${escapeHtml(secondText[j])}<span class="c-idx">${j}</span></div>`;
+        }
+
+        stringsPanel.innerHTML =
+            `<div class="string-row"><span class="string-label">firstText:</span><div class="char-boxes">${s1Html}</div></div>` +
+            `<div class="string-row"><span class="string-label">secondText:</span><div class="char-boxes">${s2Html}</div></div>`;
+    }
+
+    const ALL_LINE_CLASSES = [
+        "active-init",
+        "active-current",
+        "active-match",
+        "active-diag",
+        "active-candidate",
+        "active-winner",
+        "active-done"
+    ];
+
+    function renderStep() {
+        const step = steps[currentStepIndex];
+        const n = firstText.length;
+        const m = secondText.length;
+
+        stepCounter.textContent = `Шаг ${currentStepIndex} / ${steps.length - 1}`;
+        stepBadge.textContent = step.badgeText;
+        stepBadge.className = `badge ${step.badgeClass}`;
+        stepDescription.textContent = step.description;
+        formulaBox.textContent = step.formula;
+
+        // Индивидуальная подсветка каждой активной строки кода
+        document.querySelectorAll(".code-row").forEach(el => {
+            const lineNum = Number(el.getAttribute("data-line"));
+            el.classList.remove(...ALL_LINE_CLASSES);
+            const highlightClass = step.lineHighlights[lineNum];
+            if (highlightClass) {
+                el.classList.add(highlightClass);
+            }
+        });
+
+        renderStringsPanel(step);
+
+        // Таблица DP
+        let html = "<table><thead><tr><th></th><th>\"\"<span class='idx-sub'>col=0</span></th>";
+        for (let c = 1; c <= m; c++) {
+            let thCls = "";
+            if ((step.type === "match" || step.type === "mismatch") && c === step.col) {
+                thCls = step.type === "match" ? "header-matched" : "header-comparing";
+            }
+            html += `<th class="${thCls}">'${escapeHtml(secondText[c - 1])}'<span class='idx-sub'>col=${c} (${c - 1})</span></th>`;
+        }
+        html += "</tr></thead><tbody>";
+
+        for (let r = 0; r <= n; r++) {
+            html += "<tr>";
+            if (r === 0) {
+                html += `<th>""<span class='idx-sub'>row=0</span></th>`;
+            } else {
+                let thCls = "";
+                if ((step.type === "match" || step.type === "mismatch") && r === step.row) {
+                    thCls = step.type === "match" ? "header-matched" : "header-comparing";
+                }
+                html += `<th class="${thCls}">'${escapeHtml(firstText[r - 1])}'<span class='idx-sub'>row=${r} (${r - 1})</span></th>`;
+            }
+
+            for (let c = 0; c <= m; c++) {
+                const val = step.table[r][c];
+                const classes = [];
+
+                if (r === 0 || c === 0) {
+                    classes.push("guard-cell");
+                } else if (val === null) {
+                    classes.push("empty-cell");
+                } else {
+                    classes.push("filled-cell");
+                }
+
+                if (step.matchMask[r][c]) {
+                    classes.push("was-match");
+                }
+
+                if (step.type === "match") {
+                    if (r === step.row && c === step.col) classes.push("current-cell");
+                    if (r === step.row - 1 && c === step.col - 1) classes.push("source-diag");
+                } else if (step.type === "mismatch") {
+                    if (r === step.row && c === step.col) classes.push("current-cell");
+                    const isTop = (r === step.row - 1 && c === step.col);
+                    const isLeft = (r === step.row && c === step.col - 1);
+                    if (isTop) {
+                        classes.push(step.topVal >= step.leftVal ? "source-winner" : "source-candidate");
+                    }
+                    if (isLeft) {
+                        classes.push(step.leftVal >= step.topVal ? "source-winner" : "source-candidate");
+                    }
+                } else if (step.type === "done") {
+                    if (r === n && c === m) classes.push("final-answer");
+                }
+
+                html += `<td class="${classes.join(" ")}">${val === null ? "." : val}</td>`;
+            }
+            html += "</tr>";
+        }
+
+        html += "</tbody></table>";
+        tableContainer.innerHTML = html;
+
+        startBtn.disabled = currentStepIndex === 0;
+        prevBtn.disabled = currentStepIndex === 0;
+        nextBtn.disabled = currentStepIndex === steps.length - 1;
+        endBtn.disabled = currentStepIndex === steps.length - 1;
+    }
+
+    function stopAutoPlay() {
+        if (playTimer) {
+            clearInterval(playTimer);
+            playTimer = null;
+            playBtn.textContent = "Авто-шаг";
+        }
+    }
+
+    function init() {
+        stopAutoPlay();
+        firstText = firstInput.value.trim() || "abcde";
+        secondText = secondInput.value.trim() || "azce";
+        firstInput.value = firstText;
+        secondInput.value = secondText;
+        renderFullCode();
+        steps = buildSteps(firstText, secondText);
+        currentStepIndex = 0;
+        renderStep();
+    }
+
+    applyBtn.addEventListener("click", init);
+
+    startBtn.addEventListener("click", () => {
+        stopAutoPlay();
+        currentStepIndex = 0;
+        renderStep();
+    });
+
+    prevBtn.addEventListener("click", () => {
+        stopAutoPlay();
+        if (currentStepIndex > 0) {
+            currentStepIndex--;
+            renderStep();
+        }
+    });
+
+    nextBtn.addEventListener("click", () => {
+        stopAutoPlay();
+        if (currentStepIndex < steps.length - 1) {
+            currentStepIndex++;
+            renderStep();
+        }
+    });
+
+    endBtn.addEventListener("click", () => {
+        stopAutoPlay();
+        currentStepIndex = steps.length - 1;
+        renderStep();
+    });
+
+    playBtn.addEventListener("click", () => {
+        if (playTimer) {
+            stopAutoPlay();
+            return;
+        }
+        if (currentStepIndex === steps.length - 1) {
+            currentStepIndex = 0;
+            renderStep();
+        }
+        playBtn.textContent = "Пауза";
+        playTimer = setInterval(() => {
+            if (currentStepIndex < steps.length - 1) {
+                currentStepIndex++;
+                renderStep();
+            } else {
+                stopAutoPlay();
+            }
+        }, 700);
+    });
+
+    init();
+</script>
+</body>
+</html>

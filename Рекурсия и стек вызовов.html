@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Визуализация: Рекурсия и Стек вызовов</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 20px;
+            background-color: #121212;
+            color: #e0e0e0;
+            line-height: 1.6;
+        }
+        h2, h3 {
+            color: #ffffff;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+            margin-top: 25px;
+        }
+        .theory-block {
+            background-color: #1e1e1e;
+            border-left: 4px solid #9c27b0;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .theory-block ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+        
+        /* Layout Grid */
+        .workspace {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        /* Table Styles */
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            background-color: #1e1e1e;
+            font-size: 14px;
+        }
+        th, td {
+            border: 1px solid #333;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #2c2c2c;
+            color: #ffffff;
+        }
+        .init-phase { background-color: rgba(13, 202, 253, 0.1); }
+        .call-phase { background-color: rgba(255, 193, 7, 0.1); }
+        .return-phase { background-color: rgba(40, 167, 69, 0.1); }
+        .end-phase { background-color: rgba(220, 53, 69, 0.1); }
+
+        /* Stack Visualizer Styles */
+        .stack-panel {
+            background-color: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+        .stack-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column-reverse; /* Новые элементы добавляются наверх */
+            gap: 10px;
+            min-height: 400px;
+            border-left: 2px dashed #444;
+            border-right: 2px dashed #444;
+            border-bottom: 4px solid #666;
+            padding: 10px;
+            background-color: #121212;
+        }
+        .stack-frame {
+            border: 1px solid #444;
+            padding: 10px;
+            border-radius: 4px;
+            transition: all 0.3s;
+            background-color: #2c2c2c;
+        }
+        .stack-frame.active {
+            border-color: #0d6efd;
+            background-color: rgba(13, 110, 253, 0.2);
+            box-shadow: 0 0 10px rgba(13, 110, 253, 0.5);
+        }
+        .stack-frame.paused {
+            border-color: #555;
+            background-color: #1e1e1e;
+            opacity: 0.7;
+        }
+        .frame-title {
+            font-weight: bold;
+            font-family: monospace;
+            font-size: 15px;
+            color: #fff;
+        }
+        .frame-vars {
+            font-size: 13px;
+            color: #b3b3b3;
+            margin-top: 5px;
+        }
+        .frame-status {
+            font-size: 12px;
+            margin-top: 5px;
+            font-weight: bold;
+        }
+        .status-active { color: #28a745; }
+        .status-paused { color: #ffc107; }
+
+        /* Button & Code */
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            background-color: #0d6efd;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        button:hover { background-color: #0b5ed7; }
+        button:disabled { background-color: #495057; cursor: not-allowed; }
+
+        .code-container {
+            background-color: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 10px 0;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        .code-line {
+            padding: 2px 15px;
+            border-left: 4px solid transparent;
+            white-space: pre;
+        }
+        @keyframes flashHighlight {
+            0% { background-color: rgba(13, 110, 253, 0.6); }
+            100% { background-color: rgba(13, 110, 253, 0.25); }
+        }
+        .active-line {
+            background-color: rgba(13, 110, 253, 0.25);
+            border-left: 4px solid #0d6efd;
+            animation: flashHighlight 0.4s ease-out;
+        }
+        .kw { color: #cc7832; font-weight: bold; }
+        .type { color: #a9b7c6; }
+        .fn { color: #ffc66d; }
+        .num { color: #6897bb; }
+        .cmt { color: #808080; font-style: italic; }
+    </style>
+</head>
+<body>
+
+    <h2>Теория: Стек вызовов (Call Stack)</h2>
+    <div class="theory-block">
+        <ul>
+            <li><strong>Принцип LIFO (Last In, First Out):</strong> Последним пришел — первым ушел. Функция, вызванная последней, должна завершиться первой.</li>
+            <li><strong>Кадр стека (Stack Frame):</strong> Изолированный блок памяти. Создается при каждом вызове функции. Хранит локальные переменные (например, n) и место, куда нужно вернуть ответ.</li>
+            <li><strong>Пауза (Засыпание):</strong> Если функция A вызывает функцию B, выполнение A ставится на паузу. Ее кадр остается в памяти, ожидая ответа от B.</li>
+            <li><strong>Сворачивание стека (Pop):</strong> Когда функция достигает базового случая, она возвращает значение ожидающей функции ниже, а ее кадр уничтожается, освобождая память.</li>
+        </ul>
+    </div>
+
+    <button id="nextBtn">Начать выполнение (Шаг 1)</button>
+
+    <div class="workspace">
+        <div class="flow-panel">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Шаг</th>
+                        <th>Вызов</th>
+                        <th>n</th>
+                        <th>Действие</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+        
+        <div class="stack-panel">
+            <h3 style="margin-top:0; border:none; text-align:center;">Стек памяти (RAM)</h3>
+            <div class="stack-container" id="stackContainer">
+                <!-- Кадры стека добавляются сюда -->
+            </div>
+        </div>
+    </div>
+
+    <h3>Код программы:</h3>
+    <div class="code-container">
+<div id="line-main2" class="code-line">    <span class="type">int</span> n = <span class="num">5</span>;</div>
+<div id="line-main3" class="code-line">    <span class="type">int</span> result = <span class="fn">factorial</span>(n);</div>
+<div id="line-main4" class="code-line">    System.out.println(result);</div>
+<div class="code-line"> </div>
+<div id="line1" class="code-line"><span class="kw">public static</span> <span class="type">int</span> <span class="fn">factorial</span>(<span class="type">int</span> n) {</div>
+<div id="line3" class="code-line">    <span class="kw">if</span> (n == <span class="num">0</span> || n == <span class="num">1</span>) {</div>
+<div id="line4" class="code-line">        <span class="kw">return</span> <span class="num">1</span>;</div>
+<div id="line5" class="code-line">    }</div>
+<div id="line7" class="code-line">    <span class="kw">return</span> n * <span class="fn">factorial</span>(n - <span class="num">1</span>);</div>
+<div id="line8" class="code-line">}</div>
+    </div>
+
+    <script>
+        const steps = [
+            { 
+                step: 0, call: "main()", n: "-", action: "factorial(5)", phase: "init-phase", lines: ["line-main2", "line-main3"],
+                stackOp: "push", frameId: "main", title: "main()", vars: "n = 5", statusWait: "Ожидает factorial(5)"
+            },
+            { 
+                step: 1, call: "factorial(5)", n: 5, action: "return 5 * factorial(4)", phase: "call-phase", lines: ["line1", "line7"],
+                stackOp: "push", frameId: "f5", title: "factorial(5)", vars: "n = 5", statusWait: "Ожидает factorial(4)", waitTarget: "main"
+            },
+            { 
+                step: 2, call: "factorial(4)", n: 4, action: "return 4 * factorial(3)", phase: "call-phase", lines: ["line1", "line7"],
+                stackOp: "push", frameId: "f4", title: "factorial(4)", vars: "n = 4", statusWait: "Ожидает factorial(3)", waitTarget: "f5"
+            },
+            { 
+                step: 3, call: "factorial(3)", n: 3, action: "return 3 * factorial(2)", phase: "call-phase", lines: ["line1", "line7"],
+                stackOp: "push", frameId: "f3", title: "factorial(3)", vars: "n = 3", statusWait: "Ожидает factorial(2)", waitTarget: "f4"
+            },
+            { 
+                step: 4, call: "factorial(2)", n: 2, action: "return 2 * factorial(1)", phase: "call-phase", lines: ["line1", "line7"],
+                stackOp: "push", frameId: "f2", title: "factorial(2)", vars: "n = 2", statusWait: "Ожидает factorial(1)", waitTarget: "f3"
+            },
+            { 
+                step: 5, call: "factorial(1)", n: 1, action: "return 1;", phase: "call-phase", lines: ["line3", "line4"],
+                stackOp: "push", frameId: "f1", title: "factorial(1)", vars: "n = 1 (Базовый случай)", statusWait: "", waitTarget: "f2"
+            },
+            { 
+                step: 6, call: "Возврат в f(2)", n: 2, action: "return 2 * 1", phase: "return-phase", lines: ["line7"],
+                stackOp: "pop", popTarget: "f1", resumeTarget: "f2", resumeVars: "n = 2, получено 1"
+            },
+            { 
+                step: 7, call: "Возврат в f(3)", n: 3, action: "return 3 * 2", phase: "return-phase", lines: ["line7"],
+                stackOp: "pop", popTarget: "f2", resumeTarget: "f3", resumeVars: "n = 3, получено 2"
+            },
+            { 
+                step: 8, call: "Возврат в f(4)", n: 4, action: "return 4 * 6", phase: "return-phase", lines: ["line7"],
+                stackOp: "pop", popTarget: "f3", resumeTarget: "f4", resumeVars: "n = 4, получено 6"
+            },
+            { 
+                step: 9, call: "Возврат в f(5)", n: 5, action: "return 5 * 24", phase: "return-phase", lines: ["line7"],
+                stackOp: "pop", popTarget: "f4", resumeTarget: "f5", resumeVars: "n = 5, получено 24"
+            },
+            { 
+                step: 10, call: "main()", n: "-", action: "print(120)", phase: "end-phase", lines: ["line-main4"],
+                stackOp: "pop", popTarget: "f5", resumeTarget: "main", resumeVars: "result = 120"
+            }
+        ];
+        
+        let currentStep = 0;
+        const tableBody = document.getElementById('tableBody');
+        const stackContainer = document.getElementById('stackContainer');
+        const nextBtn = document.getElementById('nextBtn');
+
+        function highlightLines(lineIds) {
+            document.querySelectorAll('.code-line').forEach(line => line.classList.remove('active-line'));
+            lineIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    void el.offsetWidth; // trigger reflow for animation
+                    el.classList.add('active-line');
+                }
+            });
+        }
+
+        function createStackFrame(id, title, vars) {
+            const frame = document.createElement('div');
+            frame.id = 'frame-' + id;
+            frame.className = 'stack-frame active';
+            frame.innerHTML = `
+                <div class="frame-title">${title}</div>
+                <div class="frame-vars" id="vars-${id}">${vars}</div>
+                <div class="frame-status status-active" id="status-${id}">Выполняется...</div>
+            `;
+            return frame;
+        }
+
+        nextBtn.addEventListener('click', () => {
+            if (currentStep < steps.length) {
+                const s = steps[currentStep];
+                
+                // 1. Обновление таблицы Data Flow
+                const row = document.createElement('tr');
+                row.className = s.phase;
+                row.innerHTML = `<td>${s.step}</td><td><strong>${s.call}</strong></td><td>${s.n}</td><td style="font-family: monospace;">${s.action}</td>`;
+                tableBody.appendChild(row);
+                
+                // 2. Подсветка кода
+                highlightLines(s.lines);
+                
+                // 3. Управление Стеком вызовов
+                if (s.stackOp === "push") {
+                    // Ставим предыдущую функцию на паузу
+                    if (s.waitTarget) {
+                        const targetFrame = document.getElementById('frame-' + s.waitTarget);
+                        const targetStatus = document.getElementById('status-' + s.waitTarget);
+                        if (targetFrame && targetStatus) {
+                            targetFrame.className = 'stack-frame paused';
+                            targetStatus.className = 'frame-status status-paused';
+                            
+                            // Поиск текста ожидания из предыдущего шага
+                            const prevStep = steps[currentStep - 1];
+                            targetStatus.innerText = "[Пауза] " + prevStep.statusWait;
+                        }
+                    }
+                    // Добавляем новый кадр
+                    stackContainer.appendChild(createStackFrame(s.frameId, s.title, s.vars));
+                } 
+                else if (s.stackOp === "pop") {
+                    // Удаляем завершенный кадр
+                    const frameToPop = document.getElementById('frame-' + s.popTarget);
+                    if (frameToPop) frameToPop.remove();
+                    
+                    // Возобновляем ожидающую функцию
+                    if (s.resumeTarget) {
+                        const resumeFrame = document.getElementById('frame-' + s.resumeTarget);
+                        const resumeVars = document.getElementById('vars-' + s.resumeTarget);
+                        const resumeStatus = document.getElementById('status-' + s.resumeTarget);
+                        
+                        if (resumeFrame) {
+                            resumeFrame.className = 'stack-frame active';
+                            resumeVars.innerText = s.resumeVars;
+                            resumeStatus.className = 'frame-status status-active';
+                            resumeStatus.innerText = "Возобновлено (Выполняется)";
+                        }
+                    }
+                }
+                
+                currentStep++;
+                nextBtn.textContent = "Следующий шаг";
+            }
+            
+            if (currentStep === steps.length) {
+                nextBtn.disabled = true;
+                nextBtn.textContent = "Выполнение завершено";
+            }
+        });
+    </script>
+</body>
+</html>

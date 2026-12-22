@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Детальная визуализация обхода Pre-order</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        .code-font { font-family: 'JetBrains Mono', monospace; }
+
+        /* Контейнер дерева */
+        .tree-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            background-color: #1e293b;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            border: 1px solid #334155;
+        }
+
+        svg.edges {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        .edge-line {
+            stroke: #475569;
+            stroke-width: 3px;
+            transition: stroke 0.3s;
+        }
+
+        /* Узлы дерева */
+        .tree-node {
+            position: absolute;
+            width: 48px;
+            height: 48px;
+            background-color: #334155;
+            border: 3px solid #475569;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: #cbd5e1;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .tree-node.active-node {
+            background-color: #22c55e;
+            border-color: #16a34a;
+            color: #ffffff;
+            box-shadow: 0 0 15px #22c55e, inset 0 0 8px rgba(255,255,255,0.4);
+            transform: translate(-50%, -50%) scale(1.15);
+            z-index: 20;
+        }
+        .tree-node.visited-node {
+            background-color: #f97316;
+            border-color: #ea580c;
+            color: #ffffff;
+            box-shadow: 0 0 10px #f97316;
+        }
+
+        /* Узел Null (виртуальный) */
+        .tree-node.null-node {
+            background-color: #ef4444;
+            border-color: #b91c1c;
+            color: #ffffff;
+            font-size: 0.8rem;
+            box-shadow: 0 0 15px #ef4444;
+        }
+
+        .code-line {
+            padding: 0.25rem 0.5rem;
+            border-left: 4px solid transparent;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        .code-line.active-line {
+            background-color: rgba(59, 130, 246, 0.2);
+            border-left-color: #3b82f6;
+            color: #60a5fa;
+        }
+
+        .stack-frame {
+            padding: 0.5rem;
+            background-color: #334155;
+            border: 1px solid #475569;
+            border-radius: 0.375rem;
+            margin-bottom: 0.5rem;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+        }
+        .stack-frame.active-frame {
+            background-color: #1e40af;
+            border-color: #3b82f6;
+            box-shadow: 0 0 8px rgba(59, 130, 246, 0.5);
+        }
+        .stack-frame.paused-frame {
+            background-color: #475569;
+            border-color: #64748b;
+            opacity: 0.7;
+        }
+        .stack-title { font-weight: 700; color: #fff; }
+        .stack-status { font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem; }
+        .active-frame .stack-status { color: #93c5fd; }
+
+        /* Логи */
+        .log-entry {
+            padding: 0.5rem;
+            border-bottom: 1px solid #334155;
+            font-size: 0.9rem;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .log-entry.latest {
+            background-color: rgba(34, 197, 94, 0.1);
+            border-left: 3px solid #22c55e;
+            color: #e2e8f0;
+            font-weight: 600;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @media (max-width: 768px) {
+            .tree-node { width: 40px; height: 40px; font-size: 1rem; }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 flex flex-col items-center">
+
+    <header class="w-full max-w-[1400px] text-center mb-6">
+        <h1 class="text-2xl md:text-3xl font-bold mb-4 text-white">
+            Интерактивный анализ алгоритма Pre-order
+        </h1>
+        <div class="flex flex-wrap justify-center gap-4 mb-2">
+            <button id="nextBtn" class="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-semibold transition shadow-lg shadow-blue-500/30">
+                Следующий шаг
+            </button>
+            <button id="resetBtn" class="px-6 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-semibold transition">
+                Сброс
+            </button>
+        </div>
+        <div class="text-slate-400 text-sm mt-2" id="stepCounter">Шаг: 0</div>
+    </header>
+
+    <main class="w-full max-w-[1400px] grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Левая колонка: Дерево и Вывод -->
+        <div class="flex flex-col gap-6 col-span-1 lg:col-span-1">
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-xl relative">
+                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Визуализация дерева</h2>
+                <div class="tree-container" id="treeContainer">
+                    <svg class="edges" id="edgesSvg"></svg>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-xl">
+                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Консоль (Результат)</h2>
+                <div id="outputConsole" class="code-font min-h-[40px] p-3 bg-slate-900 rounded-lg text-green-400 text-lg border border-slate-700 flex items-center flex-wrap gap-2">
+                    <span class="text-slate-500 italic text-sm" id="emptyOutput">Пусто</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Центральная колонка: Код и Логи -->
+        <div class="flex flex-col gap-6 col-span-1 lg:col-span-1">
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-xl flex items-center justify-between">
+                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Текущее значение node:</h2>
+                <div class="code-font text-xl px-4 py-1 bg-slate-900 border border-slate-600 rounded-lg text-yellow-400 font-bold" id="nodeVar">
+                    -
+                </div>
+            </div>
+
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-xl">
+                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Исходный код</h2>
+                <pre class="code-font text-sm text-slate-300 bg-slate-900 p-2 rounded-lg border border-slate-700">
+<div id="line-1" class="code-line">public static void preOrder(TreeNode node) {</div>
+<div id="line-2" class="code-line">    if (node != null) {</div>
+<div id="line-3" class="code-line">        System.out.println(node.value);</div>
+<div id="line-4" class="code-line">        preOrder(node.left);</div>
+<div id="line-5" class="code-line">        preOrder(node.right);</div>
+<div id="line-6" class="code-line">    }</div>
+<div id="line-7" class="code-line">}</div></pre>
+            </div>
+
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-xl flex-grow flex flex-col h-[300px]">
+                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Лог выполнения (Что происходит?)</h2>
+                <div class="bg-slate-900 border border-slate-700 rounded-lg flex-grow overflow-y-auto text-slate-300" id="logContainer">
+                    <!-- Логи -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Правая колонка: Стек вызовов -->
+        <div class="flex flex-col col-span-1 lg:col-span-1">
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-xl h-full flex flex-col">
+                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Стек вызовов (Call Stack)</h2>
+                <p class="text-xs text-slate-500 mb-2">Стек растет сверху вниз (последний вызов внизу).</p>
+                <div class="bg-slate-900 border border-slate-700 rounded-lg p-3 flex-grow overflow-y-auto" id="callStackContainer">
+                    <div class="text-slate-500 italic text-sm text-center py-4" id="emptyStack">Стек пуст</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const treeNodesData = [
+            { id: 1, x: 50, y: 15 },
+            { id: 2, x: 25, y: 45 },
+            { id: 3, x: 75, y: 45 },
+            { id: 4, x: 12.5, y: 80 },
+            { id: 5, x: 37.5, y: 80 },
+            { id: 6, x: 62.5, y: 80 },
+            { id: 7, x: 87.5, y: 80 }
+        ];
+
+        const edgesData = [
+            { from: 1, to: 2 }, { from: 1, to: 3 },
+            { from: 2, to: 4 }, { from: 2, to: 5 },
+            { from: 3, to: 6 }, { from: 3, to: 7 }
+        ];
+
+        let executionSteps = [];
+        let currentStepIndex = 0;
+
+        // Основная логика генерации шагов алгоритма для визуализации
+        function generateAlgorithmSteps() {
+            let steps = [];
+            let callStack = [];
+            let output = [];
+            let visited = [];
+            
+            function saveState(nodeId, line, logMsg) {
+                steps.push({
+                    nodeVal: nodeId,
+                    activeLine: line,
+                    callStack: JSON.parse(JSON.stringify(callStack)),
+                    output: [...output],
+                    visitedNodes: [...visited],
+                    log: logMsg
+                });
+            }
+
+            function trace(node, parentId, branchType) {
+                const nVal = node ? node.val : 'null';
+                
+                // Шаг 1: Вход в метод
+                let context = parentId ? `(Потомок '${branchType}' узла ${parentId})` : '(Корень)';
+                callStack.push({ id: nVal, status: 'Выполняется' });
+                saveState(nVal, 1, `Вызов preOrder(node = ${nVal}) ${context}. Метод добавлен в стек вызовов.`);
+
+                // Шаг 2: Проверка if
+                saveState(nVal, 2, `Проверка условия: node (${nVal}) != null? -> ${node ? 'True (Да)' : 'False (Нет)'}.`);
+
+                if (node != null) {
+                    // Шаг 3: System.out.println
+                    visited.push(nVal);
+                    output.push(nVal);
+                    saveState(nVal, 3, `Обработка узла. Выводим значение ${nVal} в консоль.`);
+
+                    // Шаг 4: Вызов left
+                    callStack[callStack.length - 1].status = 'На паузе (ожидает завершения левой ветви)';
+                    saveState(nVal, 4, `Строка 4: Вызов preOrder для ЛЕВОГО потомка. Метод для узла ${nVal} ставится на паузу.`);
+                    trace(node.left, nVal, 'left');
+                    
+                    // Шаг: Возврат из left
+                    callStack[callStack.length - 1].status = 'Выполняется (левая ветвь завершена)';
+                    saveState(nVal, 4, `Возврат к узлу ${nVal}. Обработка ЛЕВОГО поддерева полностью завершена. Снимаем узел с паузы.`);
+
+                    // Шаг 5: Вызов right
+                    callStack[callStack.length - 1].status = 'На паузе (ожидает завершения правой ветви)';
+                    saveState(nVal, 5, `Строка 5: Вызов preOrder для ПРАВОГО потомка. Метод для узла ${nVal} снова на паузе.`);
+                    trace(node.right, nVal, 'right');
+
+                    // Шаг: Возврат из right
+                    callStack[callStack.length - 1].status = 'Выполняется (завершение)';
+                    saveState(nVal, 6, `Возврат к узлу ${nVal}. Обработка ПРАВОГО поддерева завершена. Конец блока if.`);
+                } else {
+                    saveState(nVal, null, `Базовый случай. Узел равен null, код внутри if пропускается. Завершение вызова.`);
+                }
+
+                // Шаг 7: Выход из метода
+                callStack.pop();
+                saveState(nVal, 7, `Метод для узла ${nVal} завершил работу и удаляется из стека вызовов.`);
+            }
+
+            // Создаем структуру дерева в памяти
+            const root = {
+                val: 1,
+                left: { val: 2, left: { val: 4, left: null, right: null }, right: { val: 5, left: null, right: null } },
+                right: { val: 3, left: { val: 6, left: null, right: null }, right: { val: 7, left: null, right: null } }
+            };
+
+            // Запускаем трассировку
+            trace(root, null, null);
+            
+            // Финальный шаг
+            steps.push({
+                nodeVal: '-', activeLine: null, callStack: [], output: [...output], visitedNodes: [...visited],
+                log: 'Алгоритм обхода дерева полностью завершен.', isFinished: true
+            });
+
+            return steps;
+        }
+
+        const treeContainer = document.getElementById('treeContainer');
+        const edgesSvg = document.getElementById('edgesSvg');
+
+        function renderInitialTree() {
+            edgesSvg.innerHTML = '';
+            edgesData.forEach(edge => {
+                const nodeFrom = treeNodesData.find(n => n.id === edge.from);
+                const nodeTo = treeNodesData.find(n => n.id === edge.to);
+                const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                line.setAttribute("x1", `${nodeFrom.x}%`);
+                line.setAttribute("y1", `${nodeFrom.y}%`);
+                line.setAttribute("x2", `${nodeTo.x}%`);
+                line.setAttribute("y2", `${nodeTo.y}%`);
+                line.setAttribute("class", "edge-line");
+                edgesSvg.appendChild(line);
+            });
+
+            treeNodesData.forEach(node => {
+                const div = document.createElement('div');
+                div.className = 'tree-node';
+                div.id = `treenode-${node.id}`;
+                div.style.left = `${node.x}%`;
+                div.style.top = `${node.y}%`;
+                div.innerText = node.id;
+                treeContainer.appendChild(div);
+            });
+            
+            // Динамический контейнер для null-узла
+            const nullDiv = document.createElement('div');
+            nullDiv.className = 'tree-node null-node';
+            nullDiv.id = `treenode-null`;
+            nullDiv.innerText = 'null';
+            nullDiv.style.display = 'none'; // Скрыт по умолчанию
+            treeContainer.appendChild(nullDiv);
+        }
+
+        function applyStepState(index) {
+            const step = executionSteps[index];
+            
+            // 1. Обновления счетчиков и переменных
+            document.getElementById('stepCounter').innerText = `Шаг: ${index + 1} / ${executionSteps.length}`;
+            document.getElementById('nodeVar').innerText = `node = ${step.nodeVal}`;
+
+            // 2. Подсветка кода
+            for(let i=1; i<=7; i++) {
+                document.getElementById(`line-${i}`).classList.remove('active-line');
+            }
+            if (step.activeLine !== null) {
+                document.getElementById(`line-${step.activeLine}`).classList.add('active-line');
+            }
+
+            // 3. Обновление дерева
+            treeNodesData.forEach(node => {
+                const el = document.getElementById(`treenode-${node.id}`);
+                el.className = 'tree-node'; 
+                if (step.visitedNodes.includes(node.id)) el.classList.add('visited-node');
+                if (step.nodeVal === node.id) el.classList.add('active-node');
+            });
+            
+            // Обработка виртуального узла null на дереве
+            const nullNodeEl = document.getElementById('treenode-null');
+            if (step.nodeVal === 'null') {
+                // Ищем родителя по стеку, чтобы расположить null-узел рядом
+                if (step.callStack.length > 0) {
+                    // Родитель - это предпоследний элемент в стеке перед текущим (который сейчас удален или еще есть)
+                    // Поскольку мы не сохраняем координаты null, просто отобразим его по центру снизу
+                    nullNodeEl.style.left = '50%';
+                    nullNodeEl.style.top = '90%';
+                    nullNodeEl.style.display = 'flex';
+                }
+            } else {
+                nullNodeEl.style.display = 'none';
+            }
+
+            // 4. Вывод в консоль
+            const outBox = document.getElementById('outputConsole');
+            if (step.output.length === 0) {
+                outBox.innerHTML = '<span class="text-slate-500 italic text-sm">Пусто</span>';
+            } else {
+                outBox.innerHTML = step.output.map(val => 
+                    `<span class="inline-block px-2 py-1 bg-green-900/40 border border-green-700 rounded text-green-300 font-bold">${val}</span>`
+                ).join('');
+            }
+
+            // 5. Отрисовка стека вызовов (сверху вниз, как массив, где последний добавленный - внизу списка)
+            const stackBox = document.getElementById('callStackContainer');
+            stackBox.innerHTML = '';
+            if (step.callStack.length === 0) {
+                stackBox.innerHTML = '<div class="text-slate-500 italic text-sm text-center py-4">Стек пуст</div>';
+            } else {
+                step.callStack.forEach((frame, idx) => {
+                    const div = document.createElement('div');
+                    const isActive = idx === step.callStack.length - 1; // Последний элемент в стеке - активный
+                    div.className = `stack-frame code-font ${isActive ? 'active-frame' : 'paused-frame'}`;
+                    
+                    div.innerHTML = `
+                        <div class="stack-title">preOrder(${frame.id})</div>
+                        <div class="stack-status">${isActive ? '▶ ' : '⏸ '}${frame.status}</div>
+                    `;
+                    stackBox.appendChild(div);
+                });
+            }
+
+            // 6. Добавление лога
+            const logBox = document.getElementById('logContainer');
+            // Очищаем предыдущие выделения
+            const prevLatest = logBox.querySelectorAll('.latest');
+            prevLatest.forEach(el => el.classList.remove('latest'));
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry latest';
+            logEntry.innerHTML = `<span class="text-slate-500 mr-2">[Шаг ${index + 1}]</span> ${step.log}`;
+            logBox.appendChild(logEntry);
+            
+            // Автоскролл логов вниз
+            logBox.scrollTop = logBox.scrollHeight;
+
+            // 7. Обработка окончания
+            const btn = document.getElementById('nextBtn');
+            if (step.isFinished) {
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                btn.innerText = "Завершено";
+            }
+        }
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            if (currentStepIndex < executionSteps.length - 1) {
+                currentStepIndex++;
+                applyStepState(currentStepIndex);
+            }
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            currentStepIndex = 0;
+            const btn = document.getElementById('nextBtn');
+            btn.disabled = false;
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            btn.innerText = "Следующий шаг";
+            
+            document.getElementById('logContainer').innerHTML = '';
+            
+            applyStepState(0);
+        });
+
+        window.onload = () => {
+            renderInitialTree();
+            executionSteps = generateAlgorithmSteps();
+            applyStepState(0);
+        };
+    </script>
+</body>
+</html>

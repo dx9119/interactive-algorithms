@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Визуализация: Встречные указатели (Симметрия)</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a202c;
+            color: #e2e8f0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: #2d3748;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 1000px;
+            width: 100%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        h1 { text-align: center; color: #f7fafc; margin-bottom: 5px; font-size: 26px; }
+        .subtitle { text-align: center; color: #a0aec0; margin-bottom: 25px; font-size: 15px; }
+        
+        .array-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 35px 0 25px 0;
+            padding: 35px 25px 25px 25px;
+            background: #1a202c;
+            border-radius: 12px;
+            position: relative;
+        }
+        .array-item {
+            width: 65px; height: 65px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: #4a5568;
+            border: 2px solid #718096;
+            border-radius: 8px;
+            font-size: 22px; font-weight: bold; color: #f7fafc;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+        .array-index {
+            position: absolute; bottom: -25px; font-size: 13px; color: #a0aec0; font-family: monospace;
+        }
+        
+        /* Состояния указателей */
+        .array-item.left-ptr {
+            border-color: #63b3ed; background: #2b6cb0; transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(99, 179, 237, 0.3);
+        }
+        .array-item.right-ptr {
+            border-color: #ed8936; background: #c05621; transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(237, 137, 54, 0.3);
+        }
+        .array-item.error {
+            border-color: #fc8181; background: #e53e3e;
+            box-shadow: 0 10px 15px -3px rgba(229, 62, 62, 0.4);
+            animation: shake 0.5s;
+        }
+        /* Если указатели сошлись на одном элементе (для других задач) */
+        .array-item.left-ptr.right-ptr {
+            border-color: #9f7aea; background: #6b46c1;
+        }
+        
+        /* Лейблы над указателями */
+        .ptr-label {
+            position: absolute; top: -35px; font-size: 13px; font-weight: bold;
+            padding: 3px 8px; border-radius: 4px; white-space: nowrap;
+        }
+        .left-label { background: #63b3ed; color: #1a202c; left: 50%; transform: translateX(-100%); margin-left: -2px; }
+        .right-label { background: #ed8936; color: #1a202c; left: 50%; transform: translateX(0); margin-left: 2px; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) translateY(-5px); }
+            25% { transform: translateX(-5px) translateY(-5px); }
+            75% { transform: translateX(5px) translateY(-5px); }
+        }
+
+        .mode-selector {
+            display: flex; gap: 10px; justify-content: center; margin-bottom: 15px; flex-wrap: wrap;
+        }
+        .mode-btn {
+            padding: 10px 18px; border: 1px solid #4a5568; border-radius: 8px;
+            background: #2d3748; color: #e2e8f0; cursor: pointer; transition: all 0.2s; font-size: 14px;
+        }
+        .mode-btn.active { background: #4a5568; border-color: #63b3ed; font-weight: bold; color: #63b3ed; }
+        .mode-btn:hover { background: #4a5568; }
+
+        .controls { display: flex; justify-content: center; gap: 12px; margin: 20px 0; }
+        button.ctrl {
+            padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;
+            background: #4a5568; color: white; transition: 0.2s;
+        }
+        button.ctrl:hover { background: #718096; }
+        button.ctrl.primary { background: #3182ce; }
+        button.ctrl.primary:hover { background: #2b6cb0; }
+        
+        .info-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;
+        }
+        .info-item {
+            background: #1a202c; padding: 15px; border-radius: 10px; border-left: 4px solid #63b3ed;
+        }
+        .info-item .label { font-size: 12px; color: #a0aec0; text-transform: uppercase; font-weight: bold; margin-bottom: 5px; }
+        .info-item .value { font-size: 16px; font-family: monospace; color: #f7fafc; }
+        
+        .code-block {
+            background: #000; color: #e2e8f0; padding: 20px; border-radius: 10px;
+            font-family: 'Consolas', 'Courier New', monospace; font-size: 15px; line-height: 1.5;
+            margin-top: 15px; border: 1px solid #4a5568;
+            overflow-x: auto;
+            white-space: pre-wrap; 
+        }
+        .k-type { color: #cc7832; font-weight: bold; }
+        .k-var { color: #9876aa; }
+        .k-str { color: #6a8759; }
+        .k-comment { color: #808080; font-style: italic; }
+        .k-num { color: #6897bb; }
+        .k-func { color: #ffc66d; }
+        .runtime-log { color: #f6e05e; font-weight: normal; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Визуализация: Встречные указатели</h1>
+        <p class="subtitle">Поиск симметрии и использование предела (m / 2)</p>
+        
+        <div class="mode-selector">
+            <button class="mode-btn active" data-mode="even" onclick="setMode('even')">Четная строка (m = 4)</button>
+            <button class="mode-btn" data-mode="odd" onclick="setMode('odd')">Нечетная строка (m = 3)</button>
+            <button class="mode-btn" data-mode="error" onclick="setMode('error')">Сбой порядка (Break)</button>
+        </div>
+        
+        <div class="array-container" id="arrayContainer"></div>
+        
+        <div class="controls">
+            <button class="ctrl" onclick="prevStep()">◀ Назад</button>
+            <button class="ctrl primary" onclick="nextStep()">Вперед ▶</button>
+            <button class="ctrl" onclick="resetAnimation()">⟳ Сброс</button>
+        </div>
+        
+        <div class="info-grid">
+            <div class="info-item" style="border-left-color: #63b3ed;">
+                <div class="label">Левый указатель (i)</div>
+                <div class="value" id="val-left">-</div>
+            </div>
+            <div class="info-item" style="border-left-color: #ed8936;">
+                <div class="label">Правый указатель (m - 1 - i)</div>
+                <div class="value" id="val-right">-</div>
+            </div>
+            <div class="info-item" style="grid-column: span 2; border-left-color: #48bb78;" id="status-panel">
+                <div class="label">Разбор алгоритмики</div>
+                <div class="value" id="val-explanation" style="font-family: inherit; font-size: 15px; line-height: 1.4;">-</div>
+            </div>
+        </div>
+        
+        <div class="code-block" id="codeDisplay">
+            <span class="k-comment">// Выберите режим и нажмите "Вперед"</span>
+        </div>
+    </div>
+
+    <script>
+        const datasets = {
+            'even': [1, 2, 2, 1], // Как в твоем примере
+            'odd': [1, 2, 1],     // Чтобы показать m = 3
+            'error': [1, 5, 8, 1] // Демонстрация срабатывания break
+        };
+        
+        let array = [];
+        let currentMode = 'even';
+        let steps = [];
+        let stepIdx = -1;
+        let finalIsCorrect = true;
+
+        function renderArray() {
+            const container = document.getElementById('arrayContainer');
+            container.innerHTML = '';
+            array.forEach((val, idx) => {
+                const el = document.createElement('div');
+                el.className = 'array-item';
+                el.id = `item-${idx}`;
+                el.innerHTML = `
+                    <span class="val-text">${val}</span>
+                    <div class="array-index">[${idx}]</div>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        function generateSteps() {
+            steps = [];
+            finalIsCorrect = true;
+            const m = array.length;
+            const limit = Math.floor(m / 2); // Отбрасываем остаток
+            const arrayStr = array.join(', ');
+            
+            for(let i = 0; i < limit; i++) {
+                const leftVal = array[i];
+                const rightIdx = m - 1 - i;
+                const rightVal = array[rightIdx];
+                const isMatch = (leftVal === rightVal);
+                
+                const breakHighlight = !isMatch ? '<span class="runtime-log"> // <--- Выполнение зашло сюда!</span>' : '';
+                
+                steps.push({
+                    i: i,
+                    leftIdx: i,
+                    rightIdx: rightIdx,
+                    leftVal: leftVal,
+                    rightVal: rightVal,
+                    isMatch: isMatch,
+                    m: m,
+                    explanation: isMatch 
+                        ? `Элементы равны (${leftVal} == ${rightVal}). Продолжаем цикл, сдвигая оба указателя к центру.` 
+                        : `Ошибка! ${leftVal} != ${rightVal}. Порядок нарушен, вызываем <strong>break</strong> и прерываем цикл.`,
+                    
+                    // Код теперь полностью статичен, как в исходнике. Выводятся только комментарии дебаггера.
+                    code: `<span class="k-type">int</span> m = <span class="k-num">${m}</span>; <span class="k-comment">// количество столбцов (3 или 4)</span>
+<span class="k-type">int</span>[] row = {${arrayStr}}; <span class="k-comment">// пример строки из элементов</span>
+
+<span class="k-type">boolean</span> isCorrectOrder = <span class="k-type">true</span>;
+
+<span class="k-comment">// Цикл идет ровно до середины (m / 2)</span>
+<span class="k-type">for</span> (<span class="k-type">int</span> i = <span class="k-num">0</span>; i < m / <span class="k-num">2</span>; i++) {
+    <span class="k-type">int</span> leftElement = row[i];              <span class="runtime-log">// [Debug] i=${i} -> результат: ${leftVal}</span>
+    <span class="k-type">int</span> rightElement = row[m - <span class="k-num">1</span> - i];     <span class="runtime-log">// [Debug] индекс ${rightIdx} -> результат: ${rightVal}</span>
+
+    <span class="k-comment">// Здесь ваша логика проверки (например, проверка на палиндром)</span>
+    <span class="k-type">if</span> (leftElement != rightElement) { <span class="runtime-log">// [Debug] ${leftVal} != ${rightVal} это ${!isMatch}</span>
+        isCorrectOrder = <span class="k-type">false</span>;
+        <span class="k-type">break</span>; <span class="k-comment">// порядок нарушен, дальше можно не проверять</span>${breakHighlight}
+    }
+}`
+                });
+                
+                if (!isMatch) {
+                    finalIsCorrect = false;
+                    break; 
+                }
+            }
+        }
+
+        function updateUI() {
+            document.querySelectorAll('.array-item').forEach(el => {
+                el.className = 'array-item';
+                const label = el.querySelectorAll('.ptr-label');
+                label.forEach(l => l.remove());
+            });
+            
+            const panel = document.getElementById('status-panel');
+            panel.style.borderLeftColor = '#48bb78';
+
+            if (stepIdx >= 0 && stepIdx < steps.length) {
+                const step = steps[stepIdx];
+                
+                const leftEl = document.getElementById(`item-${step.leftIdx}`);
+                const rightEl = document.getElementById(`item-${step.rightIdx}`);
+                
+                leftEl.classList.add('left-ptr');
+                leftEl.innerHTML += `<div class="ptr-label left-label">i=${step.leftIdx}</div>`;
+                
+                if (step.leftIdx !== step.rightIdx) {
+                    rightEl.classList.add('right-ptr');
+                    rightEl.innerHTML += `<div class="ptr-label right-label">${step.m}-1-${step.i}</div>`;
+                }
+
+                if (!step.isMatch) {
+                    leftEl.classList.add('error');
+                    rightEl.classList.add('error');
+                    panel.style.borderLeftColor = '#e53e3e';
+                }
+
+                document.getElementById('val-left').innerHTML = `row[${step.leftIdx}] = <span class="k-num">${step.leftVal}</span>`;
+                document.getElementById('val-right').innerHTML = `row[${step.rightIdx}] = <span class="k-num">${step.rightVal}</span>`;
+                document.getElementById('val-explanation').innerHTML = step.explanation;
+                document.getElementById('codeDisplay').innerHTML = step.code;
+                
+            } else if (stepIdx >= steps.length) {
+                document.getElementById('val-left').innerText = '-';
+                document.getElementById('val-right').innerText = '-';
+                
+                if (finalIsCorrect) {
+                    const centerMsg = (array.length % 2 !== 0) 
+                        ? `Обрати внимание: центральный элемент (индекс ${Math.floor(array.length/2)}) в цикл не попал, так как m/2 отбросило остаток. Это математически правильно!`
+                        : `Все пары успешно проверены.`;
+                    document.getElementById('val-explanation').innerHTML = `Цикл штатно завершен (достигли предела m/2). Массив симметричен. ${centerMsg}`;
+                    document.getElementById('codeDisplay').innerHTML = `<span class="k-comment">// Дебаг завершен. Итоговое значение isCorrectOrder = true</span>`;
+                } else {
+                    panel.style.borderLeftColor = '#e53e3e';
+                    document.getElementById('val-explanation').innerHTML = `Цикл прерван оператором <strong>break</strong>. Дальнейшие проверки отменены, так как порядок уже гарантированно нарушен.`;
+                    document.getElementById('codeDisplay').innerHTML = `<span class="k-comment">// Дебаг прерван. Итоговое значение isCorrectOrder = false</span>`;
+                }
+            }
+        }
+
+        function nextStep() {
+            if (stepIdx < steps.length) { stepIdx++; updateUI(); }
+        }
+
+        function prevStep() {
+            if (stepIdx > -1) { stepIdx--; stepIdx === -1 ? resetUI() : updateUI(); }
+        }
+
+        function resetUI() {
+            stepIdx = -1;
+            document.querySelectorAll('.array-item').forEach(el => {
+                el.className = 'array-item';
+                const label = el.querySelectorAll('.ptr-label');
+                label.forEach(l => l.remove());
+            });
+            document.getElementById('val-left').innerText = '-';
+            document.getElementById('val-right').innerText = '-';
+            document.getElementById('val-explanation').innerText = '-';
+            document.getElementById('status-panel').style.borderLeftColor = '#48bb78';
+            document.getElementById('codeDisplay').innerHTML = `<span class="k-comment">// Нажмите "Вперед" для запуска дебаггера</span>`;
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            array = datasets[mode];
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`[data-mode="${mode}"]`).classList.add('active');
+            renderArray();
+            generateSteps();
+            resetUI();
+        }
+
+        // Инициализация
+        setMode('even');
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') nextStep();
+            else if (e.key === 'ArrowLeft') prevStep();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Префиксное дерево (Trie): Пошаговое руководство</title>
+    <style>
+        :root {
+            --bg-color: #f4f4f9;
+            --text-color: #333;
+            --accent-color: #0056b3;
+            --border-color: #ccc;
+            --code-bg: #282c34;
+            --code-text: #abb2bf;
+            --keyword: #c678dd;
+            --function: #61afef;
+            --comment: #5c6370;
+            --number: #d19a66;
+            --type: #e5c07b;
+            --operator: #56b6c2;
+            --highlight-bg: rgba(97, 175, 239, 0.3);
+            --highlight-border: #61afef;
+            --word-end-color: #98c379;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 8px 16px;
+            cursor: pointer;
+            border: none;
+            background-color: white;
+            color: var(--accent-color);
+            font-weight: bold;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        button:disabled {
+            background-color: #aaa;
+            color: #666;
+            cursor: not-allowed;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: #e0e0e0;
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .explanation-panel {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid var(--border-color);
+            background: white;
+            font-size: 1.05rem;
+            line-height: 1.5;
+        }
+
+        .code-panel {
+            flex: 1.5;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--code-bg);
+            overflow: hidden;
+        }
+
+        .visualization-area {
+            height: 420px;
+            background-color: #1e2227;
+            border-bottom: 2px solid #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            color: white;
+            box-sizing: border-box;
+        }
+
+        .code-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            margin: 0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--code-text);
+        }
+
+        .section-title {
+            color: var(--accent-color);
+            border-bottom: 2px solid var(--accent-color);
+            padding-bottom: 5px;
+            margin-top: 0;
+        }
+
+        .qa-block {
+            margin-bottom: 15px;
+            padding-left: 12px;
+            border-left: 4px solid var(--accent-color);
+            background-color: #f9f9fc;
+            padding: 12px;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .qa-block strong {
+            display: block;
+            color: #222;
+            margin-bottom: 6px;
+            font-size: 1.05rem;
+        }
+
+        .kw { color: var(--keyword); }
+        .fn { color: var(--function); }
+        .cm { color: var(--comment); font-style: italic; }
+        .nu { color: var(--number); }
+        .tp { color: var(--type); }
+        .op { color: var(--operator); }
+
+        .line-number {
+            color: #4b5263;
+            margin-right: 15px;
+            user-select: none;
+            display: inline-block;
+            width: 25px;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1 id="step-title">Префиксное дерево (Trie)</h1>
+        <div class="controls">
+            <button id="btn-prev" onclick="changeStep(-1)" disabled>Назад</button>
+            <span style="align-self: center; font-weight: bold;" id="step-counter">1 / 5</span>
+            <button id="btn-next" onclick="changeStep(1)">Вперед</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <div class="explanation-panel" id="explanation-content"></div>
+        <div class="code-panel">
+            <div class="visualization-area" id="visualization-content"></div>
+            <pre class="code-area" id="code-content"></pre>
+        </div>
+    </div>
+
+    <script>
+        const trieNodes = [
+            { id: 'root', char: 'root', x: 400, y: 50, isEnd: false },
+            
+            // Левая ветка: app, apple
+            { id: 'a', char: 'a', x: 250, y: 110, isEnd: false },
+            { id: 'p1', char: 'p', x: 250, y: 170, isEnd: false },
+            { id: 'p2', char: 'p', x: 250, y: 230, isEnd: true }, // app
+            { id: 'l', char: 'l', x: 250, y: 290, isEnd: false },
+            { id: 'e', char: 'e', x: 250, y: 350, isEnd: true },  // apple
+            
+            // Правая ветка: car, cat
+            { id: 'c', char: 'c', x: 550, y: 110, isEnd: false },
+            { id: 'a2', char: 'a', x: 550, y: 170, isEnd: false },
+            { id: 'r', char: 'r', x: 480, y: 240, isEnd: true },  // car
+            { id: 't', char: 't', x: 620, y: 240, isEnd: true }   // cat
+        ];
+        
+        const trieEdges = [
+            { from: 'root', to: 'a' },
+            { from: 'a', to: 'p1' },
+            { from: 'p1', to: 'p2' },
+            { from: 'p2', to: 'l' },
+            { from: 'l', to: 'e' },
+            
+            { from: 'root', to: 'c' },
+            { from: 'c', to: 'a2' },
+            { from: 'a2', to: 'r' },
+            { from: 'a2', to: 't' }
+        ];
+
+        const stepsData = [
+            {
+                title: "Шаг 1: Концепция и структура узла",
+                explanation: `
+                    <h2 class="section-title">Ветвящееся дерево префиксов</h2>
+                    <div class="qa-block">
+                        <strong>Проблема:</strong>
+                        Хранить слова как независимые строки — это колоссальный расход памяти. Если у нас есть слова «app», «apple», «car» и «cat», буквы в них часто повторяются на одних и тех же позициях.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что делает Trie:</strong>
+                        Посмотрите на визуализацию. Алгоритм строит общий ствол для слов с одинаковым началом. Для слов «car» и «cat» он не создает две отдельные цепочки. Он прокладывает один путь <code>c -> a</code>, и только после буквы 'a' дорога разветвляется на 'r' и 't'. 
+                    </div>
+                    <div class="qa-block">
+                        <strong>Флаг isEndOfWord (важнейшая часть):</strong>
+                        Обратите внимание на зеленые вывески «КОНЕЦ СЛОВА» на схеме. Они стоят на узлах 'r' (car), 't' (cat), 'p' (app) и 'e' (apple). 
+                        <br><br>
+                        Зачем они нужны? Если мы будем искать слово "ca", мы дойдем до узла 'a'. Но на нем написано «транзит». Это значит, что "ca" — не самостоятельное слово в нашем словаре, а лишь кусок других слов. Переменная <code>isEndOfWord</code> в коде как раз и является этой вывеской, позволяющей отличить реальное слово от транзитного пути.
+                    </div>
+                `,
+                code: `
+<span class="line-number">01</span><span class="kw">package</span> org.example;
+<span class="line-number">02</span>
+<span class="line-number">03</span><span class="kw">import</span> java.util.HashMap;
+<span class="line-number">04</span><span class="kw">import</span> java.util.Map;
+<span class="line-number">05</span>
+<span class="line-number">06</span><span class="kw">public class</span> <span class="tp">x01_SimpleTrie</span> {
+<span class="line-number">07</span>
+<span class="line-number">08</span>  <span class="kw">static class</span> <span class="tp">TrieNode</span> {
+<span class="line-number">09</span>    
+<span class="line-number">10</span>    <span class="cm">// Что делаем: Создаем развилку дорог. Ключ — следующая буква, Значение — следующая станция.</span>
+<span class="line-number">11</span>    <span class="cm">// Зачем делаем: Чтобы от текущей станции (буквы) можно было поехать дальше.</span>
+<span class="line-number">12</span>    <span class="cm">// Что нам это дает: Быстрый переход по конкретной букве (O(1)) вглубь дерева.</span>
+<span class="line-number">13</span>    <span class="tp">Map</span><<span class="tp">Character</span>, <span class="tp">TrieNode</span>> children <span class="op">=</span> <span class="kw">new</span> <span class="tp">HashMap</span><>();
+<span class="line-number">14</span>
+<span class="line-number">15</span>    <span class="cm">// Что делаем: Вводим флаг "Конечная остановка".</span>
+<span class="line-number">16</span>    <span class="cm">// Зачем делаем: Чтобы отличать транзитные буквы (ствол дерева)</span>
+<span class="line-number">17</span>    <span class="cm">// от букв, на которых реально заканчивается полноценное слово.</span>
+<span class="line-number">18</span>    <span class="kw">boolean</span> isEndOfWord;
+<span class="line-number">19</span>  }
+                `,
+                visibleNodes: ['root', 'a', 'p1', 'p2', 'l', 'e', 'c', 'a2', 'r', 't'],
+                activeNodes: [],
+                showEndFlags: true // Сразу показываем флаги, чтобы визуализация соответствовала тексту
+            },
+            {
+                title: "Шаг 2: Вставка слова (Insert)",
+                explanation: `
+                    <h2 class="section-title">Прокладка маршрута</h2>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Допустим, слово "car" уже есть в дереве (правая ветка). Мы добавляем слово "cat". 
+                        <br>Метод <code>insert</code> разбивает "cat" на буквы и стартует от корня. 
+                        <br>1. Буква 'c': путь уже проложен? Да. Идем туда.
+                        <br>2. Буква 'a': путь проложен? Да. Идем туда.
+                        <br>3. Буква 't': от узла 'a' есть путь 't'? Нет. Строим новую станцию 't' и вешаем на нее вывеску финиша.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        Новые узлы (занимающие память) создаются ТОЛЬКО тогда, когда добавляемое слово отклоняется от уже существующих в дереве префиксов.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Итог:</strong>
+                        Максимально эффективное добавление. Мы переиспользуем старые маршруты, экономя огромное количество оперативной памяти.
+                    </div>
+                `,
+                code: `
+<span class="line-number">20</span>  <span class="kw">static class</span> <span class="tp">Trie</span> {
+<span class="line-number">21</span>    
+<span class="line-number">22</span>    <span class="cm">// Стартовая точка (пустая). Из нее ветвятся все первые буквы.</span>
+<span class="line-number">23</span>    <span class="kw">private</span> <span class="tp">TrieNode</span> root <span class="op">=</span> <span class="kw">new</span> <span class="tp">TrieNode</span>();
+<span class="line-number">24</span>
+<span class="line-number">25</span>    <span class="kw">public void</span> <span class="fn">insert</span>(<span class="tp">String</span> word) {
+<span class="line-number">26</span>      <span class="tp">TrieNode</span> current <span class="op">=</span> root;
+<span class="line-number">27</span>      
+<span class="line-number">28</span>      <span class="kw">for</span> (<span class="kw">char</span> ch : word.<span class="fn">toCharArray</span>()) {
+<span class="line-number">29</span>        <span class="cm">// Что делаем: Если для буквы нет станции - создаем новую. Иначе используем готовую.</span>
+<span class="line-number">30</span>        <span class="cm">// Зачем делаем: Чтобы проложить путь только там, где его не хватало.</span>
+<span class="line-number">31</span>        current <span class="op">=</span> current.children.<span class="fn">computeIfAbsent</span>(ch, k <span class="op">-></span> <span class="kw">new</span> <span class="tp">TrieNode</span>());
+<span class="line-number">32</span>      }
+<span class="line-number">33</span>      
+<span class="line-number">34</span>      <span class="cm">// Что делаем: Включаем "вывеску" финиша на последней станции слова.</span>
+<span class="line-number">35</span>      current.isEndOfWord <span class="op">=</span> <span class="kw">true</span>;
+<span class="line-number">36</span>    }
+                `,
+                visibleNodes: ['root', 'a', 'p1', 'p2', 'l', 'e', 'c', 'a2', 'r', 't'],
+                activeNodes: ['root', 'c', 'a2', 'r', 't'], // Подсвечиваем правую ветку (car/cat)
+                showEndFlags: true
+            },
+            {
+                title: "Шаг 3: Поиск (Search)",
+                explanation: `
+                    <h2 class="section-title">Чтение по указателям</h2>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Метод <code>searchNode</code> работает как навигатор. Ему дают слово (например, "apple"), и он едет по развилкам: корень -> a -> p -> p -> l -> e. 
+                        Если на каком-то этапе нужной дороги нет, он возвращает <code>null</code>.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        Поиск прерывается моментально, как только мы свернули в тупик. Если мы ищем слово "dog", алгоритм запнется на корне (так как ветки 'd' нет) и сразу остановится.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Итог:</strong>
+                        Нам не нужно перебирать миллионы слов. Скорость поиска зависит исключительно от длины самого искомого слова (O(L)).
+                    </div>
+                `,
+                code: `
+<span class="line-number">38</span>    <span class="kw">public boolean</span> <span class="fn">search</span>(<span class="tp">String</span> word) {
+<span class="line-number">39</span>      <span class="tp">TrieNode</span> node <span class="op">=</span> <span class="fn">searchNode</span>(word);
+<span class="line-number">40</span>      <span class="kw">return</span> node <span class="op">!=</span> <span class="kw">null</span> <span class="op">&&</span> node.isEndOfWord;
+<span class="line-number">41</span>    }
+<span class="line-number">42</span>
+<span class="line-number">43</span>    <span class="kw">private</span> <span class="tp">TrieNode</span> <span class="fn">searchNode</span>(<span class="tp">String</span> word) {
+<span class="line-number">44</span>      <span class="tp">TrieNode</span> current <span class="op">=</span> root;
+<span class="line-number">45</span>      
+<span class="line-number">46</span>      <span class="kw">for</span> (<span class="kw">char</span> ch : word.<span class="fn">toCharArray</span>()) {
+<span class="line-number">47</span>        <span class="cm">// Что делаем: Проверяем, существует ли переход по нужной букве.</span>
+<span class="line-number">48</span>        <span class="cm">// Зачем делаем: Если пути нет, значит слова точно нет.</span>
+<span class="line-number">49</span>        <span class="kw">if</span> (<span class="op">!</span>current.children.<span class="fn">containsKey</span>(ch)) {
+<span class="line-number">50</span>          <span class="kw">return null</span>; <span class="cm">// Мгновенно прерываем поиск</span>
+<span class="line-number">51</span>        }
+<span class="line-number">52</span>        <span class="cm">// Переходим на следующую станцию</span>
+<span class="line-number">53</span>        current <span class="op">=</span> current.children.<span class="fn">get</span>(ch);
+<span class="line-number">54</span>      }
+<span class="line-number">55</span>      
+<span class="line-number">56</span>      <span class="cm">// Возвращаем станцию последней найденной буквы</span>
+<span class="line-number">57</span>      <span class="kw">return</span> current;
+<span class="line-number">58</span>    }
+<span class="line-number">59</span>  }
+                `,
+                visibleNodes: ['root', 'a', 'p1', 'p2', 'l', 'e', 'c', 'a2', 'r', 't'],
+                activeNodes: ['root', 'a', 'p1', 'p2', 'l', 'e'], // Поиск успешного apple
+                showEndFlags: true
+            },
+            {
+                title: "Шаг 4: Проверка вывески (isEndOfWord)",
+                explanation: `
+                    <h2 class="section-title">Транзит или конечное слово?</h2>
+                    <div class="qa-block">
+                        <strong>Проблема:</strong>
+                        Посмотрите на узел 'a' в правой ветке (<code>c -> a</code>). Путь до него существует, так как он часть слов "car" и "cat". Если мы попросим найти слово "ca", метод <code>searchNode</code> успешно вернет этот узел 'a'. Но ведь мы не добавляли слово "ca" в базу!
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Основной метод <code>search</code> не верит просто наличию маршрута. Он строго проверяет флажок: <code>node.isEndOfWord == true</code>.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        На узле 'a' нет зеленой вывески "КОНЕЦ СЛОВА". Значит, это просто транзитная станция (префикс). Метод вернет <code>false</code>. А вот на узлах 'r' (car), 't' (cat) и 'p' (app) вывески есть — это самостоятельные слова.
+                    </div>
+                `,
+                code: `
+<span class="line-number">38</span>    <span class="kw">public boolean</span> <span class="fn">search</span>(<span class="tp">String</span> word) {
+<span class="line-number">39</span>      <span class="cm">// Получаем узел, на котором закончился маршрут</span>
+<span class="line-number">40</span>      <span class="tp">TrieNode</span> node <span class="op">=</span> <span class="fn">searchNode</span>(word);
+<span class="line-number">41</span>      
+<span class="line-number">42</span>      <span class="cm">// Что делаем: Требуем, чтобы узел не просто существовал, но и имел вывеску финиша.</span>
+<span class="line-number">43</span>      <span class="cm">// Зачем делаем: Чтобы отсеять запросы вроде "ca" или "ap", которые являются</span>
+<span class="line-number">44</span>      <span class="cm">// лишь транзитными участками (префиксами) более длинных слов.</span>
+<span class="line-number">45</span>      <span class="cm">// Что нам это дает: Идеальную точность поиска самостоятельных слов.</span>
+<span class="line-number">46</span>      <span class="kw">return</span> node <span class="op">!=</span> <span class="kw">null</span> <span class="op">&&</span> node.isEndOfWord;
+<span class="line-number">47</span>    }
+                `,
+                visibleNodes: ['root', 'a', 'p1', 'p2', 'l', 'e', 'c', 'a2', 'r', 't'],
+                activeNodes: ['root', 'c', 'a2'], // Показываем транзитный поиск "ca"
+                showEndFlags: true
+            },
+            {
+                title: "Шаг 5: Практический тест",
+                explanation: `
+                    <h2 class="section-title">Проверка в коде</h2>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Создается дерево. Код добавляет "apple" (создавая левую ветку до конца) и "app" (просто вешая вывеску окончания на промежуточный узел 'p', который уже был проложен).
+                    </div>
+                    <div class="qa-block">
+                        <strong>Итог проверок:</strong>
+                        <ul>
+                            <li><code>search("apple")</code> -> true (дошли до 'e', вывеска есть).</li>
+                            <li><code>search("app")</code> -> true (дошли до 'p', вывеска есть).</li>
+                            <li><code>search("ap")</code> -> false (дошли до 'p', дорога есть, но вывески финиша на ней нет — это транзит).</li>
+                        </ul>
+                    </div>
+                `,
+                code: `
+<span class="line-number">61</span>  <span class="kw">public static void</span> <span class="fn">main</span>(<span class="tp">String</span>[] args) {
+<span class="line-number">62</span>
+<span class="line-number">63</span>    <span class="kw">var</span> tr <span class="op">=</span> <span class="kw">new</span> <span class="tp">Trie</span>();
+<span class="line-number">64</span>
+<span class="line-number">65</span>    <span class="cm">// Строим длинную ветку (налево) и вешаем вывеску на 'e'</span>
+<span class="line-number">66</span>    tr.<span class="fn">insert</span>(<span class="st">"apple"</span>);
+<span class="line-number">67</span>
+<span class="line-number">68</span>    <span class="cm">// Идем по готовой ветке и просто вешаем вывеску на 'p'</span>
+<span class="line-number">69</span>    tr.<span class="fn">insert</span>(<span class="st">"app"</span>);
+<span class="line-number">70</span>
+<span class="line-number">71</span>    <span class="cm">// Проверки:</span>
+<span class="line-number">72</span>    <span class="tp">System</span>.out.<span class="fn">println</span>(tr.<span class="fn">search</span>(<span class="st">"apple"</span>)); <span class="cm">// true (финиш есть)</span>
+<span class="line-number">73</span>    <span class="tp">System</span>.out.<span class="fn">println</span>(tr.<span class="fn">search</span>(<span class="st">"app"</span>));   <span class="cm">// true (финиш есть)</span>
+<span class="line-number">74</span>    
+<span class="line-number">75</span>    <span class="cm">// false: мы дойдем до буквы 'p', но вывески там нет (транзит)</span>
+<span class="line-number">76</span>    <span class="tp">System</span>.out.<span class="fn">println</span>(tr.<span class="fn">search</span>(<span class="st">"ap"</span>));    
+<span class="line-number">77</span>  }
+<span class="line-number">78</span>}
+                `,
+                visibleNodes: ['root', 'a', 'p1', 'p2', 'l', 'e', 'c', 'a2', 'r', 't'],
+                activeNodes: ['root', 'a', 'p1', 'p2', 'l', 'e'], 
+                showEndFlags: true
+            }
+        ];
+
+        let currentStep = 0;
+
+        function drawTrieSVG(visibleNodes, activeNodes, showEndFlags) {
+            let svg = '<svg viewBox="0 0 800 420" width="100%" height="420">';
+            
+            // Отрисовка линий (ребер)
+            trieEdges.forEach(edge => {
+                if (visibleNodes.includes(edge.from) && visibleNodes.includes(edge.to)) {
+                    let fromNode = trieNodes.find(n => n.id === edge.from);
+                    let toNode = trieNodes.find(n => n.id === edge.to);
+                    
+                    let isActive = activeNodes.includes(edge.from) && activeNodes.includes(edge.to);
+                    let stroke = isActive ? "var(--highlight-border)" : "#5c6370";
+                    let width = isActive ? "4" : "2";
+
+                    svg += `<line x1="${fromNode.x}" y1="${fromNode.y}" x2="${toNode.x}" y2="${toNode.y}" stroke="${stroke}" stroke-width="${width}"/>`;
+                }
+            });
+
+            // Отрисовка узлов
+            trieNodes.forEach(node => {
+                if (visibleNodes.includes(node.id)) {
+                    let isActive = activeNodes.includes(node.id);
+                    let isEnd = showEndFlags && node.isEnd;
+                    
+                    let fillColor = isActive ? "var(--highlight-bg)" : "#3e4451";
+                    let strokeColor = isActive ? "var(--highlight-border)" : "#282c34";
+                    let strokeWidth = isActive ? "3" : "2";
+                    let radius = 22;
+                    
+                    let textChar = node.char === 'root' ? '*' : node.char;
+
+                    // Если это конец слова, рисуем двойной яркий контур (внешний круг)
+                    if (isEnd) {
+                        svg += `<circle cx="${node.x}" cy="${node.y}" r="28" fill="none" stroke="var(--word-end-color)" stroke-width="2" stroke-dasharray="4 2"/>`;
+                        strokeColor = "var(--word-end-color)";
+                        strokeWidth = "3";
+                    }
+
+                    // Основной круг узла
+                    svg += `<circle cx="${node.x}" cy="${node.y}" r="${radius}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/>`;
+                    
+                    // Текст внутри узла
+                    svg += `<text x="${node.x}" y="${node.y + 6}" fill="white" font-size="18" font-family="monospace" font-weight="bold" text-anchor="middle">${textChar}</text>`;
+                    
+                    // Явная текстовая вывеска над узлом
+                    if (isEnd) {
+                        svg += `<rect x="${node.x - 46}" y="${node.y - 48}" width="92" height="18" rx="4" fill="#2c313a" stroke="var(--word-end-color)" stroke-width="1"/>`;
+                        svg += `<text x="${node.x}" y="${node.y - 36}" fill="var(--word-end-color)" font-size="10" font-family="sans-serif" font-weight="bold" text-anchor="middle">КОНЕЦ СЛОВА</text>`;
+                    } else if (showEndFlags && node.id !== 'root') {
+                        // Подпись транзита
+                        svg += `<text x="${node.x}" y="${node.y - 32}" fill="#5c6370" font-size="10" font-family="sans-serif" text-anchor="middle">транзит</text>`;
+                    }
+                }
+            });
+
+            svg += '</svg>';
+            return svg;
+        }
+
+        function updateUI() {
+            const step = stepsData[currentStep];
+            
+            document.getElementById('step-title').innerText = step.title;
+            document.getElementById('explanation-content').innerHTML = step.explanation;
+            document.getElementById('code-content').innerHTML = step.code;
+            document.getElementById('step-counter').innerText = `${currentStep + 1} / ${stepsData.length}`;
+            
+            const visDiv = document.getElementById('visualization-content');
+            visDiv.innerHTML = drawTrieSVG(step.visibleNodes, step.activeNodes, step.showEndFlags);
+
+            document.getElementById('btn-prev').disabled = currentStep === 0;
+            document.getElementById('btn-next').disabled = currentStep === stepsData.length - 1;
+        }
+
+        function changeStep(direction) {
+            currentStep += direction;
+            if (currentStep < 0) currentStep = 0;
+            if (currentStep >= stepsData.length) currentStep = stepsData.length - 1;
+            updateUI();
+        }
+
+        // Инициализация
+        updateUI();
+    </script>
+</body>
+</html>

@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trapping Rain Water — визуализация</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: #0b1120;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 24px 16px;
+    display: flex;
+    justify-content: center;
+  }
+  .app { width: 100%; max-width: 1000px; }
+
+  h1 { font-size: 22px; font-weight: 700; color: #f1f5f9; margin-bottom: 4px; }
+  .subtitle { font-size: 14px; color: #94a3b8; margin-bottom: 18px; }
+
+  .panel {
+    background: #1e293b;
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    border: 1px solid #334155;
+  }
+
+  /* ---------- CHART ---------- */
+  .chart-panel { position: relative; padding-bottom: 12px; }
+
+  .chart-wrapper { margin: 0 16px; }
+
+  .chart-area {
+    position: relative;
+    height: 300px;
+    margin-bottom: 44px;
+  }
+
+  .chart-bars {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .col { flex: 1; position: relative; height: 100%; }
+
+  .bar-stack {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  .bar {
+    width: 100%;
+    background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+    border-radius: 6px 6px 0 0;
+    position: relative;
+    transition: height 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+                background 0.3s;
+  }
+  .bar.active {
+    background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  }
+
+  .bar-label {
+    position: absolute;
+    top: 50%; left: 0; right: 0;
+    transform: translateY(-50%);
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #e2e8f0;
+    pointer-events: none;
+  }
+
+  .water {
+    width: 100%;
+    background: linear-gradient(180deg, rgba(56,189,248,0.75) 0%, rgba(14,165,233,0.85) 100%);
+    position: relative;
+    transition: height 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.3s;
+    overflow: hidden;
+  }
+  .water.active {
+    background: linear-gradient(180deg, rgba(56,189,248,0.95) 0%, rgba(14,165,233,1) 100%);
+    box-shadow: 0 0 14px rgba(56,189,248,0.8);
+  }
+
+  .water-label {
+    position: absolute;
+    top: 50%; left: 0; right: 0;
+    transform: translateY(-50%);
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #e0f2fe;
+    pointer-events: none;
+  }
+
+  /* Horizontal max lines */
+  .hline {
+    position: absolute;
+    height: 2px;
+    pointer-events: none;
+    z-index: 10;
+    transition: bottom 0.35s;
+  }
+  .hline.left-max {
+    left: 0; width: 50%;
+    background: repeating-linear-gradient(90deg, #22c55e 0 8px, transparent 8px 14px);
+  }
+  .hline.right-max {
+    right: 0; width: 50%;
+    background: repeating-linear-gradient(90deg, #ef4444 0 8px, transparent 8px 14px);
+  }
+  .hline-label {
+    position: absolute;
+    top: -20px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .left-max .hline-label { left: 0; background: #166534; color: #86efac; }
+  .right-max .hline-label { right: 0; background: #7f1d1d; color: #fca5a5; }
+
+  /* Pointer arrows */
+  .ptr {
+    position: absolute;
+    bottom: -16px;
+    width: 0; height: 0;
+    border-left: 9px solid transparent;
+    border-right: 9px solid transparent;
+    border-bottom: 12px solid #22c55e;
+    transform: translateX(-50%);
+    transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 20;
+    pointer-events: none;
+  }
+  .ptr.right { border-bottom-color: #ef4444; }
+
+  /* Index labels */
+  .index-row {
+    display: flex;
+    gap: 10px;
+  }
+  .index-label {
+    flex: 1;
+    text-align: center;
+    font-size: 12px;
+    color: #94a3b8;
+    padding: 5px 0;
+    border-radius: 5px;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+  }
+  .index-label.left-pointer {
+    background: #14532d;
+    color: #86efac;
+    font-weight: 700;
+    border-color: #22c55e;
+  }
+  .index-label.right-pointer {
+    background: #7f1d1d;
+    color: #fca5a5;
+    font-weight: 700;
+    border-color: #ef4444;
+  }
+  .index-label.both-pointers {
+    background: linear-gradient(90deg, #14532d 50%, #7f1d1d 50%);
+    color: #fff;
+    font-weight: 700;
+    border-color: #94a3b8;
+  }
+  .index-label.active {
+    box-shadow: 0 0 0 2px #fbbf24;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 14px;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; }
+  .swatch.bar { background: linear-gradient(180deg, #64748b, #475569); }
+  .swatch.water { background: linear-gradient(180deg, rgba(56,189,248,0.75), rgba(14,165,233,0.85)); }
+  .swatch.lmax { background: repeating-linear-gradient(90deg, #22c55e 0 4px, transparent 4px 7px); }
+  .swatch.rmax { background: repeating-linear-gradient(90deg, #ef4444 0 4px, transparent 4px 7px); }
+  .swatch.active { background: linear-gradient(180deg, #fbbf24, #d97706); }
+
+  /* ---------- STATE PANEL ---------- */
+  .state-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .state-item {
+    background: #0f172a;
+    border-radius: 10px;
+    padding: 10px 12px;
+    border: 1px solid #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .state-item .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+    font-weight: 600;
+  }
+  .state-item .value {
+    font-size: 22px;
+    font-weight: 800;
+    color: #f1f5f9;
+    font-variant-numeric: tabular-nums;
+  }
+  .state-item.water-state .value { color: #38bdf8; }
+
+  .note {
+    background: #0f172a;
+    border-left: 3px solid #38bdf8;
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #cbd5e1;
+    min-height: 44px;
+    transition: all 0.3s;
+  }
+  .note.final {
+    border-left-color: #22c55e;
+    background: #052e16;
+    color: #86efac;
+    font-weight: 600;
+  }
+
+  /* ---------- CONTROLS ---------- */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  button {
+    background: #334155;
+    color: #e2e8f0;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  button:hover:not(:disabled) {
+    background: #475569;
+    border-color: #64748b;
+  }
+  button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  button.primary {
+    background: #0369a1;
+    border-color: #0284c7;
+    color: #e0f2fe;
+  }
+  button.primary:hover:not(:disabled) {
+    background: #0284c7;
+  }
+  button.playing {
+    background: #b45309;
+    border-color: #d97706;
+    color: #fef3c7;
+  }
+
+  .progress-wrap {
+    flex: 1;
+    min-width: 120px;
+    height: 8px;
+    background: #0f172a;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid #334155;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #22c55e);
+    border-radius: 4px;
+    transition: width 0.3s;
+  }
+  .step-counter {
+    font-size: 13px;
+    color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+    min-width: 64px;
+    text-align: right;
+  }
+
+  .custom-input {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .custom-input input {
+    flex: 1;
+    min-width: 200px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: #e2e8f0;
+    font-family: ui-monospace, 'SF Mono', monospace;
+    font-size: 13px;
+  }
+  .custom-input input:focus {
+    outline: none;
+    border-color: #38bdf8;
+  }
+
+  @media (max-width: 640px) {
+    .state-grid { grid-template-columns: repeat(3, 1fr); }
+    .chart-area { height: 240px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Trapping Rain Water</h1>
+  <p class="subtitle">Визуализация алгоритма с двумя указателями</p>
+
+  <!-- Chart -->
+  <div class="panel chart-panel">
+    <div class="chart-wrapper">
+      <div class="chart-area" id="chartArea">
+        <div class="chart-bars" id="chartBars"></div>
+        <div class="hline left-max" id="leftMaxLine">
+          <span class="hline-label">leftMax = 0</span>
+        </div>
+        <div class="hline right-max" id="rightMaxLine">
+          <span class="hline-label">rightMax = 0</span>
+        </div>
+        <div class="ptr" id="ptrLeft"></div>
+        <div class="ptr right" id="ptrRight"></div>
+      </div>
+      <div class="index-row" id="indexRow"></div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="swatch bar"></span>столбик</div>
+      <div class="legend-item"><span class="swatch water"></span>вода</div>
+      <div class="legend-item"><span class="swatch active"></span>обрабатываемый</div>
+      <div class="legend-item"><span class="swatch lmax"></span>leftMax</div>
+      <div class="legend-item"><span class="swatch rmax"></span>rightMax</div>
+    </div>
+  </div>
+
+  <!-- State -->
+  <div class="panel">
+    <div class="state-grid">
+      <div class="state-item"><span class="label">left</span><span class="value" id="stLeft">0</span></div>
+      <div class="state-item"><span class="label">right</span><span class="value" id="stRight">9</span></div>
+      <div class="state-item"><span class="label">leftMax</span><span class="value" id="stLeftMax">0</span></div>
+      <div class="state-item"><span class="label">rightMax</span><span class="value" id="stRightMax">0</span></div>
+      <div class="state-item water-state"><span class="label">water</span><span class="value" id="stWater">0</span></div>
+    </div>
+    <div class="note" id="note"></div>
+  </div>
+
+  <!-- Controls -->
+  <div class="panel">
+    <div class="controls">
+      <button id="btnReset">⟲ Сброс</button>
+      <button id="btnPrev">◀ Назад</button>
+      <button id="btnPlay" class="primary">▶ Играть</button>
+      <button id="btnNext">Вперёд ▶</button>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <span class="step-counter" id="stepCounter">0 / 0</span>
+    </div>
+    <div class="custom-input">
+      <input type="text" id="inputArr" value="0,2,0,4,1,2,1,1,0,2" placeholder="Высоты через запятую, например: 0,2,0,4,1">
+      <button id="btnApply">Применить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ==================== CONFIG ====================
+  const GAP = 10;
+
+  // ==================== STATE ====================
+  let heights = [0, 2, 0, 4, 1, 2, 1, 1, 0, 2];
+  let N = heights.length;
+  let maxH = Math.max(...heights, 1);
+  let SCALE = Math.min(60, 260 / maxH);
+
+  let steps = [];
+  let currentStep = 0;
+  let playing = false;
+  let playTimer = null;
+
+  // ==================== DOM ====================
+  const chartBars   = document.getElementById('chartBars');
+  const indexRow    = document.getElementById('indexRow');
+  const leftMaxLine = document.getElementById('leftMaxLine');
+  const rightMaxLine= document.getElementById('rightMaxLine');
+  const ptrLeft     = document.getElementById('ptrLeft');
+  const ptrRight    = document.getElementById('ptrRight');
+  const noteEl      = document.getElementById('note');
+  const stLeft      = document.getElementById('stLeft');
+  const stRight     = document.getElementById('stRight');
+  const stLeftMax   = document.getElementById('stLeftMax');
+  const stRightMax  = document.getElementById('stRightMax');
+  const stWater     = document.getElementById('stWater');
+  const btnReset    = document.getElementById('btnReset');
+  const btnPrev     = document.getElementById('btnPrev');
+  const btnPlay     = document.getElementById('btnPlay');
+  const btnNext     = document.getElementById('btnNext');
+  const btnApply    = document.getElementById('btnApply');
+  const stepCounter = document.getElementById('stepCounter');
+  const progressBar = document.getElementById('progressBar');
+  const inputArr    = document.getElementById('inputArr');
+
+  // ==================== SIMULATE ====================
+  function simulate(arr) {
+    const n = arr.length;
+    const out = [];
+    let left = 0, right = n - 1;
+    let leftMax = 0, rightMax = 0;
+    let water = 0;
+    const waterPerCol = new Array(n).fill(0);
+
+    // Step 0: initial
+    out.push({
+      left, right, leftMax, rightMax, water,
+      waterPerCol: waterPerCol.slice(),
+      processedCol: -1,
+      added: 0,
+      action: null,
+      final: false,
+      note: `Начальное состояние. left = ${left}, right = ${right}, leftMax = ${leftMax}, rightMax = ${rightMax}.`
+    });
+
+    while (left < right) {
+      if (arr[left] < arr[right]) {
+        // ---- process LEFT ----
+        const h = arr[left];
+        const added = Math.max(0, leftMax - h);
+        const prevLeftMax = leftMax;
+
+        if (added > 0) {
+          waterPerCol[left] = added;
+          water += added;
+        }
+        if (h > leftMax) leftMax = h;
+
+        let note;
+        if (added > 0) {
+          note = `arr[${left}] = ${h} < arr[${right}] = ${arr[right]} → обрабатываем ЛЕВО. ` +
+                 `Вода: leftMax ${prevLeftMax} − ${h} = ${added}.`;
+        } else if (h > prevLeftMax) {
+          note = `arr[${left}] = ${h} < arr[${right}] = ${arr[right]} → обрабатываем ЛЕВО. ` +
+                 `Обновляем leftMax: ${prevLeftMax} → ${leftMax}. Вода не добавляется.`;
+        } else {
+          note = `arr[${left}] = ${h} < arr[${right}] = ${arr[right]} → обрабатываем ЛЕВО. ` +
+                 `Вода не добавляется (${h} ≥ leftMax = ${leftMax}).`;
+        }
+
+        out.push({
+          left, right, leftMax, rightMax, water,
+          waterPerCol: waterPerCol.slice(),
+          processedCol: left,
+          added,
+          action: 'left',
+          final: false,
+          note
+        });
+        left++;
+      } else {
+        // ---- process RIGHT ----
+        const h = arr[right];
+        const added = Math.max(0, rightMax - h);
+        const prevRightMax = rightMax;
+
+        if (added > 0) {
+          waterPerCol[right] = added;
+          water += added;
+        }
+        if (h > rightMax) rightMax = h;
+
+        let note;
+        if (added > 0) {
+          note = `arr[${left}] = ${arr[left]} ≥ arr[${right}] = ${h} → обрабатываем ПРАВО. ` +
+                 `Вода: rightMax ${prevRightMax} − ${h} = ${added}.`;
+        } else if (h > prevRightMax) {
+          note = `arr[${left}] = ${arr[left]} ≥ arr[${right}] = ${h} → обрабатываем ПРАВО. ` +
+                 `Обновляем rightMax: ${prevRightMax} → ${rightMax}. Вода не добавляется.`;
+        } else {
+          note = `arr[${left}] = ${arr[left]} ≥ arr[${right}] = ${h} → обрабатываем ПРАВО. ` +
+                 `Вода не добавляется (${h} ≥ rightMax = ${rightMax}).`;
+        }
+
+        out.push({
+          left, right, leftMax, rightMax, water,
+          waterPerCol: waterPerCol.slice(),
+          processedCol: right,
+          added,
+          action: 'right',
+          final: false,
+          note
+        });
+        right--;
+      }
+    }
+
+    // Final step
+    out.push({
+      left, right, leftMax, rightMax, water,
+      waterPerCol: waterPerCol.slice(),
+      processedCol: -1,
+      added: 0,
+      action: null,
+      final: true,
+      note: `Готово! Указатели встретились (left = right = ${left}). Всего задержалось воды: ${water}.`
+    });
+
+    return out;
+  }
+
+  // ==================== BUILD DOM ====================
+  function buildDOM() {
+    chartBars.innerHTML = '';
+    indexRow.innerHTML = '';
+
+    for (let i = 0; i < N; i++) {
+      const h = heights[i];
+
+      const col = document.createElement('div');
+      col.className = 'col';
+
+      const stack = document.createElement('div');
+      stack.className = 'bar-stack';
+
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      bar.style.height = (h * SCALE) + 'px';
+
+      if (h > 0 && h * SCALE >= 24) {
+        const bl = document.createElement('div');
+        bl.className = 'bar-label';
+        bl.textContent = h;
+        bar.appendChild(bl);
+      }
+
+      const water = document.createElement('div');
+      water.className = 'water';
+      water.style.height = '0px';
+
+      const wl = document.createElement('div');
+      wl.className = 'water-label';
+      wl.style.display = 'none';
+      water.appendChild(wl);
+
+      stack.appendChild(bar);
+      stack.appendChild(water);
+      col.appendChild(stack);
+      chartBars.appendChild(col);
+
+      const idx = document.createElement('div');
+      idx.className = 'index-label';
+      idx.textContent = i;
+      indexRow.appendChild(idx);
+    }
+  }
+
+  // ==================== RENDER ====================
+  function render(step) {
+    const { left, right, leftMax, rightMax, water, waterPerCol, processedCol, note, final } = step;
+
+    const cols = chartBars.children;
+    for (let i = 0; i < N; i++) {
+      const col = cols[i];
+      if (!col) continue;
+
+      const bar    = col.querySelector('.bar');
+      const waterEl= col.querySelector('.water');
+      const wl     = waterEl.querySelector('.water-label');
+
+      const h  = heights[i];
+      const wh = waterPerCol[i];
+
+      bar.style.height    = (h * SCALE) + 'px';
+      waterEl.style.height= (wh * SCALE) + 'px';
+
+      const isActive = (i === processedCol);
+      bar.classList.toggle('active', isActive);
+      waterEl.classList.toggle('active', isActive);
+
+      if (wl) {
+        const show = wh > 0 && wh * SCALE >= 20;
+        wl.style.display = show ? 'block' : 'none';
+        wl.textContent = show ? String(wh) : '';
+      }
+    }
+
+    // index labels
+    const labels = indexRow.children;
+    for (let i = 0; i < N; i++) {
+      const el = labels[i];
+      if (!el) continue;
+      el.className = 'index-label';
+      if (i === left && i === right) el.classList.add('both-pointers');
+      else if (i === left)  el.classList.add('left-pointer');
+      else if (i === right) el.classList.add('right-pointer');
+      if (i === processedCol) el.classList.add('active');
+    }
+
+    // max lines
+    leftMaxLine.style.bottom  = (leftMax * SCALE) + 'px';
+    rightMaxLine.style.bottom = (rightMax * SCALE) + 'px';
+    leftMaxLine.querySelector('.hline-label').textContent  = `leftMax = ${leftMax}`;
+    rightMaxLine.querySelector('.hline-label').textContent = `rightMax = ${rightMax}`;
+
+    // pointers
+    const chartW = chartBars.clientWidth;
+    const colW   = (chartW - GAP * (N - 1)) / N;
+    const stepX  = colW + GAP;
+    ptrLeft.style.left  = (left  * stepX + colW / 2) + 'px';
+    ptrRight.style.left = (right * stepX + colW / 2) + 'px';
+
+    // state panel
+    stLeft.textContent      = left;
+    stRight.textContent     = right;
+    stLeftMax.textContent   = leftMax;
+    stRightMax.textContent  = rightMax;
+    stWater.textContent     = water;
+    noteEl.textContent      = note;
+    noteEl.className        = 'note' + (final ? ' final' : '');
+  }
+
+  // ==================== CONTROLS ====================
+  function updateButtons() {
+    btnPrev.disabled = currentStep === 0;
+    btnNext.disabled = currentStep === steps.length - 1;
+    stepCounter.textContent = (currentStep + 1) + ' / ' + steps.length;
+    progressBar.style.width = steps.length > 1
+      ? (currentStep / (steps.length - 1)) * 100 + '%'
+      : '0%';
+
+    if (playing) {
+      btnPlay.textContent = '⏸ Пауза';
+      btnPlay.classList.add('playing');
+    } else {
+      btnPlay.textContent = '▶ Играть';
+      btnPlay.classList.remove('playing');
+    }
+  }
+
+  function goTo(i) {
+    currentStep = Math.max(0, Math.min(steps.length - 1, i));
+    render(steps[currentStep]);
+    updateButtons();
+  }
+
+  function next()  { goTo(currentStep + 1); }
+  function prev()  { goTo(currentStep - 1); }
+  function reset() { pause(); goTo(0); }
+
+  function play() {
+    if (playing) return;
+    if (currentStep >= steps.length - 1) goTo(0);
+    playing = true;
+    updateButtons();
+
+    const tick = () => {
+      if (!playing) return;
+      if (currentStep >= steps.length - 1) {
+        playing = false;
+        updateButtons();
+        return;
+      }
+      next();
+      playTimer = setTimeout(tick, 900);
+    };
+    tick();
+  }
+
+  function pause() {
+    playing = false;
+    clearTimeout(playTimer);
+    updateButtons();
+  }
+
+  // ==================== INIT ====================
+  function init() {
+    pause();
+    N     = heights.length;
+    maxH  = Math.max(...heights, 1);
+    SCALE = Math.min(60, 260 / maxH);
+
+    buildDOM();
+
+    steps = simulate(heights);
+    currentStep = 0;
+
+    requestAnimationFrame(() => {
+      render(steps[0]);
+      updateButtons();
+    });
+  }
+
+  // ==================== EVENTS ====================
+  btnNext.addEventListener('click', () => { pause(); next(); });
+  btnPrev.addEventListener('click', () => { pause(); prev(); });
+  btnReset.addEventListener('click', reset);
+  btnPlay.addEventListener('click', () => {
+    if (playing) pause(); else play();
+  });
+
+  btnApply.addEventListener('click', () => {
+    const raw = inputArr.value.trim();
+    if (!raw) return;
+    const parsed = raw.split(',').map(s => parseInt(s.trim(), 10));
+    if (parsed.some(n => isNaN(n) || n < 0) || parsed.length < 2) {
+      alert('Введите как минимум два неотрицательных числа через запятую.');
+      return;
+    }
+    heights = parsed;
+    init();
+  });
+
+  inputArr.addEventListener('keydown', e => {
+    if (e.key === 'Enter') btnApply.click();
+  });
+
+  window.addEventListener('resize', () => {
+    if (steps.length) render(steps[currentStep]);
+  });
+
+  // ==================== START ====================
+  init();
+})();
+</script>
+</body>
+</html>

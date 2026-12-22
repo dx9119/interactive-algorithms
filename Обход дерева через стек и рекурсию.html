@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Визуализация: Обход бинарного дерева (Рекурсия и Стек)</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5; color: #333; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        
+        .header { background-color: #2c3e50; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); z-index: 10; }
+        .controls { display: flex; gap: 10px; align-items: center; }
+        button { padding: 8px 16px; background-color: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold; transition: background-color 0.2s; }
+        button:hover { background-color: #2980b9; }
+        button:disabled { background-color: #7f8c8d; cursor: not-allowed; }
+        
+        .mode-switch { display: flex; gap: 15px; background: #1a252f; padding: 8px 15px; border-radius: 4px; }
+        .step-counter { font-weight: bold; font-size: 16px; min-width: 100px; text-align: right; }
+        
+        .main-workspace { display: flex; flex: 1; overflow: hidden; }
+        
+        /* Панель кода и цвета VS Code Dark+ */
+        .code-panel { flex: 1; background-color: #1e1e1e; color: #d4d4d4; overflow-y: auto; padding: 10px 0; font-family: 'Consolas', 'Courier New', monospace; font-size: 14px; line-height: 1.5; border-right: 2px solid #ccc; }
+        .code-line { padding: 0 15px; white-space: pre; border-left: 4px solid transparent; display: flex; }
+        .code-line.line-active { background-color: #094771; border-left-color: #3498db; }
+        .line-number { display: inline-block; width: 40px; min-width: 40px; color: #858585; user-select: none; border-right: 1px solid #404040; margin-right: 15px; text-align: right; padding-right: 5px; }
+        .code-content { flex: 1; }
+        
+        /* Цветовая палитра токенов */
+        .syn-keyword { color: #569cd6; } /* Синий (public, class, new) */
+        .syn-control { color: #c586c0; } /* Фиолетовый (if, while, return) */
+        .syn-type    { color: #4ec9b0; } /* Изумрудный (Node, Stack) */
+        .syn-method  { color: #dcdcaa; } /* Желтый (методы) */
+        .syn-var     { color: #9cdcfe; } /* Светло-голубой (переменные) */
+        .syn-string  { color: #ce9178; } /* Оранжевый (строки) */
+        .syn-comment { color: #6a9955; } /* Зеленый (комментарии) */
+
+        .visual-panel { flex: 1; display: flex; flex-direction: column; background-color: #fff; }
+        
+        .graph-container { height: 350px; position: relative; border-bottom: 2px solid #eee; background-color: #fafafa; flex-shrink: 0;}
+        svg { width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
+        .edge { stroke: #b0bec5; stroke-width: 2; }
+        
+        .node { position: absolute; width: 40px; height: 40px; background-color: #fff; border: 2px solid #78909c; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 14px; color: #333; transform: translate(-50%, -50%); transition: all 0.3s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.1); z-index: 5; }
+        .node.active { background-color: #ffb300; border-color: #f57f17; color: white; transform: translate(-50%, -50%) scale(1.15); box-shadow: 0 0 10px rgba(255, 179, 0, 0.6); }
+        .node.visited { background-color: #4caf50; border-color: #2e7d32; color: white; }
+        
+        .state-panel { flex: 1; display: flex; flex-direction: column; padding: 15px; gap: 10px; overflow-y: auto; }
+        .state-box { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 12px; }
+        .state-box-title { font-weight: bold; color: #495057; margin-bottom: 8px; padding-bottom: 5px; border-bottom: 1px solid #e9ecef; text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px; }
+        
+        .log-content { font-size: 14.5px; line-height: 1.4; }
+        .log-what { color: #d35400; font-weight: bold; margin-bottom: 6px; font-size: 15px; }
+        .log-why { color: #34495e; border-left: 3px solid #3498db; padding-left: 10px; }
+        
+        .var-row { display: flex; margin-bottom: 5px; font-family: monospace; font-size: 14px; }
+        .var-name { width: 120px; color: #0984e3; font-weight: bold; }
+        .var-value { color: #2d3436; }
+        
+        /* Визуализатор СТЕКА */
+        .stack-container { display: flex; flex-direction: column; gap: 5px; max-height: 160px; overflow-y: auto; background: #e9ecef; padding: 8px; border-radius: 4px; border: 1px inset #ccc; }
+        .stack-item { background: #fff; border: 1px solid #ced4da; padding: 6px 10px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; font-family: 'Consolas', monospace; font-size: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); position: relative; }
+        .stack-item.top-item { border: 2px solid #3498db; background: #ebf5fb; font-weight: bold; }
+        .top-label { position: absolute; left: -8px; top: -8px; background: #3498db; color: white; font-size: 10px; padding: 2px 6px; border-radius: 10px; font-family: sans-serif; }
+        .item-flag { padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .flag-true { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .flag-false { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .stack-empty { text-align: center; color: #7f8c8d; font-style: italic; padding: 10px 0; }
+
+        .console-output { font-family: 'Consolas', monospace; background: #000; color: #00ff00; padding: 10px; border-radius: 4px; min-height: 40px; letter-spacing: 2px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="mode-switch">
+            <label><input type="radio" name="mode" value="recursive" checked> Рекурсия</label>
+            <label><input type="radio" name="mode" value="stack"> Самодельный Стек</label>
+        </div>
+        <div class="controls">
+            <button id="btn-reset">Сброс</button>
+            <button id="btn-prev" disabled>Шаг назад</button>
+            <button id="btn-next">Следующий шаг</button>
+            <div class="step-counter">Шаг: <span id="step-current">0</span> / <span id="step-total">0</span></div>
+        </div>
+    </div>
+
+    <div class="main-workspace">
+        <div class="code-panel" id="code-panel"></div>
+
+        <div class="visual-panel">
+            <div class="graph-container">
+                <svg>
+                    <line x1="250" y1="40" x2="120" y2="120" class="edge" />
+                    <line x1="250" y1="40" x2="380" y2="120" class="edge" />
+                    <line x1="120" y1="120" x2="50" y2="220" class="edge" />
+                    <line x1="120" y1="120" x2="190" y2="220" class="edge" />
+                </svg>
+                
+                <div class="node" id="node-200" style="left: 250px; top: 40px;">200</div>
+                <div class="node" id="node-100" style="left: 120px; top: 120px;">100</div>
+                <div class="node" id="node-300" style="left: 380px; top: 120px;">300</div>
+                <div class="node" id="node-50" style="left: 50px; top: 220px;">50</div>
+                <div class="node" id="node-150" style="left: 190px; top: 220px;">150</div>
+            </div>
+
+            <div class="state-panel">
+                <div class="state-box">
+                    <div class="state-box-title">Текущее действие и обоснование алгоритма</div>
+                    <div class="log-content" id="log-container">
+                        <div class="log-what">Нажмите "Следующий шаг" для старта</div>
+                        <div class="log-why">Ожидание запуска алгоритма обхода дерева.</div>
+                    </div>
+                </div>
+
+                <!-- Блок стека (виден только в итеративном режиме) -->
+                <div class="state-box" id="stack-state-box" style="display: none;">
+                    <div class="state-box-title">Визуализатор программного стека (LIFO)</div>
+                    <div id="visual-stack-container" class="stack-container"></div>
+                </div>
+
+                <div class="state-box" id="vars-state-box">
+                    <div class="state-box-title">Локальные переменные</div>
+                    <div id="vars-container"></div>
+                </div>
+
+                <div class="state-box">
+                    <div class="state-box-title">Вывод консоли (System.out.print)</div>
+                    <div class="console-output" id="console-container"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ИДЕАЛЬНАЯ ПОДСВЕТКА СИНТАКСИСА (VS Code Dark+ Style)
+        function highlightJava(line) {
+            let code = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            
+            // Защищаем комментарии
+            let commentHtml = "";
+            const commentMatch = code.match(/\/\/.*/);
+            if (commentMatch) {
+                commentHtml = `§syn-comment§${commentMatch[0]}©`;
+                code = code.replace(/\/\/.*/, ""); 
+            }
+
+            // 1. Строки
+            code = code.replace(/"(.*?)"/g, '§syn-string§"$1"©');
+
+            // 2. Ключевые слова (Синие)
+            const blueKeywords = ['public', 'private', 'class', 'static', 'int', 'boolean', 'void', 'new', 'import', 'true', 'false', 'null', 'this'];
+            code = code.replace(new RegExp(`\\b(${blueKeywords.join('|')})\\b`, 'g'), '§syn-keyword§$1©');
+
+            // 3. Управляющие конструкции (Фиолетовые)
+            const purpleKeywords = ['if', 'else', 'while', 'return', 'break'];
+            code = code.replace(new RegExp(`\\b(${purpleKeywords.join('|')})\\b`, 'g'), '§syn-control§$1©');
+
+            // 4. Типы и Классы (Изумрудные)
+            const types = ['Node', 'Stack', 'StackItem', 'System', 'String', 'RecursiveAndStackBaseTree'];
+            code = code.replace(new RegExp(`\\b(${types.join('|')})\\b`, 'g'), '§syn-type§$1©');
+
+            // 5. Переменные и Поля (Светло-голубые)
+            const vars = ['node', 'root', 'current', 'data', 'left', 'right', 'stack', 'isProcessed', 'out'];
+            code = code.replace(new RegExp(`\\b(${vars.join('|')})\\b`, 'g'), '§syn-var§$1©');
+
+            // 6. Вызовы методов (Желтые) - Ищем любые слова перед скобкой '('
+            // Токены, которые мы уже обернули в маркеры (§...©), не попадут под это правило.
+            code = code.replace(new RegExp(`\\b([a-zA-Z0-9_]+)(?=\\s*\\()`, 'g'), '§syn-method§$1©');
+
+            // Собираем обратно
+            let finalHtml = code + commentHtml;
+            finalHtml = finalHtml.replace(/§([a-z-]+)§/g, '<span class="$1">').replace(/©/g, '</span>');
+            return finalHtml;
+        }
+
+        const javaCodeLines = [
+            "import java.util.Stack;",
+            "",
+            "public class RecursiveAndStackBaseTree {",
+            "",
+            "    public static class Node {",
+            "        int data;",
+            "        Node left;",
+            "        Node right;",
+            "        public Node(int data) { this.data = data; }",
+            "    }",
+            "",
+            "    private Node root;",
+            "",
+            "    public void insert(int data) {",
+            "        if (root == null) { root = new Node(data); return; }",
+            "        Node current = root;",
+            "        while (true) {",
+            "            if (data < current.data) {",
+            "                if (current.left == null) { current.left = new Node(data); break; }",
+            "                current = current.left;",
+            "            } else {",
+            "                if (current.right == null) { current.right = new Node(data); break; }",
+            "                current = current.right;",
+            "            }",
+            "        }",
+            "    }",
+            "",
+            "    // 1. Рекурсивный обход",
+            "    public void traverseRecursive(Node node) {",
+            "        if (node == null) return;",
+            "",
+            "        traverseRecursive(node.left);",
+            "        System.out.print(node.data + \" \");",
+            "        traverseRecursive(node.right);",
+            "    }",
+            "",
+            "    // 2. Обход на базе самодельного стека",
+            "    public void traverseWithStack() {",
+            "        if (root == null) return;",
+            "",
+            "        class StackItem {",
+            "            Node node;",
+            "            boolean isProcessed;",
+            "            StackItem(Node node, boolean isProcessed) {",
+            "                this.node = node; this.isProcessed = isProcessed;",
+            "            }",
+            "        }",
+            "",
+            "        Stack<StackItem> stack = new Stack<>();",
+            "        stack.push(new StackItem(root, false));",
+            "",
+            "        while (!stack.isEmpty()) {",
+            "            StackItem current = stack.pop();",
+            "            Node node = current.node;",
+            "",
+            "            if (current.isProcessed) {",
+            "                System.out.print(node.data + \" \");",
+            "            } else {",
+            "                if (node.right != null) stack.push(new StackItem(node.right, false));",
+            "                stack.push(new StackItem(node, true));",
+            "                if (node.left != null) stack.push(new StackItem(node.left, false));",
+            "            }",
+            "        }",
+            "    }",
+            "}"
+        ];
+
+        const codePanel = document.getElementById('code-panel');
+        javaCodeLines.forEach((line, index) => {
+            const lineNum = index + 1;
+            const div = document.createElement('div');
+            div.className = 'code-line';
+            div.id = 'line-' + lineNum;
+            div.innerHTML = `<span class="line-number">${lineNum}</span><span class="code-content">${highlightJava(line)}</span>`;
+            codePanel.appendChild(div);
+        });
+
+        const tree = {
+            data: 200,
+            left: { data: 100, left: { data: 50, left: null, right: null }, right: { data: 150, left: null, right: null } },
+            right: { data: 300, left: null, right: null }
+        };
+
+        let sequenceData = [];
+        let currentIndex = -1;
+        let currentMode = 'recursive';
+
+        function cloneStates(states) { return JSON.parse(JSON.stringify(states)); }
+
+        // --- ГЕНЕРАТОР РЕКУРСИИ ---
+        function generateRecursiveSteps() {
+            sequenceData = [];
+            let out = [];
+            let states = {};
+
+            function pushStep(lines, what, why, vars) {
+                sequenceData.push({ activeLines: lines, logWhat: what, logWhy: why, vars: vars, output: [...out], nodeStates: cloneStates(states), stackData: null });
+            }
+
+            pushStep([27], "Вызов метода обхода из основной программы", "Для начала обхода нам нужна отправная точка. Мы передаем в метод traverseRecursive ссылку на корень дерева (узел 200). Как передаем? Как аргумент при вызове метода. Зачем? Потому что рекурсивный метод не имеет собственного состояния, и ему необходимо явно указывать, с каким узлом он работает прямо сейчас.", { node: "200" });
+
+            function recurse(node, parentVal) {
+                let nodeStr = node ? node.data : "null";
+                pushStep([27], `Создание контекста выполнения (фрейма) для узла ${nodeStr}`, `Почему создается контекст? В Java каждый вызов метода помещается в системный стек вызовов (Call Stack). Это необходимо, чтобы после завершения работы с узлом ${nodeStr}, программа точно знала, куда вернуться (к родителю ${parentVal}).`, { node: nodeStr });
+                
+                pushStep([28], "Проверка базового случая рекурсии (узел == null)", "Для чего эта проверка? Любая рекурсия должна иметь условие выхода. В бинарном дереве отсутствие потомка обозначается ссылкой null. Если мы пришли в null, значит мы достигли 'дна' текущей ветви и дальше идти некуда.", { node: nodeStr });
+                
+                if (!node) {
+                    pushStep([28], `Возврат управления (return) в контекст узла ${parentVal}`, `Как происходит возврат? Ключевое слово return завершает выполнение метода. Системный стек удаляет текущий фрейм, и управление автоматически возвращается в родительский метод (${parentVal}), чтобы продолжить работу со следующей строки кода.`, { node: nodeStr });
+                    return;
+                }
+
+                states[node.data] = 'active';
+                
+                pushStep([30], `Переход к левому потомку (node.left)`, `Почему идем влево? Логика In-Order обхода (Левый-Корень-Правый) требует сначала посетить элементы меньше текущего. Как это работает? Мы вызываем traverseRecursive внутри самого себя для левого потомка. Текущее выполнение 'замораживается', ожидая завершения вызова.`, { node: node.data });
+                recurse(node.left, node.data);
+                
+                states[node.data] = 'active';
+                pushStep([31], `Обработка значения текущего узла ${node.data} (Корень)`, `Откуда мы здесь оказались? Мы вернулись из вызова левого потомка. Левая ветка полностью обработана. Для чего выполняется этот шаг? По правилу In-Order, после левых элементов обрабатывается родительский узел. Мы выводим значение ${node.data} в консоль.`, { node: node.data });
+                out.push(node.data);
+                states[node.data] = 'visited';
+                pushStep([31], `Вывод в консоль: ${node.data}`, `Значение ${node.data} добавлено в консоль вывода.`, { node: node.data });
+
+                pushStep([32], `Переход к правому потомку (node.right)`, `Зачем идем направо? Меньшие значения и сам узел распечатаны. Осталось обработать правую ветку (значения больше текущего). Как это происходит? Снова рекурсивный вызов метода для node.right. Текущий метод опять замораживается.`, { node: node.data });
+                recurse(node.right, node.data);
+
+                pushStep([33], `Завершение работы метода для узла ${node.data}`, `Почему метод завершается? Все три инструкции алгоритма (Лево, Корень, Право) выполнены. Системный стек Java уничтожает текущий фрейм и возвращает управление 'наверх' — родителю, который вызывал обработку этого узла.`, { node: node.data });
+            }
+
+            recurse(tree, "Выход из программы");
+            pushStep([33], "Алгоритм завершен", "Системный стек полностью очищен, обход завершен.", { node: "завершено" });
+        }
+
+        // --- ГЕНЕРАТОР ИТЕРАЦИИ (СТЕК) ---
+        function generateStackSteps() {
+            sequenceData = [];
+            let out = [];
+            let states = {};
+
+            function pushStep(lines, what, why, stackArray, vars) {
+                const currentStack = stackArray.map(s => ({ val: s.node.data, flag: s.isProcessed }));
+                sequenceData.push({ activeLines: lines, logWhat: what, logWhy: why, vars: vars, output: [...out], nodeStates: cloneStates(states), stackData: currentStack });
+            }
+
+            let stack = [];
+            pushStep([37], "Подготовка к итеративному обходу (без рекурсии)", "Для чего это нужно? Системная рекурсия потребляет память, и при глубоком дереве произойдет сбой (StackOverflow). Мы заменяем ее на свой ручной программный стек (коллекция Stack), чтобы контролировать процесс в куче (heap).", stack, { root: "200" });
+
+            stack.push({ node: tree, isProcessed: false });
+            pushStep([47, 48], "Инициализация стека: кладем Корень", "Посмотрите на визуализатор стека ниже! Мы создали объект StackItem, положили туда корневой узел (200) и установили флаг isProcessed = FALSE. Что значит этот флаг? FALSE означает, что мы только что к нему подошли и еще не 'разложили' его на левую/правую ветки.", stack, {});
+
+            while (stack.length > 0) {
+                pushStep([50], "Проверка условия цикла (while)", "Цикл заменяет рекурсивные вызовы. Условием выхода является опустошение нашего программного стека. Пока в стеке есть хотя бы один элемент, алгоритм продолжает работу.", stack, {});
+                
+                let current = stack.pop();
+                let node = current.node;
+                states[node.data] = 'active';
+
+                pushStep([51, 52], `Извлечение (pop) с ВЕРШИНЫ стека`, `Обратите внимание: узел ${node.data} исчез из стека! Метод pop() забрал самый верхний элемент. Зачем мы его забрали? Чтобы посмотреть на его флаг и решить, что с ним делать дальше: разобрать на потомков или сразу распечатать.`, stack, { "извлеченный узел": node.data });
+                
+                pushStep([54], `Проверка состояния извлеченного узла`, `Мы смотрим на флаг извлеченного узла ${node.data}. Если он TRUE — мы печатаем значение. Если FALSE — разбираем узел на части и кладем их обратно в стек.`, stack, { "узел": node.data, "isProcessed": current.isProcessed });
+
+                if (current.isProcessed) {
+                    pushStep([55], `Обработка значения (Флаг был TRUE)`, `Флаг TRUE означает, что левая подветвь этого узла гарантированно отработана (ведь мы сами задали такой порядок). По правилу In-Order настало время вывести сам узел ${node.data} в консоль.`, stack, {});
+                    out.push(node.data);
+                    states[node.data] = 'visited';
+                } else {
+                    pushStep([56, 57, 58], `Разложение узла ${node.data} на компоненты (LIFO)`, `Флаг был FALSE. Нам нужно сымитировать три шага: Лево, Корень, Право. Так как наш стек выдает элементы по принципу 'последний вошел — первый вышел' (LIFO), мы загружаем в него шаги в ОБРАТНОМ порядке. Следите за тем, как стек заполняется!`, stack, {});
+                    
+                    if (node.right) {
+                        stack.push({ node: node.right, isProcessed: false });
+                        pushStep([58], `Шаг 1: Пушим правого потомка (${node.right.data})`, `Смотрите на стек: правый потомок лег на самое дно. До него очередь дойдет в самом конце, так как поверх него лягут другие узлы. Флаг FALSE означает, что его тоже придется потом разбирать.`, stack, {});
+                    }
+
+                    stack.push({ node: node, isProcessed: true });
+                    pushStep([59], `Шаг 2: Возвращаем Корень (${node.data}) в стек`, `Мы вернули узел ${node.data} обратно в стек (поверх правого). Но обратите внимание: его флаг изменился на TRUE (Печать)! Когда он снова окажется на вершине и мы его достанем, алгоритм просто распечатает его значение.`, stack, {});
+
+                    if (node.left) {
+                        stack.push({ node: node.left, isProcessed: false });
+                        pushStep([60], `Шаг 3: Пушим левого потомка (${node.left.data})`, `Смотрите на вершину стека: левый потомок оказался на самом верху! Именно его цикл while (с помощью pop) заберет первым на следующем шаге. Это полностью имитирует рекурсивный принудительный уход 'налево'.`, stack, {});
+                    }
+                }
+            }
+            pushStep([63], "Алгоритм завершен", "Программный стек полностью пуст. Это означает, что абсолютно все узлы дерева были извлечены, разложены по правилу LIFO и успешно распечатаны.", stack, {});
+        }
+
+        function renderState(index) {
+            if (index < 0) { resetUI(); return; }
+            if (index >= sequenceData.length) return;
+
+            const state = sequenceData[index];
+
+            document.querySelectorAll('.code-line').forEach(el => el.classList.remove('line-active', 'block-active'));
+            if (state.activeLines.length > 0) {
+                state.activeLines.forEach(lineNum => {
+                    const lineEl = document.getElementById('line-' + lineNum);
+                    if (lineEl) lineEl.classList.add('line-active');
+                });
+                const firstLine = document.getElementById('line-' + state.activeLines[0]);
+                if (firstLine) firstLine.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            document.querySelectorAll('.node').forEach(el => {
+                el.classList.remove('active', 'visited');
+                const nodeId = parseInt(el.id.split('-')[1]);
+                if (state.nodeStates[nodeId]) el.classList.add(state.nodeStates[nodeId]);
+            });
+
+            document.getElementById('log-container').innerHTML = `
+                <div class="log-what">${state.logWhat}</div>
+                <div class="log-why">${state.logWhy}</div>
+            `;
+
+            const stackBox = document.getElementById('stack-state-box');
+            const varsBox = document.getElementById('vars-state-box');
+
+            if (state.stackData !== null) {
+                stackBox.style.display = 'block';
+                varsBox.style.display = Object.keys(state.vars).length > 0 ? 'block' : 'none';
+
+                let stackHtml = '';
+                if (state.stackData.length === 0) {
+                    stackHtml = '<div class="stack-empty">Стек пуст</div>';
+                } else {
+                    const reversed = [...state.stackData].reverse();
+                    stackHtml = reversed.map((item, idx) => {
+                        const isTop = idx === 0 ? 'top-item' : '';
+                        const flagClass = item.flag ? 'flag-true' : 'flag-false';
+                        const flagText = item.flag ? 'isProcessed = TRUE (Печать)' : 'isProcessed = FALSE (Разбор)';
+                        const topLabel = idx === 0 ? '<span class="top-label">ВЕРШИНА (заберут первым)</span>' : '';
+                        return `
+                            <div class="stack-item ${isTop}">
+                                ${topLabel}
+                                <span class="item-node">Узел: <b>${item.val}</b></span>
+                                <span class="item-flag ${flagClass}">${flagText}</span>
+                            </div>
+                        `;
+                    }).join('');
+                }
+                document.getElementById('visual-stack-container').innerHTML = stackHtml;
+            } else {
+                stackBox.style.display = 'none';
+                varsBox.style.display = 'block';
+            }
+
+            const varsHtml = Object.entries(state.vars).map(([key, val]) => `
+                <div class="var-row">
+                    <div class="var-name">${key}:</div>
+                    <div class="var-value">${val}</div>
+                </div>
+            `).join('');
+            document.getElementById('vars-container').innerHTML = varsHtml || "<em>Нет локальных переменных</em>";
+            
+            document.getElementById('console-container').innerText = state.output.join(' ');
+            document.getElementById('step-current').innerText = index + 1;
+            document.getElementById('btn-prev').disabled = index === 0;
+            document.getElementById('btn-next').disabled = index === sequenceData.length - 1;
+        }
+
+        function resetUI() {
+            currentIndex = 0;
+            document.querySelectorAll('.code-line').forEach(el => el.classList.remove('line-active'));
+            document.querySelectorAll('.node').forEach(el => el.classList.remove('active', 'visited'));
+            document.getElementById('log-container').innerHTML = `<div class="log-what">Нажмите "Следующий шаг" для старта</div><div class="log-why">Ожидание запуска алгоритма.</div>`;
+            document.getElementById('vars-container').innerHTML = "";
+            document.getElementById('visual-stack-container').innerHTML = "";
+            document.getElementById('console-container').innerText = "";
+            document.getElementById('step-current').innerText = 0;
+            document.getElementById('btn-prev').disabled = true;
+            document.getElementById('btn-next').disabled = false;
+            document.getElementById('code-panel').scrollTop = 0;
+        }
+
+        function initMode() {
+            if (currentMode === 'recursive') generateRecursiveSteps();
+            else generateStackSteps();
+            document.getElementById('step-total').innerText = sequenceData.length;
+            resetUI();
+            renderState(0);
+        }
+
+        document.getElementById('btn-next').addEventListener('click', () => { if (currentIndex < sequenceData.length - 1) renderState(++currentIndex); });
+        document.getElementById('btn-prev').addEventListener('click', () => { if (currentIndex > 0) renderState(--currentIndex); });
+        document.getElementById('btn-reset').addEventListener('click', initMode);
+        document.querySelectorAll('input[name="mode"]').forEach(radio => radio.addEventListener('change', (e) => { currentMode = e.target.value; initMode(); }));
+
+        initMode();
+    </script>
+</body>
+</html>

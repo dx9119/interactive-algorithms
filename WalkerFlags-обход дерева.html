@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Визуализация Walker State Machine</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f4f9;
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        box-sizing: border-box;
+    }
+    
+    .header {
+        background: #fff;
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 15px;
+        display: flex;
+        gap: 15px;
+        align-items: center;
+        flex-shrink: 0;
+    }
+    
+    button {
+        padding: 8px 15px;
+        font-size: 14px;
+        cursor: pointer;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        background: #eee;
+    }
+    button:hover:not(:disabled) { background: #ddd; }
+    #btnPrev { background: #2196F3; color: white; border-color: #1e88e5; font-weight: bold; }
+    #btnPrev:hover:not(:disabled) { background: #1e88e5; }
+    #btnNext { background: #4CAF50; color: white; border-color: #45a049; font-weight: bold; }
+    #btnNext:hover:not(:disabled) { background: #45a049; }
+    button:disabled { background: #9e9e9e !important; border-color: #757575 !important; cursor: not-allowed; opacity: 0.7; }
+    
+    .step-badge {
+        background: #d32f2f;
+        color: white;
+        padding: 8px 15px;
+        border-radius: 20px;
+        font-weight: bold;
+        font-size: 16px;
+        margin-left: auto;
+        box-shadow: 0 2px 5px rgba(211, 47, 47, 0.4);
+    }
+    
+    .main-container {
+        display: flex;
+        flex: 1;
+        gap: 15px;
+        min-height: 0;
+    }
+    
+    .code-panel {
+        flex: 1.5;
+        background: #2b2b2b;
+        color: #a9b7c6;
+        border-radius: 8px;
+        padding: 15px 0;
+        overflow-y: auto;
+        font-family: Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+    
+    .code-line { padding: 2px 15px; white-space: pre; }
+    .code-block { transition: background-color 0.2s; border-left: 3px solid transparent; }
+    
+    .block-active { background-color: rgba(255, 255, 255, 0.05); border-left-color: #757575; }
+    .line-active { background-color: #4b6eaf; color: #fff; }
+    
+    .kw { color: #cc7832; font-weight: bold; }
+    .cm { color: #808080; font-style: italic; }
+    
+    .tree-panel {
+        flex: 1.5;
+        background: #fff;
+        border-radius: 8px;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .state-panel {
+        width: 320px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        overflow-y: auto;
+    }
+    
+    .state-box { background: #fff; padding: 15px; border-radius: 8px; }
+    
+    .flag-row {
+        padding: 8px;
+        margin-bottom: 5px;
+        background: #f9f9f9;
+        border-left: 4px solid #ccc;
+        font-family: monospace;
+        font-size: 13px;
+    }
+    .flag-active { background: #e8f5e9; border-left-color: #4CAF50; font-weight: bold; }
+    
+    .output-box {
+        background: #2b2b2b;
+        color: #a9b7c6;
+        padding: 10px;
+        border-radius: 4px;
+        font-family: monospace;
+        font-size: 14px;
+        min-height: 40px;
+        word-wrap: break-word;
+    }
+
+    .log-box {
+        font-size: 13px;
+        background: #e3f2fd;
+        padding: 15px;
+        border-radius: 6px;
+        border-left: 4px solid #2196F3;
+        margin-top: 15px;
+        line-height: 1.5;
+        min-height: 200px;
+    }
+    
+    .node {
+        position: absolute;
+        width: 36px;
+        height: 36px;
+        background: white;
+        border: 2px solid #333;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        transform: translate(-50%, -50%);
+        z-index: 2;
+        transition: all 0.3s ease;
+    }
+    .node.active { background: #FFC107; border-color: #FF9800; transform: translate(-50%, -50%) scale(1.1); box-shadow: 0 0 12px rgba(255, 193, 7, 0.8); }
+    .node.visited { background: #e0e0e0; color: #777; border-color: #aaa; }
+    svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+    line { stroke: #999; stroke-width: 2; transition: all 0.3s ease; }
+</style>
+</head>
+<body>
+
+<div class="header">
+    <button id="btnPrev" disabled>Шаг назад</button>
+    <button id="btnNext">Следующий шаг</button>
+    <button id="btnReset" style="margin-left: 10px;">Сбросить в начало</button>
+    <span id="statusText" style="margin-left: 15px;">Ожидание...</span>
+    <div id="stepCounter" class="step-badge">Шаг: 0</div>
+</div>
+
+<div class="main-container">
+    
+    <div class="code-panel">
+<div class="code-line"><span class="cm">// Класс узла дерева (трехссылочный)</span></div>
+<div class="code-line"><span class="kw">class</span> TreeNode {</div>
+<div class="code-line">  <span class="kw">int</span> value;</div>
+<div class="code-line">  TreeNode left;</div>
+<div class="code-line">  TreeNode right;</div>
+<div class="code-line">  TreeNode parent;</div>
+<div class="code-line">}</div>
+<br>
+<div class="code-line"><span class="cm">// Класс для хранения текущего состояния обхода.</span></div>
+<div class="code-line"><span class="cm">// Роль флагов — работать "памятью" автомата. Они</span></div>
+<div class="code-line"><span class="cm">// показывают, откуда курсор только что пришел в узел.</span></div>
+<div class="code-line"><span class="kw">class</span> WalkerFlags {</div>
+<div class="code-line">  <span class="kw">boolean</span> fromParent = <span class="kw">false</span>; <span class="cm">// Пришли сверху (спуск)</span></div>
+<div class="code-line">  <span class="kw">boolean</span> fromLeft = <span class="kw">false</span>;   <span class="cm">// Поднялись снизу-слева</span></div>
+<div class="code-line">  <span class="kw">boolean</span> fromRight = <span class="kw">false</span>;  <span class="cm">// Поднялись снизу-справа</span></div>
+<div class="code-line">}</div>
+<br>
+<div class="code-line"><span class="kw">class</span> BinaryTree {</div>
+<div class="code-line">  TreeNode root;</div>
+<br>
+<div class="code-line">  <span class="kw">void</span> printInOrder() {</div>
+<div class="code-line" id="line-check-root">    <span class="kw">if</span> (root == <span class="kw">null</span>) {</div>
+<div class="code-line">      System.out.println(<span class="kw">"Дерево пустое"</span>);</div>
+<div class="code-line">      <span class="kw">return</span>;</div>
+<div class="code-line">    }</div>
+<br>
+<div class="code-line" id="line-init-node">    TreeNode currentNode = root;</div>
+<div class="code-line" id="line-init-flags">    WalkerFlags flags = <span class="kw">new</span> WalkerFlags();</div>
+<div class="code-line" id="line-init-start">    flags.fromParent = <span class="kw">true</span>;</div>
+<br>
+<div class="code-line" id="line-while"><span class="kw">    while</span> (currentNode != <span class="kw">null</span>) {</div>
+
+<div class="code-block" id="block-s1">
+<div class="code-line" id="line-s1-if">      <span class="kw">if</span> (flags.fromParent) {</div>
+<div class="code-line" id="line-s1-inner">        <span class="kw">if</span> (currentNode.left != <span class="kw">null</span>) {</div>
+<div class="code-line" id="line-s1-go">          currentNode = currentNode.left;</div>
+<div class="code-line" id="line-s1-flag1">          flags.fromParent = <span class="kw">true</span>;</div>
+<div class="code-line" id="line-s1-cont">          <span class="kw">continue</span>;</div>
+<div class="code-line">        } <span class="kw">else</span> {</div>
+<div class="code-line" id="line-s1-turn">          flags.fromParent = <span class="kw">false</span>;</div>
+<div class="code-line" id="line-s1-flag2">          flags.fromLeft = <span class="kw">true</span>;</div>
+<div class="code-line">        }</div>
+<div class="code-line">      }</div>
+</div>
+
+<div class="code-block" id="block-s2">
+<div class="code-line" id="line-s2-if">      <span class="kw">if</span> (flags.fromLeft) {</div>
+<div class="code-line" id="line-s2-print">        System.out.print(currentNode.value + <span class="kw">" "</span>);</div>
+<div class="code-line" id="line-s2-inner">        <span class="kw">if</span> (currentNode.right != <span class="kw">null</span>) {</div>
+<div class="code-line" id="line-s2-go">          currentNode = currentNode.right;</div>
+<div class="code-line" id="line-s2-flag1">          flags.fromParent = <span class="kw">true</span>;</div>
+<div class="code-line" id="line-s2-flag2">          flags.fromLeft = <span class="kw">false</span>;</div>
+<div class="code-line" id="line-s2-cont">          <span class="kw">continue</span>;</div>
+<div class="code-line">        } <span class="kw">else</span> {</div>
+<div class="code-line" id="line-s2-turn">          flags.fromLeft = <span class="kw">false</span>;</div>
+<div class="code-line" id="line-s2-flag3">          flags.fromRight = <span class="kw">true</span>;</div>
+<div class="code-line">        }</div>
+<div class="code-line">      }</div>
+</div>
+
+<div class="code-block" id="block-s3">
+<div class="code-line" id="line-s3-if">      <span class="kw">if</span> (flags.fromRight) {</div>
+<div class="code-line" id="line-s3-parent">        TreeNode parentNode = currentNode.parent;</div>
+<div class="code-line" id="line-s3-break">        <span class="kw">if</span> (parentNode == <span class="kw">null</span>) <span class="kw">break</span>;</div>
+<div class="code-line" id="line-s3-inner">        <span class="kw">if</span> (currentNode == parentNode.left) {</div>
+<div class="code-line" id="line-s3-setL">          flags.fromLeft = <span class="kw">true</span>;</div>
+<div class="code-line" id="line-s3-setR1">          flags.fromRight = <span class="kw">false</span>;</div>
+<div class="code-line">        } <span class="kw">else</span> {</div>
+<div class="code-line" id="line-s3-setR2">          flags.fromRight = <span class="kw">true</span>;</div>
+<div class="code-line">        }</div>
+<div class="code-line" id="line-s3-go">        currentNode = parentNode;</div>
+<div class="code-line">      }</div>
+</div>
+<div class="code-line">    }</div>
+<div class="code-line" id="line-end-print">    System.out.println();</div>
+<div class="code-line">  }</div>
+<div class="code-line">}</div>
+<br>
+<div class="code-line"><span class="cm">// ---------------------------------------------------------</span></div>
+<div class="code-line"><span class="cm">// ТОЧКА ВХОДА (Тестовый запуск)</span></div>
+<div class="code-line"><span class="cm">// ---------------------------------------------------------</span></div>
+<div class="code-line"><span class="kw">public static void</span> main(String[] args) {</div>
+<div class="code-line">  BinaryTree tree = <span class="kw">new</span> BinaryTree();</div>
+<div class="code-line">  tree.insert(200); <span class="cm">// Установка корня (root)</span></div>
+<div class="code-line">  tree.insert(100);</div>
+<div class="code-line">  tree.insert(500);</div>
+<div class="code-line">  tree.insert(50);</div>
+<div class="code-line">  tree.insert(150);</div>
+<div class="code-line">  tree.insert(400);</div>
+<br>
+<div class="code-line">  tree.printInOrder();</div>
+<div class="code-line">}</div>
+    </div>
+
+    <div class="tree-panel" id="visArea">
+        <svg id="edgesSvg"></svg>
+        <div id="nodesContainer"></div>
+    </div>
+    
+    <div class="state-panel">
+        <div class="state-box">
+            <h4 style="margin: 0 0 10px 0;">Флаги:</h4>
+            <div id="flagParent" class="flag-row">fromParent: <span class="val">false</span></div>
+            <div id="flagLeft" class="flag-row">fromLeft: <span class="val">false</span></div>
+            <div id="flagRight" class="flag-row">fromRight: <span class="val">false</span></div>
+            
+            <h4 style="margin: 15px 0 5px 0;">Текущий узел:</h4>
+            <div id="currentNodeDisplay" style="font-family: monospace; font-size: 16px; font-weight: bold;">null</div>
+            
+            <div class="log-box" id="actionLog">Ожидание...</div>
+        </div>
+        
+        <div class="state-box">
+            <h4 style="margin: 0 0 5px 0;">Печать:</h4>
+            <div class="output-box" id="consoleOutput"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    class TreeNode {
+        constructor(value) {
+            this.value = value;
+            this.left = null; this.right = null; this.parent = null;
+            this.x = 0; this.y = 0;
+        }
+    }
+
+    let root = null;
+    let sequenceData = [];
+    let currentIndex = 0;
+
+    function buildTree() {
+        root = new TreeNode(200);
+        let n100 = new TreeNode(100); let n500 = new TreeNode(500);
+        root.left = n100; n100.parent = root; root.right = n500; n500.parent = root;
+
+        let n50 = new TreeNode(50); let n150 = new TreeNode(150);
+        n100.left = n50; n50.parent = n100; n100.right = n150; n150.parent = n100;
+        
+        let n400 = new TreeNode(400); n500.left = n400; n400.parent = n500;
+    }
+
+    function calculateLayout(node, leftBound, rightBound, depth) {
+        if (!node) return;
+        node.x = leftBound + (rightBound - leftBound) / 2;
+        node.y = depth * 70 + 40;
+        calculateLayout(node.left, leftBound, node.x, depth + 1);
+        calculateLayout(node.right, node.x, rightBound, depth + 1);
+    }
+
+    function drawTree() {
+        const svg = document.getElementById('edgesSvg');
+        const container = document.getElementById('nodesContainer');
+        svg.innerHTML = ''; container.innerHTML = '';
+        calculateLayout(root, 0, document.getElementById('visArea').clientWidth, 0);
+        
+        function draw(node) {
+            if (!node) return;
+            if (node.left) {
+                let line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', node.x); line.setAttribute('y1', node.y);
+                line.setAttribute('x2', node.left.x); line.setAttribute('y2', node.left.y);
+                svg.appendChild(line); draw(node.left);
+            }
+            if (node.right) {
+                let line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', node.x); line.setAttribute('y1', node.y);
+                line.setAttribute('x2', node.right.x); line.setAttribute('y2', node.right.y);
+                svg.appendChild(line); draw(node.right);
+            }
+            let div = document.createElement('div');
+            div.className = 'node'; div.id = 'node_' + node.value;
+            div.style.left = node.x + 'px'; div.style.top = node.y + 'px';
+            div.innerText = node.value; container.appendChild(div);
+        }
+        draw(root);
+    }
+
+    function generateSequence() {
+        let seq = [];
+        let cur = root;
+        let flg = { fromParent: true, fromLeft: false, fromRight: false };
+        let prints = [];
+
+        function saveState(lines, block, msg) {
+            seq.push({
+                nodeVal: cur ? cur.value : null,
+                flags: { ...flg },
+                printed: [...prints],
+                lines: lines,
+                block: block,
+                msg: msg
+            });
+        }
+
+        // Шаг 0
+        saveState(['line-init-node', 'line-init-flags', 'line-init-start'], null, 
+            `<strong>Что делаем:</strong> Инициализируем стейт-машину.<br><br><strong>Роль WalkerFlags:</strong> Флаги выступают "памятью" автомата. Без системного стека мы не знаем, откуда пришли в текущий узел. Флаги решают эту проблему: они фиксируют, где курсор находился буквально шаг назад.<br><br><strong>Почему:</strong> Устанавливаем <code>currentNode</code> на корень (200). Флаг <code>fromParent</code> принудительно ставим в <code>true</code>. Мы "обманываем" алгоритм, заставляя его думать, что мы только что спустились в корень сверху.`);
+
+        while (cur !== null) {
+            saveState(['line-while'], null, `<strong>Что делаем:</strong> Проверяем условие цикла (узел ${cur.value} != null).<br><br><strong>Почему:</strong> Цикл будет работать, пока мы обходим узлы. Как только мы поднимемся выше корня (parent == null), цикл прервется.`);
+
+            if (flg.fromParent) {
+                saveState(['line-s1-if', 'line-s1-inner'], 'block-s1', `<strong>Что делаем:</strong> Заходим в СЦЕНАРИЙ 1 (Движение вниз). Проверяем наличие левого потомка.<br><br><strong>Почему:</strong> Флаг <code>fromParent == true</code> означает, что мы только что спустились в этот узел сверху. Правила In-Order обхода требуют сначала уйти максимально глубоко влево.`);
+                
+                if (cur.left !== null) {
+                    let nextVal = cur.left.value;
+                    cur = cur.left;
+                    flg.fromParent = true;
+                    saveState(['line-s1-go', 'line-s1-flag1', 'line-s1-cont'], 'block-s1', `<strong>Что делаем:</strong> Левый потомок есть! Физически перемещаем курсор на узел ${nextVal}.<br><br><strong>Почему:</strong> Мы идем вглубь. Для нового узла (${nextVal}) флаг <code>fromParent</code> остается <code>true</code>. Мы пришли к нему сверху (выступаем для него родителем), поэтому направление "спуск" сохраняется.`);
+                } else {
+                    flg.fromParent = false;
+                    flg.fromLeft = true;
+                    saveState(['line-s1-turn', 'line-s1-flag2'], 'block-s1', `<strong>Что делаем:</strong> Левого потомка нет. Поддерево пустое. Меняем флаг на <code>fromLeft = true</code>.<br><br><strong>Почему:</strong> Дальше влево пути нет. Стейт-машина имитирует ситуацию "мы сходили влево и тут же вернулись обратно", чтобы на следующем шаге запустить логику возврата слева.`);
+                }
+            } 
+            else if (flg.fromLeft) {
+                prints.push(cur.value);
+                saveState(['line-s2-if', 'line-s2-print'], 'block-s2', `<strong>Что делаем:</strong> Заходим в СЦЕНАРИЙ 2. Левое поддерево пройдено, распечатываем текущий узел: ${cur.value}.<br><br><strong>Почему:</strong> Флаг <code>fromLeft == true</code> сигнализирует, что мы вернулись снизу-слева. По логике In-Order (Слева -> Корень -> Справа) настало время обработать сам корень (напечатать данные).`);
+
+                saveState(['line-s2-inner'], 'block-s2', `<strong>Что делаем:</strong> Проверяем наличие правого потомка у узла ${cur.value}.<br><br><strong>Почему:</strong> Узел напечатан, теперь нам нужно обойти его правое поддерево.`);
+                
+                if (cur.right !== null) {
+                    let nextVal = cur.right.value;
+                    cur = cur.right;
+                    flg.fromParent = true;
+                    flg.fromLeft = false;
+                    saveState(['line-s2-go', 'line-s2-flag1', 'line-s2-flag2', 'line-s2-cont'], 'block-s2', `<strong>Что делаем:</strong> Правый потомок есть! Смещаем курсор на узел ${nextVal}.<br><br><strong>Почему:</strong> Мы снова начинаем погружение (теперь в правое поддерево). Поэтому мы сбрасываем старый флаг и ставим <code>fromParent = true</code>, так как мы приходим в новый узел сверху.`);
+                } else {
+                    flg.fromLeft = false;
+                    flg.fromRight = true;
+                    saveState(['line-s2-turn', 'line-s2-flag3'], 'block-s2', `<strong>Что делаем:</strong> Правого потомка нет. Меняем флаг на <code>fromRight = true</code>.<br><br><strong>Почему:</strong> Узел распечатан, а правого поддерева не существует. Значит, текущий узел ${cur.value} обработан полностью. Мы имитируем возврат справа, чтобы дать сигнал к подъему.`);
+                }
+            } 
+            else if (flg.fromRight) {
+                saveState(['line-s3-if', 'line-s3-parent'], 'block-s3', `<strong>Что делаем:</strong> Заходим в СЦЕНАРИЙ 3 (Подъем). Читаем ссылку на родителя.<br><br><strong>Почему:</strong> Флаг <code>fromRight == true</code> означает, что текущий узел ${cur.value} и оба его поддерева полностью обработаны. Нам здесь больше делать нечего, нужно возвращаться наверх.`);
+                
+                let parentNode = cur.parent;
+                if (parentNode === null) {
+                    cur = null;
+                    saveState(['line-s3-break'], 'block-s3', `<strong>Что делаем:</strong> Ссылка на родителя равна <code>null</code>. Прерываем цикл <code>break</code>.<br><br><strong>Почему:</strong> Если родителя нет, значит мы находимся в корневом узле (200). Раз мы пытаемся подняться из корня, обход всего дерева завершен.`);
+                    break;
+                }
+                
+                saveState(['line-s3-inner'], 'block-s3', `<strong>Что делаем:</strong> Родитель найден (узел ${parentNode.value}). Выясняем, мы были левым или правым потомком?<br><br><strong>Почему:</strong> Нам нужно правильно настроить флаги, чтобы родительский узел на следующей итерации понял, с какой стороны мы к нему вернулись.`);
+                
+                if (cur === parentNode.left) {
+                    flg.fromLeft = true;
+                    flg.fromRight = false;
+                    saveState(['line-s3-setL', 'line-s3-setR1'], 'block-s3', `<strong>Что делаем:</strong> Ставим <code>fromLeft = true</code>.<br><br><strong>Почему:</strong> Мы возвращаемся из левой ветви. Когда курсор переместится на родителя, он обработает Сценарий 2 (возврат слева -> печать).`);
+                } else {
+                    flg.fromRight = true;
+                    saveState(['line-s3-setR2'], 'block-s3', `<strong>Что делаем:</strong> Оставляем <code>fromRight = true</code>.<br><br><strong>Почему:</strong> Мы возвращаемся из правой ветви. Когда курсор переместится на родителя, он обработает Сценарий 3 (возврат справа -> дальнейший подъем).`);
+                }
+                
+                cur = parentNode;
+                saveState(['line-s3-go'], 'block-s3', `<strong>Что делаем:</strong> Физический подъем.<br><br><strong>Почему:</strong> Перемещаем курсор <code>currentNode</code> на родительский узел (${cur ? cur.value : 'null'}), чтобы применить к нему подготовленные флаги.`);
+            }
+        }
+        saveState(['line-end-print'], null, `<strong>Что делаем:</strong> Конец работы.<br><br><strong>Почему:</strong> Цикл while успешно завершился. Делаем перенос строки в консоли.`);
+        
+        return seq;
+    }
+
+    function renderState(index) {
+        let state = sequenceData[index];
+        
+        document.querySelectorAll('.node').forEach(el => el.classList.remove('active', 'visited'));
+        if (state.nodeVal !== null) {
+            let n = document.getElementById('node_' + state.nodeVal);
+            if (n) n.classList.add('active');
+            document.getElementById('currentNodeDisplay').innerText = state.nodeVal;
+        } else {
+            document.getElementById('currentNodeDisplay').innerText = 'null';
+        }
+        
+        state.printed.forEach(val => {
+            let n = document.getElementById('node_' + val);
+            if (n) n.classList.add('visited');
+        });
+
+        const setFlag = (id, val) => {
+            let el = document.getElementById(id);
+            el.querySelector('.val').innerText = val;
+            val ? el.classList.add('flag-active') : el.classList.remove('flag-active');
+        };
+        setFlag('flagParent', state.flags.fromParent);
+        setFlag('flagLeft', state.flags.fromLeft);
+        setFlag('flagRight', state.flags.fromRight);
+
+        document.getElementById('consoleOutput').innerText = state.printed.join(' ');
+        document.getElementById('actionLog').innerHTML = state.msg;
+        
+        document.querySelectorAll('.block-active').forEach(el => el.classList.remove('block-active'));
+        document.querySelectorAll('.line-active').forEach(el => el.classList.remove('line-active'));
+        if (state.block) document.getElementById(state.block).classList.add('block-active');
+        state.lines.forEach(id => {
+            let el = document.getElementById(id);
+            if(el) el.classList.add('line-active');
+        });
+        
+        document.getElementById('stepCounter').innerText = `Шаг: ${index}`;
+        
+        document.getElementById('btnPrev').disabled = (index === 0);
+        
+        if (index === sequenceData.length - 1) {
+            document.getElementById('btnNext').disabled = true;
+            document.getElementById('statusText').innerText = 'Обход завершен.';
+        } else {
+            document.getElementById('btnNext').disabled = false;
+            document.getElementById('statusText').innerText = index === 0 ? 'Готов к началу. Нажмите "Следующий шаг".' : 'Шаг выполнен.';
+        }
+    }
+
+    function initSequence() {
+        sequenceData = generateSequence();
+        currentIndex = 0;
+        renderState(currentIndex);
+    }
+
+    document.getElementById('btnNext').addEventListener('click', () => {
+        if (currentIndex < sequenceData.length - 1) {
+            currentIndex++;
+            renderState(currentIndex);
+        }
+    });
+
+    document.getElementById('btnPrev').addEventListener('click', () => {
+        if (currentIndex > 0) {
+            currentIndex--;
+            renderState(currentIndex);
+        }
+    });
+
+    document.getElementById('btnReset').addEventListener('click', initSequence);
+    window.addEventListener('resize', drawTree);
+
+    buildTree(); drawTree(); initSequence();
+</script>
+</body>
+</html>

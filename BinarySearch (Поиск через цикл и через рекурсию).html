@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отладчик алгоритма: Бинарный поиск (Java)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        ide: {
+                            bg: '#0b0e14',
+                            panel: '#11161f',
+                            header: '#161c28',
+                            border: '#242d3d',
+                            highlight: '#1e293b',
+                            activeLine: '#1e3a5f',
+                            text: '#e2e8f0',
+                            muted: '#64748b',
+                            accent: '#3b82f6',
+                            left: '#38bdf8',
+                            right: '#c084fc',
+                            mid: '#f59e0b',
+                            found: '#10b981',
+                            error: '#ef4444'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0b0e14;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .code-line {
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .code-line.active {
+            background-color: rgba(59, 130, 246, 0.22);
+            border-left: 3px solid #3b82f6;
+        }
+        .code-line:not(.active) {
+            border-left: 3px solid transparent;
+        }
+        .array-cell {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .pointer-badge {
+            transition: all 0.2s ease;
+        }
+        /* Custom scrollbar for IDE feel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0e14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #242d3d;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3b82f6;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
+
+    <!-- TOP NAVIGATION / CONTROL PANEL -->
+    <header class="bg-ide-header border-b border-ide-border px-4 py-3 sticky top-0 z-30 shadow-md">
+        <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4">
+            
+            <!-- Title & Mode Switcher -->
+            <div class="flex flex-wrap items-center gap-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-2.5 h-6 bg-blue-500 rounded-sm"></div>
+                    <div>
+                        <h1 class="text-sm font-bold tracking-wider uppercase text-slate-100">BinarySearch.java — Дебаггер</h1>
+                        <p class="text-[11px] text-slate-400 font-mono">Массив: [1, 3, 4, 6, 8, 9, 11] | Сложность: O(log n)</p>
+                    </div>
+                </div>
+
+                <!-- Mode Selector -->
+                <div class="flex bg-ide-bg p-1 rounded border border-ide-border" role="group">
+                    <button id="btn-mode-iter" onclick="setMode('iterative')" class="px-3 py-1.5 text-xs font-medium rounded transition-colors bg-blue-600 text-white">
+                        1. Итеративный поиск (Цикл)
+                    </button>
+                    <button id="btn-mode-rec" onclick="setMode('recursive')" class="px-3 py-1.5 text-xs font-medium rounded transition-colors text-slate-400 hover:text-slate-200">
+                        2. Рекурсивный поиск (Стек)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Target Value Selector -->
+            <div class="flex items-center gap-2 bg-ide-bg px-3 py-1.5 rounded border border-ide-border">
+                <label for="target-select" class="text-xs font-mono text-slate-400">Искомое (target):</label>
+                <select id="target-select" onchange="changeTarget(this.value)" class="bg-ide-panel text-xs font-mono font-semibold text-amber-400 border border-ide-border rounded px-2.5 py-1 focus:outline-none focus:border-blue-500 cursor-pointer">
+                    <optgroup label="Присутствуют в массиве">
+                        <option value="8" selected>8 (Учебный пример — индекс 4)</option>
+                        <option value="1">1 (Крайний левый — индекс 0)</option>
+                        <option value="3">3 (Левая часть — индекс 1)</option>
+                        <option value="4">4 (Левая часть — индекс 2)</option>
+                        <option value="6">6 (Центр с 1 шага — индекс 3)</option>
+                        <option value="9">9 (Правая часть — индекс 5)</option>
+                        <option value="11">11 (Крайний правый — индекс 6)</option>
+                    </optgroup>
+                    <optgroup label="Отсутствуют (Базовый случай отказа)">
+                        <option value="5">5 (Нет в массиве — между 4 и 6)</option>
+                        <option value="10">10 (Нет в массиве — между 9 и 11)</option>
+                        <option value="0">0 (Нет в массиве — меньше минимума)</option>
+                        <option value="15">15 (Нет в массиве — больше максимума)</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <!-- Playback Controls -->
+            <div class="flex items-center gap-2">
+                <button onclick="resetSteps()" id="btn-reset" class="px-3 py-1.5 text-xs font-mono bg-ide-panel hover:bg-slate-800 text-slate-200 border border-ide-border rounded transition disabled:opacity-40 disabled:pointer-events-none">
+                    [Сброс]
+                </button>
+                <button onclick="prevStep()" id="btn-prev" class="px-3 py-1.5 text-xs font-mono bg-ide-panel hover:bg-slate-800 text-slate-200 border border-ide-border rounded transition disabled:opacity-40 disabled:pointer-events-none">
+                    &lt; Шаг назад
+                </button>
+                <div class="px-3 py-1.5 bg-ide-bg border border-ide-border rounded text-xs font-mono min-w-[115px] text-center">
+                    Шаг: <span id="step-counter" class="font-bold text-blue-400">1 / 1</span>
+                </div>
+                <button onclick="nextStep()" id="btn-next" class="px-3 py-1.5 text-xs font-mono bg-blue-600 hover:bg-blue-500 text-white font-medium border border-blue-500 rounded transition disabled:opacity-40 disabled:pointer-events-none">
+                    Шаг вперед &gt;
+                </button>
+                <button onclick="toggleAutoPlay()" id="btn-auto" class="px-3 py-1.5 text-xs font-mono bg-ide-panel hover:bg-slate-800 text-emerald-400 border border-ide-border rounded transition min-w-[130px]">
+                    Автовоспроизведение
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="max-w-[1600px] w-full mx-auto p-4 flex-1 flex flex-col gap-4">
+
+        <!-- TOP ROW: ARRAY VISUALIZER + STEP ANALYSIS -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            
+            <!-- BLOCK 2: ARRAY & POINTERS VISUALIZATION (7 cols) -->
+            <section class="lg:col-span-7 bg-ide-panel border border-ide-border rounded flex flex-col justify-between p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ide-border pb-2.5 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-mono uppercase tracking-wider font-semibold text-slate-300">Визуализация памяти массива и указателей</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono">
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400 inline-block"></span>ЛИ (left)</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-purple-400 inline-block"></span>ПИ (right)</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span>ЦИ (mid)</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>Найдено</span>
+                    </div>
+                </div>
+
+                <!-- Array Container -->
+                <div class="my-auto py-4">
+                    <div id="array-container" class="grid grid-cols-7 gap-2 sm:gap-3 max-w-3xl mx-auto">
+                        <!-- Rendered dynamically via JS -->
+                    </div>
+                </div>
+
+                <!-- Current Range Status Footer -->
+                <div class="mt-4 pt-3 border-t border-ide-border flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+                    <div id="range-status-bar" class="text-slate-300">
+                        Активная область поиска: <span class="text-white font-semibold">[1, 3, 4, 6, 8, 9, 11]</span>
+                    </div>
+                    <div id="formula-bar" class="text-slate-400 bg-ide-bg px-2.5 py-1 rounded border border-ide-border">
+                        mid = left + (right - left) / 2
+                    </div>
+                </div>
+            </section>
+
+            <!-- BLOCK 3: STEP ANALYSIS - 3 QUESTIONS (5 cols) -->
+            <section class="lg:col-span-5 bg-ide-panel border border-ide-border rounded flex flex-col p-4">
+                <div class="flex items-center justify-between border-b border-ide-border pb-2.5 mb-3">
+                    <span class="text-xs font-mono uppercase tracking-wider font-semibold text-slate-300">Детальный анализ текущего микро-шага</span>
+                    <span id="step-phase-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800">
+                        Инициализация
+                    </span>
+                </div>
+
+                <div class="flex-1 flex flex-col justify-between gap-3">
+                    <!-- Question 1 -->
+                    <div class="bg-ide-bg border-l-2 border-blue-500 p-3 rounded-r border border-ide-border">
+                        <div class="text-[11px] font-mono uppercase tracking-wider text-blue-400 font-semibold mb-1">
+                            1. Что происходит:
+                        </div>
+                        <p id="q-what" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                            —
+                        </p>
+                    </div>
+
+                    <!-- Question 2 -->
+                    <div class="bg-ide-bg border-l-2 border-amber-500 p-3 rounded-r border border-ide-border">
+                        <div class="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-semibold mb-1">
+                            2. Зачем это нужно:
+                        </div>
+                        <p id="q-why" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                            —
+                        </p>
+                    </div>
+
+                    <!-- Question 3 -->
+                    <div class="bg-ide-bg border-l-2 border-emerald-500 p-3 rounded-r border border-ide-border">
+                        <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400 font-semibold mb-1">
+                            3. На что влияет:
+                        </div>
+                        <p id="q-effect" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                            —
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- BOTTOM ROW: JAVA CODE + DATA-FLOW TABLE & CALL STACK -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+            
+            <!-- BLOCK 4: JAVA SOURCE CODE & LOCAL VARIABLES WATCH (5 cols) -->
+            <section class="lg:col-span-5 bg-ide-panel border border-ide-border rounded flex flex-col overflow-hidden">
+                <div class="bg-ide-header px-4 py-2.5 border-b border-ide-border flex items-center justify-between">
+                    <span class="text-xs font-mono uppercase tracking-wider font-semibold text-slate-300">Исходный код (Java)</span>
+                    <span id="code-mode-label" class="text-[11px] font-mono text-slate-400">iterativeSearch()</span>
+                </div>
+
+                <!-- Code listing -->
+                <div id="code-container" class="p-2 font-mono text-xs overflow-x-auto flex-1 select-text leading-6">
+                    <!-- Populated by JS -->
+                </div>
+
+                <!-- Variables Watch Inspector -->
+                <div class="border-t border-ide-border bg-ide-bg p-3">
+                    <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
+                        <span>Инспектор локальных переменных (Watch)</span>
+                        <span id="return-status-badge" class="text-slate-400">Возврат: ожидание</span>
+                    </div>
+                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 font-mono text-xs">
+                        <div class="bg-ide-panel p-2 rounded border border-ide-border">
+                            <div class="text-[10px] text-slate-400">target</div>
+                            <div id="var-target" class="font-bold text-amber-400 mt-0.5">8</div>
+                        </div>
+                        <div class="bg-ide-panel p-2 rounded border border-ide-border">
+                            <div class="text-[10px] text-sky-400">left (ЛИ)</div>
+                            <div id="var-left" class="font-bold text-slate-100 mt-0.5">0</div>
+                        </div>
+                        <div class="bg-ide-panel p-2 rounded border border-ide-border">
+                            <div class="text-[10px] text-purple-400">right (ПИ)</div>
+                            <div id="var-right" class="font-bold text-slate-100 mt-0.5">6</div>
+                        </div>
+                        <div class="bg-ide-panel p-2 rounded border border-ide-border">
+                            <div class="text-[10px] text-amber-400">mid (ЦИ)</div>
+                            <div id="var-mid" class="font-bold text-slate-100 mt-0.5">-</div>
+                        </div>
+                        <div class="bg-ide-panel p-2 rounded border border-ide-border">
+                            <div class="text-[10px] text-slate-400">arr[mid]</div>
+                            <div id="var-val" class="font-bold text-slate-100 mt-0.5">-</div>
+                        </div>
+                        <div class="bg-ide-panel p-2 rounded border border-ide-border">
+                            <div class="text-[10px] text-slate-400">left &lt;= right</div>
+                            <div id="var-cond" class="font-bold text-slate-100 mt-0.5">true</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BLOCK 5: DATA-FLOW TRACE TABLE & CALL STACK (7 cols) -->
+            <section class="lg:col-span-7 bg-ide-panel border border-ide-border rounded flex flex-col overflow-hidden">
+                <div class="bg-ide-header px-4 py-2.5 border-b border-ide-border flex flex-wrap items-center justify-between gap-2">
+                    <span id="table-title" class="text-xs font-mono uppercase tracking-wider font-semibold text-slate-300">
+                        Таблица трассировки (Дата-флоу)
+                    </span>
+                    <span id="table-subtitle" class="text-[11px] font-mono text-slate-400">
+                        Пошаговый дамп состояния алгоритма
+                    </span>
+                </div>
+
+                <!-- Recursive Call Stack Visualizer (Hidden in Iterative Mode) -->
+                <div id="callstack-panel" class="hidden border-b border-ide-border bg-ide-bg p-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-semibold">
+                            Стек вызовов JVM (Call Stack — кадры памяти):
+                        </span>
+                        <span id="stack-depth-label" class="text-[11px] font-mono text-blue-400">Глубина: 0</span>
+                    </div>
+                    <div id="callstack-frames" class="flex flex-wrap items-center gap-2 min-h-[38px]">
+                        <!-- Stack frames rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Trace Table Container -->
+                <div class="p-3 overflow-x-auto flex-1">
+                    <!-- Iterative Table -->
+                    <table id="trace-table-iter" class="w-full text-left border-collapse font-mono text-xs">
+                        <thead>
+                            <tr class="border-b border-ide-border text-slate-400 bg-ide-bg">
+                                <th class="py-2 px-2.5">Шаг</th>
+                                <th class="py-2 px-2.5 text-sky-400">ЛИ (left)</th>
+                                <th class="py-2 px-2.5 text-purple-400">ПИ (right)</th>
+                                <th class="py-2 px-2.5 text-amber-400">ЦИ (mid)</th>
+                                <th class="py-2 px-2.5">значЦентр</th>
+                                <th class="py-2 px-2.5">Сравнение</th>
+                                <th class="py-2 px-2.5">Что делаем</th>
+                                <th class="py-2 px-2.5">Область поиска</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trace-tbody-iter" class="divide-y divide-ide-border">
+                            <!-- Filled dynamically -->
+                        </tbody>
+                    </table>
+
+                    <!-- Recursive Table -->
+                    <table id="trace-table-rec" class="hidden w-full text-left border-collapse font-mono text-xs">
+                        <thead>
+                            <tr class="border-b border-ide-border text-slate-400 bg-ide-bg">
+                                <th class="py-2 px-2">Ур.</th>
+                                <th class="py-2 px-2">Фаза</th>
+                                <th class="py-2 px-2">Вызов функции</th>
+                                <th class="py-2 px-2 text-sky-400">left</th>
+                                <th class="py-2 px-2 text-purple-400">right</th>
+                                <th class="py-2 px-2 text-amber-400">mid</th>
+                                <th class="py-2 px-2">arr[mid]</th>
+                                <th class="py-2 px-2">Сравнение / Статус</th>
+                                <th class="py-2 px-2">Действие</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trace-tbody-rec" class="divide-y divide-ide-border">
+                            <!-- Filled dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pedagogical Note Footer -->
+                <div class="bg-ide-bg border-t border-ide-border px-4 py-2.5 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+                    <span id="footer-note">Примечание: Формула mid = left + (right - left) / 2 защищает от переполнения типа int при больших индексах.</span>
+                    <span class="font-mono text-slate-500">Клавиши: [←] Назад | [→] Вперед</span>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        // ============================================================================
+        // КОНСТАНТЫ И ИСХОДНЫЙ КОД НА JAVA
+        // ============================================================================
+        const ARRAY = [1, 3, 4, 6, 8, 9, 11];
+
+        const JAVA_CODE_ITERATIVE = [
+            { num: 1,  text: "public static int binarySearchIterative(int[] arr, int target) {" },
+            { num: 2,  text: "    int left = 0;" },
+            { num: 3,  text: "    int right = arr.length - 1;" },
+            { num: 4,  text: "    while (left <= right) {" },
+            { num: 5,  text: "        int mid = left + (right - left) / 2;" },
+            { num: 6,  text: "        int midVal = arr[mid];" },
+            { num: 7,  text: "        if (midVal == target) {" },
+            { num: 8,  text: "            return mid; // Элемент найден" },
+            { num: 9,  text: "        }" },
+            { num: 10, text: "        if (midVal < target) {" },
+            { num: 11, text: "            left = mid + 1; // Отбрасываем левую часть" },
+            { num: 12, text: "        } else {" },
+            { num: 13, text: "            right = mid - 1; // Отбрасываем правую часть" },
+            { num: 14, text: "        }" },
+            { num: 15, text: "    }" },
+            { num: 16, text: "    return -1; // Элемент не найден" },
+            { num: 17, text: "}" }
+        ];
+
+        const JAVA_CODE_RECURSIVE = [
+            { num: 1,  text: "public static int search(int[] arr, int target, int left, int right) {" },
+            { num: 2,  text: "    // Базовый случай 1: границы пересеклись" },
+            { num: 3,  text: "    if (left > right) {" },
+            { num: 4,  text: "        return -1; // Элемент не найден" },
+            { num: 5,  text: "    }" },
+            { num: 6,  text: "    // Первая часть работы функции (Погружение - таблица ВЕРХ)" },
+            { num: 7,  text: "    int mid = left + (right - left) / 2;" },
+            { num: 8,  text: "    if (arr[mid] == target) {" },
+            { num: 9,  text: "        return mid; // Базовый случай 2: элемент найден" },
+            { num: 10, text: "    }" },
+            { num: 11, text: "    // Рекурсивные случаи: сужение диапазона" },
+            { num: 12, text: "    if (arr[mid] < target) {" },
+            { num: 13, text: "        return search(arr, target, mid + 1, right); // Вправо" },
+            { num: 14, text: "    } else {" },
+            { num: 15, text: "        return search(arr, target, left, mid - 1); // Влево" },
+            { num: 16, text: "    }" },
+            { num: 17, text: "    // Вторая часть работы (Выход из рекурсии - таблица НИЗ)" },
+            { num: 18, text: "}" }
+        ];
+
+        // ============================================================================
+        // ГЛОБАЛЬНОЕ СОСТОЯНИЕ ТРЕНАЖЕРА
+        // ============================================================================
+        let currentMode = 'iterative'; // 'iterative' | 'recursive'
+        let targetValue = 8;
+        let steps = [];
+        let currentStepIndex = 0;
+        let autoPlayTimer = null;
+
+        // Вспомогательная функция форматирования подмассива
+        function formatSubArray(left, right) {
+            if (left > right || left < 0 || right >= ARRAY.length) {
+                return "[] (пусто)";
+            }
+            return "[" + ARRAY.slice(left, right + 1).join(", ") + "]";
+        }
+
+        // ============================================================================
+        // ГЕНЕРАТОР ШАГОВ: ИТЕРАТИВНЫЙ РЕЖИМ
+        // ============================================================================
+        function generateIterativeSteps(target) {
+            const traceSteps = [];
+            let left = 0;
+            let right = ARRAY.length - 1;
+            let iterNum = 0;
+            let historyRows = [];
+
+            const cloneRows = () => JSON.parse(JSON.stringify(historyRows));
+
+            // Шаг 1: Инициализация границ
+            traceSteps.push({
+                phase: "Инициализация",
+                line: 2,
+                left: left,
+                right: right,
+                mid: null,
+                midVal: null,
+                foundIndex: null,
+                returnValue: null,
+                what: `Инициализация начальных границ области поиска: left = 0, right = ${right} (последний индекс массива из ${ARRAY.length} элементов).`,
+                why: `В самом начале мы еще ничего не проверили, поэтому область поиска охватывает весь отсортированный массив целиком.`,
+                effect: `Заданы переменные ЛИ (left = 0) и ПИ (right = 6). Активная область поиска: ${formatSubArray(left, right)}.`,
+                iterRows: cloneRows()
+            });
+
+            while (true) {
+                // Проверка условия цикла while (left <= right)
+                const cond = left <= right;
+                if (!cond) {
+                    traceSteps.push({
+                        phase: "Завершение цикла",
+                        line: 4,
+                        left: left,
+                        right: right,
+                        mid: null,
+                        midVal: null,
+                        foundIndex: null,
+                        returnValue: null,
+                        what: `Проверка условия продолжения цикла: left <= right (${left} <= ${right}) — условие ЛОЖНО (false).`,
+                        why: `Левая граница перешагнула правую. Это означает, что активная область поиска полностью исчерпана и сжалась до нуля.`,
+                        effect: `Цикл while завершается. Переходим к возврату результата отсутствия элемента.`,
+                        iterRows: cloneRows()
+                    });
+
+                    traceSteps.push({
+                        phase: "Результат: Не найден",
+                        line: 16,
+                        left: left,
+                        right: right,
+                        mid: null,
+                        midVal: null,
+                        foundIndex: -1,
+                        returnValue: -1,
+                        what: `Выполнение инструкции return -1;`,
+                        why: `Число ${target} отсутствует в массиве. Стандартная конвенция для индексных поисков — возвращать -1 при неудаче.`,
+                        effect: `Функция завершает работу и возвращает вызывающему коду значение -1.`,
+                        iterRows: cloneRows()
+                    });
+                    break;
+                }
+
+                iterNum++;
+                const activeRangeStr = formatSubArray(left, right);
+
+                // Вход в итерацию: проверка условия
+                traceSteps.push({
+                    phase: `Шаг ${iterNum}: Условие цикла`,
+                    line: 4,
+                    left: left,
+                    right: right,
+                    mid: null,
+                    midVal: null,
+                    foundIndex: null,
+                    returnValue: null,
+                    what: `Проверка условия цикла while: left <= right (${left} <= ${right}) — условие ИСТИННО (true).`,
+                    why: `Пока левый индекс не превысил правый, в текущей области поиска еще остается как минимум один непроверенный элемент.`,
+                    effect: `Начинается шаг №${iterNum}. Текущая область поиска: ${activeRangeStr}.`,
+                    iterRows: cloneRows()
+                });
+
+                // Вычисление mid
+                const mid = left + Math.floor((right - left) / 2);
+                const midVal = ARRAY[mid];
+
+                // Создаем черновик строки в таблице дата-флоу
+                const currentRow = {
+                    step: iterNum,
+                    left: left,
+                    right: right,
+                    mid: mid,
+                    midVal: midVal,
+                    comparison: "...",
+                    action: "вычисление ЦИ",
+                    range: activeRangeStr,
+                    status: "active"
+                };
+                historyRows.push(currentRow);
+
+                traceSteps.push({
+                    phase: `Шаг ${iterNum}: Вычисление центра`,
+                    line: 5,
+                    left: left,
+                    right: right,
+                    mid: mid,
+                    midVal: midVal,
+                    foundIndex: null,
+                    returnValue: null,
+                    what: `Вычисляем центральный индекс (ЦИ): mid = ${left} + (${right} - ${left}) / 2 = ${mid}. Значение в центре: arr[${mid}] = ${midVal}.`,
+                    why: `Суть бинарного поиска — разделить текущую область ровно пополам, чтобы за одну проверку отбросить сразу половину неподходящих элементов.`,
+                    effect: `Указатель ЦИ (mid) встает на индекс ${mid} (значение ${midVal}). В таблицу дата-флоу добавлена запись шага ${iterNum}.`,
+                    iterRows: cloneRows()
+                });
+
+                // Сравнение на равенство
+                if (midVal === target) {
+                    currentRow.comparison = `${midVal} == ${target}`;
+                    currentRow.action = "найден";
+                    currentRow.status = "found";
+
+                    traceSteps.push({
+                        phase: `Шаг ${iterNum}: Проверка совпадения`,
+                        line: 7,
+                        left: left,
+                        right: right,
+                        mid: mid,
+                        midVal: midVal,
+                        foundIndex: mid,
+                        returnValue: null,
+                        what: `Сравниваем значение из центрального индекса с искомым: arr[${mid}] == target (${midVal} == ${target}) — ИСТИНА!`,
+                        why: `Проверяем, не попали ли мы сразу в искомый элемент в середине текущего диапазона.`,
+                        effect: `Искомое значение ${target} обнаружено в ячейке с индексом ${mid}. Дальнейшее деление массива не требуется.`,
+                        iterRows: cloneRows()
+                    });
+
+                    traceSteps.push({
+                        phase: `Шаг ${iterNum}: Успешный возврат`,
+                        line: 8,
+                        left: left,
+                        right: right,
+                        mid: mid,
+                        midVal: midVal,
+                        foundIndex: mid,
+                        returnValue: mid,
+                        what: `Выполняется return mid; — функция немедленно возвращает индекс ${mid}.`,
+                        why: `Цель алгоритма достигнута, мы нашли точное положение элемента ${target} за ${iterNum} шаг(а).`,
+                        effect: `Цикл и функция завершаются. Итоговый результат работы: индекс ${mid}.`,
+                        iterRows: cloneRows()
+                    });
+                    break;
+                } else {
+                    // Не равен - показываем проверку if (midVal == target) -> false
+                    traceSteps.push({
+                        phase: `Шаг ${iterNum}: Сравнение с центром`,
+                        line: 7,
+                        left: left,
+                        right: right,
+                        mid: mid,
+                        midVal: midVal,
+                        foundIndex: null,
+                        returnValue: null,
+                        what: `Проверяем равенство: arr[${mid}] == target (${midVal} == ${target}) — ЛОЖЬ.`,
+                        why: `Центральный элемент (${midVal}) не является искомым числом (${target}), значит нужно определить, в какой половине продолжать поиск.`,
+                        effect: `Переходим к определению направления сдвига границ (больше или меньше).`,
+                        iterRows: cloneRows()
+                    });
+
+                    if (midVal < target) {
+                        currentRow.comparison = `${midVal} < ${target}`;
+                        currentRow.action = `left = mid + 1 (${mid + 1})`;
+                        currentRow.status = "done";
+
+                        traceSteps.push({
+                            phase: `Шаг ${iterNum}: Выбор половины`,
+                            line: 10,
+                            left: left,
+                            right: right,
+                            mid: mid,
+                            midVal: midVal,
+                            foundIndex: null,
+                            returnValue: null,
+                            what: `Сравнение: arr[${mid}] < target (${midVal} < ${target}) — ИСТИНА. Центральное число МЕНЬШЕ искомого.`,
+                            why: `Так как массив отсортирован по возрастанию, все числа слева от индекса ${mid} (и сам индекс ${mid}) гарантированно меньше ${target}.`,
+                            effect: `Принимаем решение полностью отказаться от левой части массива (включая текущий центр mid = ${mid}).`,
+                            iterRows: cloneRows()
+                        });
+
+                        const oldLeft = left;
+                        left = mid + 1;
+
+                        traceSteps.push({
+                            phase: `Шаг ${iterNum}: Сужение области`,
+                            line: 11,
+                            left: left,
+                            right: right,
+                            mid: mid,
+                            midVal: midVal,
+                            foundIndex: null,
+                            returnValue: null,
+                            what: `Сдвигаем левую границу: left = mid + 1 (${mid} + 1 = ${left}).`,
+                            why: `Исключаем проверенный центральный элемент и всю левую половину из дальнейшего рассмотрения.`,
+                            effect: `ЛИ (left) изменился с ${oldLeft} на ${left}. Область поиска сжалась в два раза: ${formatSubArray(left, right)}.`,
+                            iterRows: cloneRows()
+                        });
+                    } else {
+                        currentRow.comparison = `${midVal} > ${target}`;
+                        currentRow.action = `right = mid - 1 (${mid - 1})`;
+                        currentRow.status = "done";
+
+                        traceSteps.push({
+                            phase: `Шаг ${iterNum}: Выбор половины`,
+                            line: 12,
+                            left: left,
+                            right: right,
+                            mid: mid,
+                            midVal: midVal,
+                            foundIndex: null,
+                            returnValue: null,
+                            what: `Сравнение: arr[${mid}] > target (${midVal} > ${target}). Центральное число БОЛЬШЕ искомого.`,
+                            why: `Так как массив отсортирован по возрастанию, все числа справа от индекса ${mid} (и сам индекс ${mid}) гарантированно больше ${target}.`,
+                            effect: `Принимаем решение полностью отказаться от правой части массива (включая текущий центр mid = ${mid}).`,
+                            iterRows: cloneRows()
+                        });
+
+                        const oldRight = right;
+                        right = mid - 1;
+
+                        traceSteps.push({
+                            phase: `Шаг ${iterNum}: Сужение области`,
+                            line: 13,
+                            left: left,
+                            right: right,
+                            mid: mid,
+                            midVal: midVal,
+                            foundIndex: null,
+                            returnValue: null,
+                            what: `Сдвигаем правую границу: right = mid - 1 (${mid} - 1 = ${right}).`,
+                            why: `Исключаем проверенный центральный элемент и всю правую половину из дальнейшего рассмотрения.`,
+                            effect: `ПИ (right) изменился с ${oldRight} на ${right}. Область поиска сжалась в два раза: ${formatSubArray(left, right)}.`,
+                            iterRows: cloneRows()
+                        });
+                    }
+                }
+            }
+
+            return traceSteps;
+        }
+
+        // ============================================================================
+        // ГЕНЕРАТОР ШАГОВ: РЕКУРСИВНЫЙ РЕЖИМ
+        // ============================================================================
+        function generateRecursiveSteps(target) {
+            const traceSteps = [];
+            const recTableRows = [];
+            const callStack = [];
+
+            const cloneRecRows = () => JSON.parse(JSON.stringify(recTableRows));
+            const cloneStack = () => JSON.parse(JSON.stringify(callStack));
+
+            function simulateRecursion(left, right, level) {
+                const indent = level > 1 ? "- ".repeat(level - 1) : "";
+                const callSignature = `${indent}search(arr, ${target}, ${left}, ${right})`;
+
+                // Помещаем фрейм в стек вызовов
+                callStack.push({
+                    level: level,
+                    left: left,
+                    right: right,
+                    mid: null,
+                    status: "active"
+                });
+
+                // Создаем строку входа (ВЕРХ ТАБЛИЦЫ)
+                const entryRowIndex = recTableRows.length;
+                recTableRows.push({
+                    level: level,
+                    phase: "Вход (Верх)",
+                    call: callSignature,
+                    left: left,
+                    right: right,
+                    mid: "-",
+                    midVal: "-",
+                    comparison: "проверка базы",
+                    action: "вызов",
+                    rowType: "entry",
+                    highlight: true
+                });
+
+                const unhighlightAll = () => {
+                    recTableRows.forEach(r => r.highlight = false);
+                };
+
+                // Шаг входа в функцию
+                traceSteps.push({
+                    phase: `Уровень ${level}: Вызов функции`,
+                    line: 1,
+                    left: left,
+                    right: right,
+                    mid: null,
+                    midVal: null,
+                    foundIndex: null,
+                    returnValue: null,
+                    what: `Вход в рекурсивную функцию на Уровне ${level}: search(arr, ${target}, ${left}, ${right}).`,
+                    why: `Каждое сужение границ в рекурсивном варианте моделируется новым вызовом функции с обновленными параметрами left и right.`,
+                    effect: `В стек вызовов (Call Stack) добавлен кадр Уровня ${level}. Область поиска в этом кадре: ${formatSubArray(left, right)}.`,
+                    recRows: cloneRecRows(),
+                    stack: cloneStack()
+                });
+
+                // Базовый случай 1: left > right
+                if (left > right) {
+                    unhighlightAll();
+                    recTableRows[entryRowIndex].comparison = `${left} > ${right} (База 1)`;
+                    recTableRows[entryRowIndex].action = "return -1 (не найден)";
+                    recTableRows[entryRowIndex].highlight = true;
+
+                    traceSteps.push({
+                        phase: `Уровень ${level}: Базовый случай (Отказ)`,
+                        line: 4,
+                        left: left,
+                        right: right,
+                        mid: null,
+                        midVal: null,
+                        foundIndex: -1,
+                        returnValue: -1,
+                        what: `Сработал Базовый случай №1: left > right (${left} > ${right}). Возвращаем -1.`,
+                        why: `Границы области поиска пересеклись. Это точка остановки рекурсии, предотвращающая бесконечное погружение.`,
+                        effect: `Уровень ${level} завершает работу и начинает возврат значения -1 вверх по цепочке вызовов.`,
+                        recRows: cloneRecRows(),
+                        stack: cloneStack()
+                    });
+
+                    callStack.pop();
+                    return -1;
+                }
+
+                // Вычисление mid (Первая часть работы рекурсивной функции - таблица верх)
+                const mid = left + Math.floor((right - left) / 2);
+                const midVal = ARRAY[mid];
+                callStack[callStack.length - 1].mid = mid;
+
+                unhighlightAll();
+                recTableRows[entryRowIndex].mid = mid;
+                recTableRows[entryRowIndex].midVal = midVal;
+                recTableRows[entryRowIndex].comparison = `arr[${mid}] = ${midVal}`;
+                recTableRows[entryRowIndex].action = "вычислен mid";
+                recTableRows[entryRowIndex].highlight = true;
+
+                traceSteps.push({
+                    phase: `Уровень ${level}: Расчет центра (Верх)`,
+                    line: 7,
+                    left: left,
+                    right: right,
+                    mid: mid,
+                    midVal: midVal,
+                    foundIndex: null,
+                    returnValue: null,
+                    what: `Первая часть работы функции (до рекурсивного вызова): вычисляем mid = ${left} + (${right} - ${left}) / 2 = ${mid}. Значение arr[${mid}] = ${midVal}.`,
+                    why: `Определяем центральный элемент текущей подзадачи на Уровне ${level}.`,
+                    effect: `В кадре стека Уровня ${level} сохранены локальные переменные: left=${left}, right=${right}, mid=${mid}.`,
+                    recRows: cloneRecRows(),
+                    stack: cloneStack()
+                });
+
+                // Базовый случай 2: Элемент найден
+                if (midVal === target) {
+                    unhighlightAll();
+                    recTableRows[entryRowIndex].comparison = `${midVal} == ${target}`;
+                    recTableRows[entryRowIndex].action = `нашли (return ${mid})`;
+                    recTableRows[entryRowIndex].rowType = "found";
+                    recTableRows[entryRowIndex].highlight = true;
+
+                    traceSteps.push({
+                        phase: `Уровень ${level}: Базовый случай (Найдено!)`,
+                        line: 9,
+                        left: left,
+                        right: right,
+                        mid: mid,
+                        midVal: midVal,
+                        foundIndex: mid,
+                        returnValue: mid,
+                        what: `Сработал Базовый случай №2: arr[${mid}] == target (${midVal} == ${target}). Выполняется return ${mid};`,
+                        why: `Искомое значение найдено! Погружение в рекурсию останавливается. Теперь этот индекс (${mid}) нужно передать обратно на самый верх.`,
+                        effect: `Достигнуто дно рекурсии. Сейчас начнется вторая фаза — размотка стека вызовов (нижняя часть таблицы).`,
+                        recRows: cloneRecRows(),
+                        stack: cloneStack()
+                    });
+
+                    callStack.pop();
+                    return mid;
+                }
+
+                // Рекурсивные случаи
+                let resultIndex;
+                if (midVal < target) {
+                    unhighlightAll();
+                    recTableRows[entryRowIndex].comparison = `${midVal} < ${target}`;
+                    recTableRows[entryRowIndex].action = "вправо (рекурсия)";
+                    recTableRows[entryRowIndex].highlight = true;
+
+                    traceSteps.push({
+                        phase: `Уровень ${level}: Рекурсивный шаг вправо`,
+                        line: 13,
+                        left: left,
+                        right: right,
+                        mid: mid,
+                        midVal: midVal,
+                        foundIndex: null,
+                        returnValue: null,
+                        what: `Рекурсивный случай: arr[${mid}] < ${target} (${midVal} < ${target}). Вызываем search(arr, ${target}, ${mid + 1}, ${right}).`,
+                        why: `Центр меньше искомого числа. Отбрасываем левую половину и погружаемся на Уровень ${level + 1} с новой левой границей mid + 1 = ${mid + 1}.`,
+                        effect: `Текущий Уровень ${level} ставится на паузу в ожидании ответа от Уровня ${level + 1}.`,
+                        recRows: cloneRecRows(),
+                        stack: cloneStack()
+                    });
+
+                    callStack[callStack.length - 1].status = "paused";
+                    resultIndex = simulateRecursion(mid + 1, right, level + 1);
+                } else {
+                    unhighlightAll();
+                    recTableRows[entryRowIndex].comparison = `${midVal} > ${target}`;
+                    recTableRows[entryRowIndex].action = "влево (рекурсия)";
+                    recTableRows[entryRowIndex].highlight = true;
+
+                    traceSteps.push({
+                        phase: `Уровень ${level}: Рекурсивный шаг влево`,
+                        line: 15,
+                        left: left,
+                        right: right,
+                        mid: mid,
+                        midVal: midVal,
+                        foundIndex: null,
+                        returnValue: null,
+                        what: `Рекурсивный случай: arr[${mid}] > ${target} (${midVal} > ${target}). Вызываем search(arr, ${target}, ${left}, ${mid - 1}).`,
+                        why: `Центр больше искомого числа. Отбрасываем правую половину и погружаемся на Уровень ${level + 1} с новой правой границей mid - 1 = ${mid - 1}.`,
+                        effect: `Текущий Уровень ${level} ставится на паузу в ожидании ответа от Уровня ${level + 1}.`,
+                        recRows: cloneRecRows(),
+                        stack: cloneStack()
+                    });
+
+                    callStack[callStack.length - 1].status = "paused";
+                    resultIndex = simulateRecursion(left, mid - 1, level + 1);
+                }
+
+                // ВТОРАЯ ЧАСТЬ РАБОТЫ ФУНКЦИИ: ВЫХОД ИЗ РЕКУРСИИ (НИЗ ТАБЛИЦЫ)
+                callStack[callStack.length - 1].status = "unwinding";
+                unhighlightAll();
+
+                recTableRows.push({
+                    level: level,
+                    phase: "Выход (Низ)",
+                    call: callSignature,
+                    left: left,
+                    right: right,
+                    mid: mid,
+                    midVal: midVal,
+                    comparison: "идет возврат",
+                    action: `return ${resultIndex}`,
+                    rowType: "return",
+                    highlight: true
+                });
+
+                traceSteps.push({
+                    phase: `Уровень ${level}: Размотка стека (Возврат)`,
+                    line: 17,
+                    left: left,
+                    right: right,
+                    mid: mid,
+                    midVal: midVal,
+                    foundIndex: resultIndex >= 0 ? resultIndex : -1,
+                    returnValue: resultIndex,
+                    what: `Окончание работы функции на Уровне ${level} (вторая часть после выхода из вложенной рекурсии): получен ответ ${resultIndex}, выполняем return ${resultIndex}.`,
+                    why: `Стек рекурсии разматывается обратно. Поскольку после выхода из рекурсии дополнительная обработка не нужна, функция просто пробрасывает найденный ответ (${resultIndex}) выше.`,
+                    effect: level > 1
+                        ? `Кадр Уровня ${level} удаляется из памяти стека и передает значение ${resultIndex} родительскому Уровню ${level - 1}.`
+                        : `Корневой вызов Уровня 1 завершает размотку стека и возвращает финальный ответ алгоритма: ${resultIndex}.`,
+                    recRows: cloneRecRows(),
+                    stack: cloneStack()
+                });
+
+                callStack.pop();
+                return resultIndex;
+            }
+
+            simulateRecursion(0, ARRAY.length - 1, 1);
+            return traceSteps;
+        }
+
+        // ============================================================================
+        // ОТРИСОВКА ИНТЕРФЕЙСА
+        // ============================================================================
+        function renderCodeBlock() {
+            const container = document.getElementById('code-container');
+            const lines = currentMode === 'iterative' ? JAVA_CODE_ITERATIVE : JAVA_CODE_RECURSIVE;
+            document.getElementById('code-mode-label').textContent =
+                currentMode === 'iterative' ? 'binarySearchIterative()' : 'search(arr, target, left, right)';
+
+            container.innerHTML = lines.map(line => `
+                <div id="code-line-${line.num}" class="code-line px-2 py-0.5 flex items-center gap-3 rounded-r">
+                    <span class="w-5 text-right text-slate-600 select-none">${line.num}</span>
+                    <pre class="text-slate-200 whitespace-pre">${escapeHtml(line.text)}</pre>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function renderCurrentStep() {
+            if (!steps.length) return;
+            const step = steps[currentStepIndex];
+
+            // 1. Обновляем счетчик шагов и кнопки
+            document.getElementById('step-counter').textContent = `${currentStepIndex + 1} / ${steps.length}`;
+            document.getElementById('btn-prev').disabled = currentStepIndex === 0;
+            document.getElementById('btn-reset').disabled = currentStepIndex === 0;
+            document.getElementById('btn-next').disabled = currentStepIndex === steps.length - 1;
+
+            if (currentStepIndex === steps.length - 1 && autoPlayTimer) {
+                stopAutoPlay();
+            }
+
+            // 2. Визуализация массива и указателей
+            renderArrayCells(step);
+
+            // 3. Обновление статуса диапазона и формулы
+            const rangeStr = formatSubArray(step.left, step.right);
+            document.getElementById('range-status-bar').innerHTML =
+                `Активная область поиска: <span class="text-white font-semibold">${rangeStr}</span>`;
+
+            if (step.mid !== null) {
+                document.getElementById('formula-bar').innerHTML =
+                    `mid = ${step.left} + (${step.right} - ${step.left}) / 2 = <span class="text-amber-400 font-bold">${step.mid}</span>`;
+            } else {
+                document.getElementById('formula-bar').innerHTML =
+                    `mid = left + (right - left) / 2`;
+            }
+
+            // 4. Блок анализа текущего шага (3 вопроса)
+            document.getElementById('step-phase-badge').textContent = step.phase;
+            document.getElementById('q-what').textContent = step.what;
+            document.getElementById('q-why').textContent = step.why;
+            document.getElementById('q-effect').textContent = step.effect;
+
+            // 5. Подсветка активной строки Java-кода
+            document.querySelectorAll('.code-line').forEach(el => el.classList.remove('active'));
+            const activeLineEl = document.getElementById(`code-line-${step.line}`);
+            if (activeLineEl) {
+                activeLineEl.classList.add('active');
+            }
+
+            // 6. Инспектор переменных
+            document.getElementById('var-target').textContent = targetValue;
+            document.getElementById('var-left').textContent = step.left;
+            document.getElementById('var-right').textContent = step.right;
+            document.getElementById('var-mid').textContent = step.mid !== null ? step.mid : '-';
+            document.getElementById('var-val').textContent = step.midVal !== null ? step.midVal : '-';
+
+            const condBool = step.left <= step.right;
+            const varCondEl = document.getElementById('var-cond');
+            varCondEl.textContent = condBool ? 'true' : 'false';
+            varCondEl.className = `font-bold mt-0.5 ${condBool ? 'text-emerald-400' : 'text-red-400'}`;
+
+            const returnBadge = document.getElementById('return-status-badge');
+            if (step.returnValue !== null) {
+                returnBadge.textContent = `return: ${step.returnValue}`;
+                returnBadge.className = step.returnValue >= 0
+                    ? 'text-emerald-400 font-bold'
+                    : 'text-red-400 font-bold';
+            } else {
+                returnBadge.textContent = 'Возврат: в процессе';
+                returnBadge.className = 'text-slate-400';
+            }
+
+            // 7. Таблица трассировки и стек вызовов
+            if (currentMode === 'iterative') {
+                renderIterativeTable(step.iterRows);
+            } else {
+                renderRecursiveStackAndTable(step.stack, step.recRows);
+            }
+        }
+
+        function renderArrayCells(step) {
+            const container = document.getElementById('array-container');
+            container.innerHTML = ARRAY.map((val, idx) => {
+                const isInRange = idx >= step.left && idx <= step.right;
+                const isLeft = idx === step.left;
+                const isRight = idx === step.right;
+                const isMid = idx === step.mid;
+                const isFound = idx === step.foundIndex && step.foundIndex >= 0;
+
+                // Стилизация ячейки
+                let cellClasses = "bg-ide-bg border-ide-border text-slate-200";
+                if (!isInRange && !isFound) {
+                    cellClasses = "bg-ide-bg/40 border-ide-border/40 text-slate-600 opacity-40 scale-95";
+                }
+                if (isMid && !isFound) {
+                    cellClasses = "bg-amber-950/50 border-amber-400 text-amber-200 ring-2 ring-amber-500/40 scale-105 z-10";
+                }
+                if (isFound) {
+                    cellClasses = "bg-emerald-950/70 border-emerald-400 text-emerald-200 ring-2 ring-emerald-500/60 scale-105 z-20";
+                }
+
+                // Маркеры указателей ЛИ, ПИ, ЦИ
+                const badges = [];
+                if (isLeft) {
+                    badges.push(`<span class="pointer-badge px-1.5 py-0.5 text-[10px] font-mono font-bold bg-sky-500/20 text-sky-300 border border-sky-400/50 rounded">ЛИ</span>`);
+                }
+                if (isRight) {
+                    badges.push(`<span class="pointer-badge px-1.5 py-0.5 text-[10px] font-mono font-bold bg-purple-500/20 text-purple-300 border border-purple-400/50 rounded">ПИ</span>`);
+                }
+                if (isMid) {
+                    badges.push(`<span class="pointer-badge px-1.5 py-0.5 text-[10px] font-mono font-bold bg-amber-500/25 text-amber-300 border border-amber-400/60 rounded">ЦИ</span>`);
+                }
+
+                return `
+                    <div class="flex flex-col items-center">
+                        <!-- Top Index Label -->
+                        <div class="text-[11px] font-mono text-slate-400 mb-1.5">
+                            индекс [${idx}]
+                        </div>
+
+                        <!-- Array Value Box -->
+                        <div class="array-cell w-full aspect-square max-w-[92px] rounded border-2 flex flex-col items-center justify-center relative ${cellClasses}">
+                            <span class="text-lg sm:text-2xl font-mono font-bold">${val}</span>
+                            ${isFound ? `<span class="text-[10px] font-mono uppercase tracking-tighter text-emerald-300 mt-0.5">Найден</span>` : ''}
+                        </div>
+
+                        <!-- Bottom Pointer Badges -->
+                        <div class="flex flex-wrap items-center justify-center gap-1 mt-2 min-h-[24px]">
+                            ${badges.length ? badges.join('') : '<span class="text-[10px] font-mono text-slate-700">·</span>'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderIterativeTable(rows) {
+            const tbody = document.getElementById('trace-tbody-iter');
+            if (!rows || rows.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-6 text-center text-slate-500">
+                            Таблица заполняется по мере выполнения шагов цикла...
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(r => {
+                let rowClass = "bg-transparent";
+                if (r.status === "found") {
+                    rowClass = "bg-emerald-950/30 text-emerald-200";
+                } else if (r.status === "active") {
+                    rowClass = "bg-blue-950/30 text-blue-100";
+                }
+
+                return `
+                    <tr class="${rowClass} transition-colors">
+                        <td class="py-2 px-2.5 font-bold">${r.step}</td>
+                        <td class="py-2 px-2.5 text-sky-400 font-semibold">${r.left}</td>
+                        <td class="py-2 px-2.5 text-purple-400 font-semibold">${r.right}</td>
+                        <td class="py-2 px-2.5 text-amber-400 font-semibold">${r.mid}</td>
+                        <td class="py-2 px-2.5 font-bold">${r.midVal}</td>
+                        <td class="py-2 px-2.5">${escapeHtml(r.comparison)}</td>
+                        <td class="py-2 px-2.5 font-semibold">${escapeHtml(r.action)}</td>
+                        <td class="py-2 px-2.5 text-slate-300">${escapeHtml(r.range)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderRecursiveStackAndTable(stack, rows) {
+            // 1. Отрисовка Call Stack
+            const stackContainer = document.getElementById('callstack-frames');
+            document.getElementById('stack-depth-label').textContent = `Активных кадров: ${stack.length}`;
+
+            if (!stack || stack.length === 0) {
+                stackContainer.innerHTML = `<span class="text-xs font-mono text-slate-500">Стек вызовов пуст</span>`;
+            } else {
+                stackContainer.innerHTML = stack.map((frame, i) => {
+                    let frameStyle = "bg-ide-panel border-blue-500 text-slate-200";
+                    let statusText = "Активен";
+                    if (frame.status === "paused") {
+                        frameStyle = "bg-ide-bg border-ide-border text-slate-400";
+                        statusText = "Ожидание";
+                    } else if (frame.status === "unwinding") {
+                        frameStyle = "bg-emerald-950/40 border-emerald-500 text-emerald-200";
+                        statusText = "Возврат return";
+                    }
+
+                    return `
+                        <div class="px-2.5 py-1.5 rounded border text-xs font-mono flex items-center gap-2 ${frameStyle}">
+                            <span class="font-bold text-blue-400">Ур.${frame.level}</span>
+                            <span>search(${frame.left}, ${frame.right})</span>
+                            <span class="text-[10px] px-1.5 py-0.2 bg-black/30 rounded">${statusText}</span>
+                        </div>
+                        ${i < stack.length - 1 ? `<span class="text-slate-500 font-mono text-xs">-&gt;</span>` : ''}
+                    `;
+                }).join('');
+            }
+
+            // 2. Отрисовка таблицы рекурсии (Погружение + Размотка)
+            const tbody = document.getElementById('trace-tbody-rec');
+            if (!rows || rows.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="py-6 text-center text-slate-500">
+                            Ожидание первого рекурсивного вызова...
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(r => {
+                let rowStyle = "";
+                if (r.highlight) {
+                    rowStyle = "bg-blue-950/40 ring-1 ring-inset ring-blue-500/50";
+                } else if (r.rowType === "found") {
+                    rowStyle = "bg-emerald-950/25 text-emerald-200";
+                } else if (r.rowType === "return") {
+                    rowStyle = "bg-purple-950/20 text-purple-200";
+                }
+
+                const phaseBadge = r.rowType === "return"
+                    ? `<span class="px-1.5 py-0.5 text-[10px] rounded bg-purple-950 text-purple-300 border border-purple-800">Выход (Низ)</span>`
+                    : r.rowType === "found"
+                        ? `<span class="px-1.5 py-0.5 text-[10px] rounded bg-emerald-950 text-emerald-300 border border-emerald-800">База (Дно)</span>`
+                        : `<span class="px-1.5 py-0.5 text-[10px] rounded bg-sky-950 text-sky-300 border border-sky-800">Вход (Верх)</span>`;
+
+                return `
+                    <tr class="${rowStyle} transition-colors">
+                        <td class="py-1.5 px-2 font-bold">${r.level}</td>
+                        <td class="py-1.5 px-2">${phaseBadge}</td>
+                        <td class="py-1.5 px-2 whitespace-pre text-slate-200">${escapeHtml(r.call)}</td>
+                        <td class="py-1.5 px-2 text-sky-400 font-semibold">${r.left}</td>
+                        <td class="py-1.5 px-2 text-purple-400 font-semibold">${r.right}</td>
+                        <td class="py-1.5 px-2 text-amber-400 font-semibold">${r.mid}</td>
+                        <td class="py-1.5 px-2 font-bold">${r.midVal}</td>
+                        <td class="py-1.5 px-2">${escapeHtml(r.comparison)}</td>
+                        <td class="py-1.5 px-2 font-semibold">${escapeHtml(r.action)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ============================================================================
+        // УПРАВЛЕНИЕ РЕЖИМАМИ И НАВИГАЦИЕЙ
+        // ============================================================================
+        function rebuildSimulation() {
+            stopAutoPlay();
+            currentStepIndex = 0;
+            if (currentMode === 'iterative') {
+                steps = generateIterativeSteps(targetValue);
+            } else {
+                steps = generateRecursiveSteps(targetValue);
+            }
+            renderCodeBlock();
+            renderCurrentStep();
+        }
+
+        function setMode(mode) {
+            if (currentMode === mode) return;
+            currentMode = mode;
+
+            const btnIter = document.getElementById('btn-mode-iter');
+            const btnRec = document.getElementById('btn-mode-rec');
+            const tableIter = document.getElementById('trace-table-iter');
+            const tableRec = document.getElementById('trace-table-rec');
+            const callstackPanel = document.getElementById('callstack-panel');
+            const tableTitle = document.getElementById('table-title');
+            const tableSubtitle = document.getElementById('table-subtitle');
+
+            if (mode === 'iterative') {
+                btnIter.className = "px-3 py-1.5 text-xs font-medium rounded transition-colors bg-blue-600 text-white";
+                btnRec.className = "px-3 py-1.5 text-xs font-medium rounded transition-colors text-slate-400 hover:text-slate-200";
+                tableIter.classList.remove('hidden');
+                tableRec.classList.add('hidden');
+                callstackPanel.classList.add('hidden');
+                tableTitle.textContent = "Таблица трассировки (Дата-флоу)";
+                tableSubtitle.textContent = "Моделирование шагов итеративного цикла while (left <= right)";
+            } else {
+                btnRec.className = "px-3 py-1.5 text-xs font-medium rounded transition-colors bg-blue-600 text-white";
+                btnIter.className = "px-3 py-1.5 text-xs font-medium rounded transition-colors text-slate-400 hover:text-slate-200";
+                tableIter.classList.add('hidden');
+                tableRec.classList.remove('hidden');
+                callstackPanel.classList.remove('hidden');
+                tableTitle.textContent = "Таблица уровней рекурсии (Погружение и Размотка)";
+                tableSubtitle.textContent = "Верх таблицы — вход в рекурсию, низ — возврат результата по цепочке";
+            }
+
+            rebuildSimulation();
+        }
+
+        function changeTarget(val) {
+            targetValue = parseInt(val, 10);
+            rebuildSimulation();
+        }
+
+        function nextStep() {
+            if (currentStepIndex < steps.length - 1) {
+                currentStepIndex++;
+                renderCurrentStep();
+            }
+        }
+
+        function prevStep() {
+            if (currentStepIndex > 0) {
+                currentStepIndex--;
+                renderCurrentStep();
+            }
+        }
+
+        function resetSteps() {
+            stopAutoPlay();
+            currentStepIndex = 0;
+            renderCurrentStep();
+        }
+
+        function toggleAutoPlay() {
+            if (autoPlayTimer) {
+                stopAutoPlay();
+            } else {
+                if (currentStepIndex >= steps.length - 1) {
+                    currentStepIndex = 0;
+                    renderCurrentStep();
+                }
+                const btnAuto = document.getElementById('btn-auto');
+                btnAuto.textContent = "Пауза [Активно]";
+                btnAuto.classList.replace('text-emerald-400', 'text-amber-400');
+                autoPlayTimer = setInterval(() => {
+                    if (currentStepIndex < steps.length - 1) {
+                        currentStepIndex++;
+                        renderCurrentStep();
+                    } else {
+                        stopAutoPlay();
+                    }
+                }, 1300);
+            }
+        }
+
+        function stopAutoPlay() {
+            if (autoPlayTimer) {
+                clearInterval(autoPlayTimer);
+                autoPlayTimer = null;
+            }
+            const btnAuto = document.getElementById('btn-auto');
+            btnAuto.textContent = "Автовоспроизведение";
+            btnAuto.classList.replace('text-amber-400', 'text-emerald-400');
+        }
+
+        // Клавиатурная навигация стрелками
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+            if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                stopAutoPlay();
+                nextStep();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                stopAutoPlay();
+                prevStep();
+            }
+        });
+
+        // Инициализация при загрузке
+        window.onload = function () {
+            rebuildSimulation();
+        };
+    </script>
+</body>
+</html>

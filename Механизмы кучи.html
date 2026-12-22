@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Эволюция Кучи: Пошаговое руководство</title>
+    <style>
+        :root {
+            --bg-color: #f4f4f9;
+            --text-color: #333;
+            --accent-color: #0056b3;
+            --border-color: #ccc;
+            --code-bg: #282c34;
+            --code-text: #abb2bf;
+            --highlight: #e06c75;
+            --keyword: #c678dd;
+            --comment: #5c6370;
+            --function: #61afef;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 8px 16px;
+            cursor: pointer;
+            border: none;
+            background-color: white;
+            color: var(--accent-color);
+            font-weight: bold;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        button:disabled {
+            background-color: #aaa;
+            color: #666;
+            cursor: not-allowed;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: #e0e0e0;
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .explanation-panel {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid var(--border-color);
+            background: white;
+            font-size: 1.05rem;
+            line-height: 1.5;
+        }
+
+        .code-panel {
+            flex: 1.5;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--code-bg);
+            overflow: hidden;
+        }
+
+        .visualization-area {
+            height: 320px;
+            background-color: #1e2227;
+            border-bottom: 2px solid #111;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 15px 10px 10px 10px;
+            color: white;
+            flex-direction: column;
+        }
+
+        .tree-container {
+            width: 100%;
+            height: 180px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .array-container {
+            display: flex;
+            gap: 5px;
+            margin-top: 15px;
+        }
+
+        .array-cell {
+            width: 40px;
+            height: 40px;
+            background-color: #3e4451;
+            border: 1px solid #5c6370;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border-radius: 4px;
+            color: white;
+        }
+
+        .array-index {
+            font-size: 0.7rem;
+            color: #888;
+            text-align: center;
+            margin-top: 4px;
+        }
+
+        .cell-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .code-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            margin: 0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--code-text);
+        }
+
+        .section-title {
+            color: var(--accent-color);
+            border-bottom: 2px solid var(--accent-color);
+            padding-bottom: 5px;
+            margin-top: 0;
+        }
+
+        .qa-block {
+            margin-bottom: 15px;
+            padding-left: 10px;
+            border-left: 3px solid var(--accent-color);
+            background-color: #f9f9fc;
+            padding: 10px;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .qa-block strong {
+            display: block;
+            color: #222;
+            margin-bottom: 6px;
+            font-size: 1.1rem;
+        }
+
+        /* Подсветка синтаксиса */
+        .kw { color: var(--keyword); }
+        .fn { color: var(--function); }
+        .cm { color: var(--comment); font-style: italic; }
+        .nu { color: #d19a66; }
+        .st { color: #98c379; }
+        .tp { color: #e5c07b; }
+        .op { color: #56b6c2; }
+
+        .line-number {
+            color: #4b5263;
+            margin-right: 15px;
+            user-select: none;
+            display: inline-block;
+            width: 25px;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1 id="step-title">Шаг 1: Концепция</h1>
+        <div class="controls">
+            <button id="btn-prev" onclick="changeStep(-1)" disabled>Назад</button>
+            <span style="align-self: center; font-weight: bold;" id="step-counter">1 / 6</span>
+            <button id="btn-next" onclick="changeStep(1)">Вперед</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <div class="explanation-panel" id="explanation-content">
+            <!-- Текст загружается через JS -->
+        </div>
+
+        <div class="code-panel">
+            <div class="visualization-area" id="visualization-content">
+                <!-- Визуализация дерева и массива загружается через JS -->
+            </div>
+            <pre class="code-area" id="code-content">
+                <!-- Код загружается через JS -->
+            </pre>
+        </div>
+    </div>
+
+    <script>
+        const stepsData = [
+            {
+                title: "Шаг 1: Определение и базовая структура",
+                explanation: `
+                    <h2 class="section-title">Что такое Бинарная Куча (Heap)</h2>
+                    <div class="qa-block">
+                        <strong>Проблема:</strong>
+                        Нужно постоянно добавлять новые элементы в набор данных и быстро извлекать из него самый приоритетный (например, максимальный) элемент. Поддерживать весь массив отсортированным после каждой вставки — слишком дорого по времени работы процессора.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что делает куча:</strong>
+                        Организует данные в виде специального дерева. Главное и единственное правило: родительский узел всегда должен быть "больше" (или приоритетнее), чем оба его потомка.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        Мы отказываемся от полной сортировки. Между левым и правым потомком нет никакого отношения порядка. Важно лишь то, что на самом верху (в корне) всегда гарантированно находится абсолютный победитель среди всех.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Итог:</strong>
+                        Куча — это компромиссная структура данных, обеспечивающая доступ к лучшему элементу за константное время, а вставку и удаление — за логарифмическое. Для оптимизации работы процессора и экономии оперативной памяти дерево физически "раскатывается" в плоский линейный массив.
+                    </div>
+                `,
+                code: `
+<span class="line-number">01</span><span class="kw">package</span> org.example.heap;
+<span class="line-number">02</span>
+<span class="line-number">03</span><span class="kw">public class</span> <span class="tp">ДвухСсылочнаяКуча</span> {
+<span class="line-number">04</span>
+<span class="line-number">05</span>    <span class="cm">// Что делаем: Создаем линейный массив для хранения узлов дерева.</span>
+<span class="line-number">06</span>    <span class="cm">// Зачем делаем: Избавляемся от накладных расходов на создание объектов-узлов и хранение ссылок.</span>
+<span class="line-number">07</span>    <span class="cm">// Что нам это дает: Максимальную скорость доступа к данным за счет работы с кэшем процессора.</span>
+<span class="line-number">08</span>    <span class="kw">private int</span>[] массивПредставляющийДерево;
+<span class="line-number">09</span>    
+<span class="line-number">10</span>    <span class="cm">// Что делаем: Заводим счетчик реального количества элементов.</span>
+<span class="line-number">11</span>    <span class="cm">// Зачем делаем: Физическая длина массива выделяется с запасом и не равна числу элементов в куче.</span>
+<span class="line-number">12</span>    <span class="cm">// Что нам это дает: Возможность точно знать, где заканчивается дерево в массиве.</span>
+<span class="line-number">13</span>    <span class="kw">private int</span> логическийРазмерКучи;
+<span class="line-number">14</span>
+<span class="line-number">15</span>    <span class="kw">public</span> <span class="fn">ДвухСсылочнаяКуча</span>(<span class="kw">int</span> capacity) {
+<span class="line-number">16</span>        <span class="kw">this</span>.массивПредставляющийДерево <span class="op">=</span> <span class="kw">new int</span>[capacity];
+<span class="line-number">17</span>        <span class="kw">this</span>.логическийРазмерКучи <span class="op">=</span> <span class="nu">0</span>;
+<span class="line-number">18</span>    }
+<span class="line-number">19</span>}
+                `,
+                visArray: [101, 100, 36, 37, 3, 25, 1],
+                visText: "Дерево заполняется строго слева направо. Пустых узлов (null) не бывает."
+            },
+            {
+                title: "Шаг 2: Навигация по дереву внутри массива",
+                explanation: `
+                    <h2 class="section-title">Математика индексов</h2>
+                    <div class="qa-block">
+                        <strong>Проблема:</strong>
+                        Поскольку мы отказались от хранения прямых ссылок (как в классическом графе или дереве), нам нужно понимать, как перемещаться от родителя к детям и обратно, имея лишь плоский массив.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Вычисляет позицию любого родственника с помощью простых формул.
+                        <br>Левый ребенок: Умножить индекс родителя на 2 и прибавить 1.
+                        <br>Правый ребенок: Умножить индекс на 2 и прибавить 2.
+                        <br>Родитель: Вычесть 1 из текущего индекса и поделить на 2.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        Дерево растет уровнями. На каждом следующем уровне ровно в два раза больше элементов, чем на предыдущем. Умножение на 2 позволяет "перепрыгнуть" текущий уровень, сместив курсор сразу на слой потомков.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Итог:</strong>
+                        Заменив тяжелые операции с памятью (создание объектов и ссылок) на примитивные арифметические вычисления, мы радикально ускоряем обход структуры.
+                    </div>
+                `,
+                code: `
+<span class="line-number">20</span>    <span class="cm">// Что делаем: Вычисляем индекс левого потомка.</span>
+<span class="line-number">21</span>    <span class="cm">// Зачем делаем: Чтобы спуститься вниз по дереву влево.</span>
+<span class="line-number">22</span>    <span class="cm">// Что нам это дает: Получение адреса элемента без использования ссылок.</span>
+<span class="line-number">23</span>    <span class="kw">public static int</span> <span class="fn">левыйПотомокПоИндексу</span>(<span class="kw">int</span> index) {
+<span class="line-number">24</span>        <span class="kw">return</span> <span class="nu">2</span> <span class="op">*</span> index <span class="op">+</span> <span class="nu">1</span>;
+<span class="line-number">25</span>    }
+<span class="line-number">26</span>
+<span class="line-number">27</span>    <span class="cm">// Что делаем: Вычисляем индекс правого потомка.</span>
+<span class="line-number">28</span>    <span class="kw">public static int</span> <span class="fn">правыйПотомокПоИндексу</span>(<span class="kw">int</span> index) {
+<span class="line-number">29</span>        <span class="kw">return</span> <span class="nu">2</span> <span class="op">*</span> index <span class="op">+</span> <span class="nu">2</span>;
+<span class="line-number">30</span>    }
+<span class="line-number">31</span>
+<span class="line-number">32</span>    <span class="cm">// Что делаем: Вычисляем индекс родителя.</span>
+<span class="line-number">33</span>    <span class="cm">// Зачем делаем: Чтобы подняться вверх по дереву.</span>
+<span class="line-number">34</span>    <span class="cm">// Что нам это дает: Целочисленное деление отбрасывает остаток, поэтому и для левого (четного), </span>
+<span class="line-number">35</span>    <span class="cm">// и для правого (нечетного) потомка формула выдает один и тот же корректный индекс родителя.</span>
+<span class="line-number">36</span>    <span class="kw">public static int</span> <span class="fn">родительПоИндексу</span>(<span class="kw">int</span> index) {
+<span class="line-number">37</span>        <span class="kw">return</span> (index <span class="op">-</span> <span class="nu">1</span>) <span class="op">/</span> <span class="nu">2</span>;
+<span class="line-number">38</span>    }
+                `,
+                visArray: [101, 100, 36, 37, 3, 25, 1],
+                visText: "Например: индекс 1 (число 100). Левый ребенок: 2*1+1 = 3 (число 37). Родитель: (1-1)/2 = 0 (число 101)."
+            },
+            {
+                title: "Шаг 3: Вспомогательные утилиты",
+                explanation: `
+                    <h2 class="section-title">Сравнение и перестановка (Swap)</h2>
+                    <div class="qa-block">
+                        <strong>Проблема:</strong>
+                        Алгоритм балансировки постоянно сравнивает узлы между собой и меняет их местами, если нарушено свойство кучи. Если писать эти операции впрямую, код станет нечитаемым.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Изолирует в отдельные методы логику определения "кто лучше" (сравнение) и механизм физического перемещения значений в массиве (обмен).
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        Метод сравнения — это единственная точка в коде, которая определяет тип кучи. Если мы захотим изменить кучу с поиска Максимума на поиск Минимума (Min-Heap), нам потребуется поменять всего один знак (с > на <) в одном этом методе.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Итог:</strong>
+                        Чистый код и инкапсуляция логики. Подготовка фундамента для реализации самой балансировки.
+                    </div>
+                `,
+                code: `
+<span class="line-number">39</span>    <span class="cm">// Что делаем: Определяем правило "какой элемент лучше/приоритетнее".</span>
+<span class="line-number">40</span>    <span class="cm">// Зачем делаем: Чтобы изолировать логику сравнения от логики обхода дерева.</span>
+<span class="line-number">41</span>    <span class="cm">// Что нам это дает: Гибкость. При замене > на < куча будет искать минимальный элемент.</span>
+<span class="line-number">42</span>    <span class="kw">private boolean</span> <span class="fn">сравнитьЭлементы</span>(<span class="kw">int</span> a, <span class="kw">int</span> b) {
+<span class="line-number">43</span>        <span class="kw">return</span> a <span class="op">></span> b; <span class="cm">// Текущая реализация для поиска Максимума (Max-Heap)</span>
+<span class="line-number">44</span>    }
+<span class="line-number">45</span>
+<span class="line-number">46</span>    <span class="cm">// Что делаем: Меняем местами два элемента в массиве.</span>
+<span class="line-number">47</span>    <span class="cm">// Зачем делаем: Для протаскивания элементов вверх или вниз при балансировке.</span>
+<span class="line-number">48</span>    <span class="cm">// Что нам это дает: Классический алгоритм обмена через временную переменную, скрытый за понятным именем.</span>
+<span class="line-number">49</span>    <span class="kw">private void</span> <span class="fn">поменятьМестамиЭлементы</span>(<span class="kw">int</span> i, <span class="kw">int</span> j) {
+<span class="line-number">50</span>        <span class="kw">int</span> temp <span class="op">=</span> массивПредставляющийДерево[i];
+<span class="line-number">51</span>        массивПредставляющийДерево[i] <span class="op">=</span> массивПредставляющийДерево[j];
+<span class="line-number">52</span>        массивПредставляющийДерево[j] <span class="op">=</span> temp;
+<span class="line-number">53</span>    }
+                `,
+                visArray: [100, 101, 36],
+                visText: "Сравнение: 101 > 100. Нарушено свойство кучи. Требуется перестановка (swap) элементов по индексам 0 и 1."
+            },
+            {
+                title: "Шаг 4: Просеивание вверх (Всплытие)",
+                explanation: `
+                    <h2 class="section-title">Всплытие легкого пузырька (Sift Up)</h2>
+                    <div class="qa-block">
+                        <strong>Проблема:</strong>
+                        При добавлении нового элемента мы вынуждены поместить его в самый конец дерева (массива), чтобы не сломать полноту структуры. Однако этот новый элемент может оказаться больше своего родителя, нарушая главное правило кучи.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Сравнивает новый элемент с родителем. Если потомок больше, они меняются местами. Процесс рекурсивно повторяется, пока элемент не станет меньше родителя или не достигнет вершины (корня).
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        Это как пузырек воздуха в воде: легкий (в нашем случае "больший") элемент всплывает вверх, пока не встретит более тяжелую преграду или не окажется на поверхности.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Итог:</strong>
+                        Операция восстанавливает структуру дерева за время O(log N). Используется исключительно при вставке новых данных.
+                    </div>
+                `,
+                code: `
+<span class="line-number">54</span>    <span class="cm">// Что делаем: Поднимаем элемент вверх по дереву на его законное место.</span>
+<span class="line-number">55</span>    <span class="cm">// Зачем делаем: Восстанавливаем свойство кучи после добавления элемента в хвост массива.</span>
+<span class="line-number">56</span>    <span class="cm">// Что нам это дает: Гарантию, что родитель всегда больше потомков.</span>
+<span class="line-number">57</span>    <span class="kw">private void</span> <span class="fn">просеиватьВверх</span>(<span class="kw">int</span> index) {
+<span class="line-number">58</span>        <span class="cm">// Вычисляем родителя</span>
+<span class="line-number">59</span>        <span class="kw">int</span> parent <span class="op">=</span> <span class="fn">родительПоИндексу</span>(index);
+<span class="line-number">60</span>        <span class="kw">var</span> arr <span class="op">=</span> массивПредставляющийДерево;
+<span class="line-number">61</span>        
+<span class="line-number">62</span>        <span class="cm">// Проверяем, не дошли ли мы до корня (index > 0) </span>
+<span class="line-number">63</span>        <span class="cm">// и нарушено ли правило (текущий элемент лучше родителя)</span>
+<span class="line-number">64</span>        <span class="kw">if</span> (index <span class="op">></span> <span class="nu">0</span> <span class="op">&&</span> <span class="fn">сравнитьЭлементы</span>(arr[index], arr[parent])) {
+<span class="line-number">65</span>            
+<span class="line-number">66</span>            <span class="cm">// Меняем местами для исправления нарушения</span>
+<span class="line-number">67</span>            <span class="fn">поменятьМестамиЭлементы</span>(index, parent);
+<span class="line-number">68</span>
+<span class="line-number">69</span>            <span class="cm">// Рекурсивно продолжаем всплытие от новой позиции родителя</span>
+<span class="line-number">70</span>            <span class="cm">// (Сложность логарифмическая, переполнения стека не будет)</span>
+<span class="line-number">71</span>            <span class="fn">просеиватьВверх</span>(parent);
+<span class="line-number">72</span>        }
+<span class="line-number">73</span>    }
+                `,
+                visArray: [101, 100, 36, 37, 3, 25, 1, 222],
+                visText: "Элемент 222 вставлен в конец дерева. Начинается рекурсивное сравнение с родителем (37) и подъем."
+            },
+            {
+                title: "Шаг 5: Просеивание вниз (Оседание)",
+                explanation: `
+                    <h2 class="section-title">Оседание тяжелого камня (Sift Down)</h2>
+                    <div class="qa-block">
+                        <strong>Проблема:</strong>
+                        При извлечении корня образуется дыра. Чтобы дерево осталось полным, мы берем самый последний элемент массива и ставим его на место корня. Теперь наверху оказался слабый элемент, нарушающий правило кучи.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        Берет текущий элемент и выбирает максимального среди него и двух его детей. Если максимальным оказался один из детей — родитель меняется с ним местами, проваливаясь на уровень ниже.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        Важно: обмен происходит строго с МАКСИМАЛЬНЫМ из детей. Если поменяться со слабым ребенком, то слабый встанет над сильным, и правило снова нарушится. Это как тяжелый камень, который тонет, уступая дорогу сильнейшему.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Итог:</strong>
+                        Дерево перестраивается сверху вниз после удаления корневого элемента за логарифмическое время O(log N).
+                    </div>
+                `,
+                code: `
+<span class="line-number">74</span>    <span class="cm">// Что делаем: Опускаем элемент вниз на его законное место.</span>
+<span class="line-number">75</span>    <span class="cm">// Зачем делаем: Восстанавливаем порядок после того, как слабый элемент с хвоста был перенесен в корень.</span>
+<span class="line-number">76</span>    <span class="cm">// Что нам это дает: Сохранение структуры кучи при удалении максимума.</span>
+<span class="line-number">77</span>    <span class="kw">private void</span> <span class="fn">просеиватьВниз</span>(<span class="kw">int</span> index) {
+<span class="line-number">78</span>        <span class="kw">int</span> left <span class="op">=</span> <span class="fn">левыйПотомокПоИндексу</span>(index);
+<span class="line-number">79</span>        <span class="kw">int</span> right <span class="op">=</span> <span class="fn">правыйПотомокПоИндексу</span>(index);
+<span class="line-number">80</span>        <span class="kw">int</span> extreme <span class="op">=</span> index; <span class="cm">// Изначально считаем текущий узел самым лучшим</span>
+<span class="line-number">81</span>        <span class="kw">var</span> arr <span class="op">=</span> массивПредставляющийДерево;
+<span class="line-number">82</span>
+<span class="line-number">83</span>        <span class="cm">// Ищем сильнейшего среди узла и его левого потомка</span>
+<span class="line-number">84</span>        <span class="cm">// Проверка < логическийРазмерКучи исключает выход за пределы выделенной памяти</span>
+<span class="line-number">85</span>        <span class="kw">if</span> (left <span class="op"><</span> логическийРазмерКучи <span class="op">&&</span> <span class="fn">сравнитьЭлементы</span>(arr[left], arr[extreme])) {
+<span class="line-number">86</span>            extreme <span class="op">=</span> left;
+<span class="line-number">87</span>        }
+<span class="line-number">88</span>        <span class="cm">// Сравниваем текущего победителя с правым потомком</span>
+<span class="line-number">89</span>        <span class="kw">if</span> (right <span class="op"><</span> логическийРазмерКучи <span class="op">&&</span> <span class="fn">сравнитьЭлементы</span>(arr[right], arr[extreme])) {
+<span class="line-number">90</span>            extreme <span class="op">=</span> right;
+<span class="line-number">91</span>        }
+<span class="line-number">92</span>
+<span class="line-number">93</span>        <span class="cm">// Если сильнейшим оказался один из детей (то есть мы проиграли сравнение):</span>
+<span class="line-number">94</span>        <span class="kw">if</span> (extreme <span class="op">!=</span> index) {
+<span class="line-number">95</span>            <span class="cm">// Проваливаемся на уровень ниже (меняемся местами)</span>
+<span class="line-number">96</span>            <span class="fn">поменятьМестамиЭлементы</span>(index, extreme);
+<span class="line-number">97</span>            <span class="cm">// Продолжаем погружение с новой позиции</span>
+<span class="line-number">98</span>            <span class="fn">просеиватьВниз</span>(extreme);
+<span class="line-number">99</span>        }
+<span class="line-number">100</span>   }
+                `,
+                visArray: [3, 100, 36, 37, 19, 25, 1],
+                visText: "Элемент 3 оказался в корне. Он меньше детей (100 и 36). Выбираем максимум из детей (100) и меняемся с ним."
+            },
+            {
+                title: "Шаг 6: Публичное API (Вставка и Извлечение)",
+                explanation: `
+                    <h2 class="section-title">Работа с кучей извне</h2>
+                    <div class="qa-block">
+                        <strong>Проблема:</strong>
+                        Скрытые механизмы перестановки готовы, теперь нужно предоставить программисту интерфейс для добавления и получения данных.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что делает:</strong>
+                        <br><code>вставитьЭлементВКучу</code>: Кладет элемент в свободную ячейку в конце массива, увеличивает счетчик размера и запускает процесс всплытия.
+                        <br><code>извлечьЛучшийЭлемент</code>: Сохраняет корень, ставит на его место последний элемент массива, отсекает "мертвый" хвост (уменьшая счетчик) и запускает процесс оседания.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Что значит:</strong>
+                        Вся грязная работа с индексами и массивами скрыта. Внешний код просто отправляет элементы в "черный ящик" и всегда извлекает самый большой из них.
+                    </div>
+                    <div class="qa-block">
+                        <strong>Итог:</strong>
+                        Готовая высокопроизводительная структура данных. Это основа для создания приоритетных очередей (Priority Queue) или алгоритма пирамидальной сортировки (HeapSort).
+                    </div>
+                `,
+                code: `
+<span class="line-number">101</span>   <span class="cm">// Что делаем: Добавляем новый элемент.</span>
+<span class="line-number">102</span>   <span class="cm">// Зачем делаем: Предоставляем публичное API для наполнения кучи.</span>
+<span class="line-number">103</span>   <span class="cm">// Что нам это дает: Элемент автоматически занимает нужную позицию в иерархии за O(logN).</span>
+<span class="line-number">104</span>   <span class="kw">public void</span> <span class="fn">вставитьЭлементВКучу</span>(<span class="kw">int</span> value) {
+<span class="line-number">105</span>       <span class="kw">if</span> (логическийРазмерКучи <span class="op">==</span> массивПредставляющийДерево.length) {
+<span class="line-number">106</span>           <span class="kw">throw new</span> <span class="tp">IllegalStateException</span>(<span class="st">"куча переполнена"</span>);
+<span class="line-number">107</span>       }
+<span class="line-number">108</span>       
+<span class="line-number">109</span>       <span class="cm">// 1. Размещаем элемент в конце последней строки дерева</span>
+<span class="line-number">110</span>       массивПредставляющийДерево[логическийРазмерКучи] <span class="op">=</span> value;
+<span class="line-number">111</span>       <span class="cm">// 2. Выполняем балансировку (поднимаем вверх, если он велик)</span>
+<span class="line-number">112</span>       <span class="fn">просеиватьВверх</span>(логическийРазмерКучи);
+<span class="line-number">113</span>       <span class="cm">// 3. Фиксируем увеличение числа элементов</span>
+<span class="line-number">114</span>       логическийРазмерКучи<span class="op">++</span>;
+<span class="line-number">115</span>   }
+<span class="line-number">116</span>
+<span class="line-number">117</span>   <span class="cm">// Что делаем: Выдаем максимальный приоритетный элемент и удаляем его из кучи.</span>
+<span class="line-number">118</span>   <span class="cm">// Зачем делаем: Это главная функция кучи - быстро отдавать лидера.</span>
+<span class="line-number">119</span>   <span class="cm">// Что нам это дает: Перестроение дерева происходит без необходимости сортировать весь массив.</span>
+<span class="line-number">120</span>   <span class="kw">public int</span> <span class="fn">извлечьЛучшийЭлемент</span>() {
+<span class="line-number">121</span>       <span class="kw">if</span> (логическийРазмерКучи <span class="op">==</span> <span class="nu">0</span>) {
+<span class="line-number">122</span>           <span class="kw">throw new</span> <span class="tp">IllegalStateException</span>(<span class="st">"куча пустая"</span>);
+<span class="line-number">123</span>       }
+<span class="line-number">124</span>
+<span class="line-number">125</span>       <span class="kw">int</span> root <span class="op">=</span> массивПредставляющийДерево[<span class="nu">0</span>];
+<span class="line-number">126</span>       
+<span class="line-number">127</span>       <span class="cm">// 1. Берем самый слабый (последний) элемент и ставим на место корня.</span>
+<span class="line-number">128</span>       массивПредставляющийДерево[<span class="nu">0</span>] <span class="op">=</span> массивПредставляющийДерево[логическийРазмерКучи <span class="op">-</span> <span class="nu">1</span>];
+<span class="line-number">129</span>       <span class="cm">// 2. Отсекаем хвост массива от логической видимости алгоритма</span>
+<span class="line-number">130</span>       логическийРазмерКучи<span class="op">--</span>;
+<span class="line-number">131</span>       <span class="cm">// 3. Запускаем оседание корня на его правильное место</span>
+<span class="line-number">132</span>       <span class="fn">просеиватьВниз</span>(<span class="nu">0</span>);
+<span class="line-number">133</span>       
+<span class="line-number">134</span>       <span class="kw">return</span> root;
+<span class="line-number">135</span>   }
+                `,
+                visArray: [101, 100, 36, 37, 3, 25, 1],
+                visText: "Извлекается корень (101). На его место встает последний элемент (1), размер кучи уменьшается."
+            }
+        ];
+
+        let currentStep = 0;
+
+        function renderTreeSVG(arr) {
+            // Рисуем SVG структуру бинарного дерева на базе массива
+            let svg = '<svg viewBox="0 0 400 160" width="100%" height="160">';
+            
+            // Координаты для 4 уровней (вмещает до 15 элементов, у нас в массивах максимум 8)
+            const coords = [
+                {x: 200, y: 25}, // Корень (0)
+                {x: 100, y: 70}, {x: 300, y: 70}, // Уровень 1 (1, 2)
+                {x: 50, y: 115}, {x: 150, y: 115}, {x: 250, y: 115}, {x: 350, y: 115}, // Уровень 2 (3, 4, 5, 6)
+                {x: 25, y: 155}, {x: 75, y: 155}, {x: 125, y: 155}, {x: 175, y: 155} // Уровень 3 (частично)
+            ];
+
+            // Сначала рисуем соединительные линии (ребра)
+            for (let i = 0; i < arr.length; i++) {
+                if (arr[i] === null || arr[i] === undefined) continue;
+                
+                let left = 2 * i + 1;
+                let right = 2 * i + 2;
+                
+                if (left < arr.length && arr[left] !== null && arr[left] !== undefined) {
+                    svg += `<line x1="${coords[i].x}" y1="${coords[i].y}" x2="${coords[left].x}" y2="${coords[left].y}" stroke="#5c6370" stroke-width="2"/>`;
+                }
+                if (right < arr.length && arr[right] !== null && arr[right] !== undefined) {
+                    svg += `<line x1="${coords[i].x}" y1="${coords[i].y}" x2="${coords[right].x}" y2="${coords[right].y}" stroke="#5c6370" stroke-width="2"/>`;
+                }
+            }
+
+            // Поверх линий рисуем круги узлов
+            for (let i = 0; i < arr.length; i++) {
+                if (arr[i] === null || arr[i] === undefined) continue;
+                
+                svg += `<circle cx="${coords[i].x}" cy="${coords[i].y}" r="15" fill="#3e4451" stroke="#61afef" stroke-width="2"/>`;
+                svg += `<text x="${coords[i].x}" y="${coords[i].y + 4}" fill="white" font-size="12" font-family="sans-serif" font-weight="bold" text-anchor="middle">${arr[i]}</text>`;
+                svg += `<text x="${coords[i].x + 22}" y="${coords[i].y - 8}" fill="#888" font-size="10" font-family="sans-serif" text-anchor="middle">[${i}]</text>`;
+            }
+
+            svg += '</svg>';
+            return svg;
+        }
+
+        function renderVisualization(arr, text) {
+            const visDiv = document.getElementById('visualization-content');
+            
+            // Генерация блоков массива
+            let arrayHtml = '<div class="array-container">';
+            arr.forEach((item, index) => {
+                const val = item === null ? "" : item;
+                arrayHtml += `
+                    <div class="cell-wrapper">
+                        <div class="array-cell">${val}</div>
+                        <div class="array-index">[${index}]</div>
+                    </div>
+                `;
+            });
+            arrayHtml += '</div>';
+            
+            // Генерация SVG дерева
+            let treeSvg = renderTreeSVG(arr);
+
+            visDiv.innerHTML = `
+                <div class="tree-container">
+                    ${treeSvg}
+                </div>
+                ${arrayHtml}
+                <div style="font-size: 0.95rem; text-align: center; max-width: 90%; margin-top: 15px; font-style: italic; color: #abb2bf;">${text}</div>
+            `;
+        }
+
+        function updateUI() {
+            const step = stepsData[currentStep];
+            
+            document.getElementById('step-title').innerText = step.title;
+            document.getElementById('explanation-content').innerHTML = step.explanation;
+            document.getElementById('code-content').innerHTML = step.code;
+            document.getElementById('step-counter').innerText = `${currentStep + 1} / ${stepsData.length}`;
+            
+            renderVisualization(step.visArray, step.visText);
+
+            document.getElementById('btn-prev').disabled = currentStep === 0;
+            document.getElementById('btn-next').disabled = currentStep === stepsData.length - 1;
+        }
+
+        function changeStep(direction) {
+            currentStep += direction;
+            if (currentStep < 0) currentStep = 0;
+            if (currentStep >= stepsData.length) currentStep = stepsData.length - 1;
+            updateUI();
+        }
+
+        // Первичная отрисовка интерфейса при загрузке
+        updateUI();
+    </script>
+</body>
+</html>

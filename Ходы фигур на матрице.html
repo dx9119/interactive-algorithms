@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Ходы шахматных фигур — визуализация на матрице 8×8</title>
+    <style>
+        :root {
+            --bg-main: #0d1117;
+            --bg-panel: #161b22;
+            --border-color: #30363d;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --font-mono: 'JetBrains Mono', Consolas, 'Fira Code', monospace;
+
+            /* Цвета клеток и лучей */
+            --cell-light: #21262d;
+            --cell-dark: #161b22;
+            --queen-color: #f0883e;
+            --color-horiz: #58a6ff;      /* Горизонталь: синий */
+            --color-vert: #bc8cff;       /* Вертикаль: фиолетовый */
+            --color-diag-main: #3fb950;  /* Главная диагональ (\): зелёный */
+            --color-diag-anti: #d29922;  /* Побочная диагональ (/): жёлтый */
+            --color-knight-v: #39c5cf;   /* Конь: Г по вертикали: бирюзовый */
+            --color-knight-h: #ff9bce;   /* Конь: Г по горизонтали: розовый */
+            --color-pawn-fwd: #3fb950;   /* Пешка: шаг вперёд: зелёный */
+            --color-pawn-double: #7ee787;/* Пешка: двойной шаг: светло-зелёный */
+            --color-pawn-capture: #f85149;/* Пешка: взятие: красный */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 24px;
+        }
+
+        .page {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Вкладки фигур */
+        .tabs {
+            width: 100%;
+            max-width: 1240px;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .tab-btn {
+            background: #21262d;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-mono);
+            transition: all 0.15s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+            border-color: #8b949e;
+        }
+
+        .tab-btn.active {
+            background: #30363d;
+            border-color: #8b949e;
+            color: #fff;
+        }
+
+        .tab-btn .sym {
+            font-size: 1.15rem;
+            line-height: 1;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1240px;
+            display: grid;
+            grid-template-columns: 500px 1fr;
+            gap: 24px;
+        }
+
+        .card {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Доска-матрица */
+        .matrix-board {
+            display: grid;
+            grid-template-columns: 36px repeat(8, 52px);
+            grid-template-rows: 36px repeat(8, 52px);
+            user-select: none;
+            margin: 0 auto;
+        }
+
+        .header-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .cell {
+            width: 52px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            transition: background 0.15s ease;
+        }
+
+        .cell.light { background-color: var(--cell-light); }
+        .cell.dark { background-color: var(--cell-dark); }
+
+        .cell-index {
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            font-family: var(--font-mono);
+            font-size: 0.58rem;
+            color: rgba(255, 255, 255, 0.3);
+            pointer-events: none;
+        }
+
+        .piece {
+            font-size: 1.8rem;
+            color: var(--queen-color);
+            z-index: 5;
+            filter: drop-shadow(0 0 6px rgba(240, 136, 62, 0.6));
+        }
+
+        /* Лучи атаки */
+        .cell.hit-horiz {
+            background-color: rgba(88, 166, 255, 0.22) !important;
+            box-shadow: inset 0 0 0 1px var(--color-horiz);
+        }
+        .cell.hit-vert {
+            background-color: rgba(188, 140, 255, 0.22) !important;
+            box-shadow: inset 0 0 0 1px var(--color-vert);
+        }
+        .cell.hit-diag-main {
+            background-color: rgba(63, 185, 80, 0.22) !important;
+            box-shadow: inset 0 0 0 1px var(--color-diag-main);
+        }
+        .cell.hit-diag-anti {
+            background-color: rgba(210, 153, 34, 0.22) !important;
+            box-shadow: inset 0 0 0 1px var(--color-diag-anti);
+        }
+        .cell.hit-knight-v {
+            background-color: rgba(57, 197, 207, 0.22) !important;
+            box-shadow: inset 0 0 0 1px var(--color-knight-v);
+        }
+        .cell.hit-knight-h {
+            background-color: rgba(255, 155, 206, 0.22) !important;
+            box-shadow: inset 0 0 0 1px var(--color-knight-h);
+        }
+        .cell.hit-pawn-fwd {
+            background-color: rgba(63, 185, 80, 0.22) !important;
+            box-shadow: inset 0 0 0 1px var(--color-pawn-fwd);
+        }
+        .cell.hit-pawn-double {
+            background-color: rgba(126, 231, 135, 0.16) !important;
+            box-shadow: inset 0 0 0 1px var(--color-pawn-double);
+        }
+        .cell.hit-pawn-capture {
+            background-color: rgba(248, 81, 73, 0.22) !important;
+            box-shadow: inset 0 0 0 1px var(--color-pawn-capture);
+        }
+
+        .cell.hit-marker::after {
+            content: "•";
+            font-size: 1.2rem;
+            line-height: 1;
+            color: rgba(255, 255, 255, 0.5);
+            pointer-events: none;
+        }
+
+        /* Фильтры направлений */
+        .filters {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .filter-btn {
+            background: #21262d;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-mono);
+        }
+
+        .filter-btn.active {
+            background: #30363d;
+            border-color: #8b949e;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        /* Пояснения */
+        .info-card {
+            background-color: #0d1117;
+            border-left: 4px solid var(--queen-color);
+            padding: 12px;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.85rem;
+            line-height: 1.45;
+        }
+
+        .info-card strong {
+            color: #fff;
+        }
+
+        /* Подсветка кода */
+        .code-container {
+            background-color: #0d1117;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            line-height: 1.45;
+            overflow: hidden;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .code-header {
+            background: #161b22;
+            padding: 8px 12px;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .code-content {
+            padding: 12px 0;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        .code-line {
+            display: flex;
+            padding: 1px 12px;
+            white-space: pre;
+        }
+
+        .code-line.active {
+            background-color: rgba(88, 166, 255, 0.15);
+            border-left: 3px solid var(--color-horiz);
+            padding-left: 9px;
+        }
+
+        .line-num {
+            width: 28px;
+            color: #484f58;
+            user-select: none;
+            text-align: right;
+            padding-right: 12px;
+        }
+
+        /* Подсветка синтаксиса Java */
+        .kwd { color: #ff7b72; font-weight: bold; }
+        .typ { color: #ffa657; }
+        .fn  { color: #d2a8ff; }
+        .var { color: #79c0ff; }
+        .num { color: #a5d6ff; }
+        .com { color: #8b949e; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="page">
+    <!-- Вкладки: выбор фигуры -->
+    <div class="tabs" id="tabs"></div>
+
+    <div class="container">
+        <!-- Левая колонка: Матрица и управление -->
+        <div class="card">
+            <h2>
+                <span id="boardTitle">Матрица [row][col] (8×8)</span>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">Кликни на клетку для хода</span>
+            </h2>
+
+            <!-- Сетка с подписями индексов -->
+            <div class="matrix-board" id="board"></div>
+
+            <div class="filters" id="filters"></div>
+
+            <div class="info-card" id="infoBox">
+                <!-- Заполняется из JS -->
+            </div>
+        </div>
+
+        <!-- Правая колонка: Программная математика на Java -->
+        <div class="card" style="padding: 0;">
+            <div class="code-container">
+                <div class="code-header" id="codeHeader"></div>
+                <div class="code-content" id="codeContent"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ============================================================
+    // Общее состояние
+    // ============================================================
+
+    // Текущая фигура и её координаты в матрице [строка, столбец]
+    let currentPiece = 'queen';
+    let piecePos = { r: 3, c: 4 };
+
+    // Цвет пешки: true — белые (движутся вверх, row уменьшается)
+    let pawnWhite = true;
+
+    // Активность отображения лучей (общие ключи для одинаковых направлений)
+    const show = {
+        horiz: true,
+        vert: true,
+        diagMain: true,
+        diagAnti: true,
+        knightV: true,
+        knightH: true,
+        pawnFwd: true,
+        pawnDouble: true,
+        pawnCapture: true
+    };
+
+    // ============================================================
+    // Описание фигур: фильтры, алгоритм попадания, код, пояснения
+    // ============================================================
+    const PIECES = {
+        queen: {
+            name: 'Ферзь',
+            symbol: '♛',
+            accent: '#f0883e',
+            codeFile: 'QueenAttackValidation.java — математика всех 4 направлений',
+            filters: [
+                { key: 'horiz',     label: 'Горизонталь (r == Rr)', color: 'var(--color-horiz)' },
+                { key: 'vert',      label: 'Вертикаль (c == Rc)',   color: 'var(--color-vert)' },
+                { key: 'diagMain',  label: 'Диагональ 1 (\\)',      color: 'var(--color-diag-main)' },
+                { key: 'diagAnti',  label: 'Диагональ 2 (/)',       color: 'var(--color-diag-anti)' }
+            ],
+            // Классификация клетки: возвращает суффикс CSS-класса или null
+            classify(r, c, p, sh) {
+                if (sh.horiz && r === p.r) return 'horiz';
+                if (sh.vert && c === p.c) return 'vert';
+                if (sh.diagMain && (r - c) === (p.r - p.c)) return 'diag-main';
+                if (sh.diagAnti && (r + c) === (p.r + p.c)) return 'diag-anti';
+                return null;
+            },
+            code: [
+                `<span class="com">// Проверка: бьет ли ферзь из (qRow, qCol) клетку (targetRow, targetCol)</span>`,
+                `<span class="kwd">public static boolean</span> <span class="fn">isUnderQueenAttack</span>(`,
+                `        <span class="typ">int</span> <span class="var">qRow</span>, <span class="typ">int</span> <span class="var">qCol</span>, `,
+                `        <span class="typ">int</span> <span class="var">targetRow</span>, <span class="typ">int</span> <span class="var">targetCol</span>) {`,
+                ``,
+                `    <span class="com">// 1. ГОРИЗОНТАЛЬ (одна строка, любой столбец влево/вправо)</span>`,
+                `    <span class="kwd">if</span> (<span class="var">qRow</span> == <span class="var">targetRow</span>) {`,
+                `        <span class="kwd">return true</span>;`,
+                `    }`,
+                ``,
+                `    <span class="com">// 2. ВЕРТИКАЛЬ (один столбец, любая строка вверх/вниз)</span>`,
+                `    <span class="kwd">if</span> (<span class="var">qCol</span> == <span class="var">targetCol</span>) {`,
+                `        <span class="kwd">return true</span>;`,
+                `    }`,
+                ``,
+                `    <span class="com">// 3. ДИАГОНАЛИ (смещение по строкам равно смещению по столбцам)</span>`,
+                `    <span class="typ">int</span> <span class="var">rowDiff</span> = <span class="typ">Math</span>.<span class="fn">abs</span>(<span class="var">qRow</span> - <span class="var">targetRow</span>);`,
+                `    <span class="typ">int</span> <span class="var">colDiff</span> = <span class="typ">Math</span>.<span class="fn">abs</span>(<span class="var">qCol</span> - <span class="var">targetCol</span>);`,
+                ``,
+                `    <span class="kwd">if</span> (<span class="var">rowDiff</span> == <span class="var">colDiff</span>) {`,
+                `        <span class="kwd">return true</span>; <span class="com">// Обе диагонали: угол ровно 45 градусов</span>`,
+                `    }`,
+                ``,
+                `    <span class="kwd">return false</span>; <span class="com">// Клетка вне зоны действия ферзя</span>`,
+                `}`
+            ],
+            info(r, c, hits) {
+                return `
+                    <div><strong>Положение ферзя:</strong> строка <code>row = ${r}</code>, столбец <code>col = ${c}</code>.</div>
+                    <div style="margin-top: 6px;">
+                        <strong>Битые линии и математические инварианты:</strong>
+                        <ul style="padding-left: 18px; margin-top: 4px;">
+                            <li><span style="color: var(--color-horiz);">Горизонталь:</span> все клетки, где <code>row == ${r}</code></li>
+                            <li><span style="color: var(--color-vert);">Вертикаль:</span> все клетки, где <code>col == ${c}</code></li>
+                            <li><span style="color: var(--color-diag-main);">Главная диагональ (\\):</span> разница <code>row - col == ${r - c}</code></li>
+                            <li><span style="color: var(--color-diag-anti);">Побочная диагональ (/):</span> сумма <code>row + col == ${r + c}</code></li>
+                        </ul>
+                    </div>
+                    <div style="margin-top: 6px; font-size: 0.78rem; color: var(--text-muted);">
+                        Универсальная формула диагонали: <code>|${r} - targetRow| == |${c} - targetCol|</code>. Атакуемых клеток: <strong>${hits}</strong> (макс. 27).
+                    </div>
+                `;
+            }
+        },
+
+        rook: {
+            name: 'Ладья',
+            symbol: '♜',
+            accent: '#bc8cff',
+            codeFile: 'RookAttackValidation.java — горизонталь + вертикаль',
+            filters: [
+                { key: 'horiz', label: 'Горизонталь (r == Rr)', color: 'var(--color-horiz)' },
+                { key: 'vert',  label: 'Вертикаль (c == Rc)',   color: 'var(--color-vert)' }
+            ],
+            classify(r, c, p, sh) {
+                if (sh.horiz && r === p.r) return 'horiz';
+                if (sh.vert && c === p.c) return 'vert';
+                return null;
+            },
+            code: [
+                `<span class="com">// Проверка: бьет ли ладья из (r, c) клетку (tr, tc)</span>`,
+                `<span class="kwd">public static boolean</span> <span class="fn">isUnderRookAttack</span>(`,
+                `        <span class="typ">int</span> <span class="var">r</span>, <span class="typ">int</span> <span class="var">c</span>, `,
+                `        <span class="typ">int</span> <span class="var">tr</span>, <span class="typ">int</span> <span class="var">tc</span>) {`,
+                ``,
+                `    <span class="com">// Ладья движется ТОЛЬКО по осям матрицы:</span>`,
+                `    <span class="com">// её траектория — это пересечение строки и столбца.</span>`,
+                ``,
+                `    <span class="com">// 1. ГОРИЗОНТАЛЬ: одна строка, любой столбец</span>`,
+                `    <span class="kwd">if</span> (<span class="var">r</span> == <span class="var">tr</span>) {`,
+                `        <span class="kwd">return true</span>;`,
+                `    }`,
+                ``,
+                `    <span class="com">// 2. ВЕРТИКАЛЬ: один столбец, любая строка</span>`,
+                `    <span class="kwd">if</span> (<span class="var">c</span> == <span class="var">tc</span>) {`,
+                `        <span class="kwd">return true</span>;`,
+                `    }`,
+                ``,
+                `    <span class="kwd">return false</span>; <span class="com">// Ни та, ни другая ось — ладья не бьёт</span>`,
+                `}`,
+                ``,
+                `<span class="com">// Ферзь — это ЛАДЬЯ + СЛОН: его проверка</span>`,
+                `<span class="com">// просто объединяет два независимых условия (OR).</span>`
+            ],
+            info(r, c, hits) {
+                return `
+                    <div><strong>Положение ладьи:</strong> строка <code>row = ${r}</code>, столбец <code>col = ${c}</code>.</div>
+                    <div style="margin-top: 6px;">
+                        <strong>Инварианты ладьи:</strong>
+                        <ul style="padding-left: 18px; margin-top: 4px;">
+                            <li><span style="color: var(--color-horiz);">Горизонталь:</span> <code>row == ${r}</code> — вся строка целиком</li>
+                            <li><span style="color: var(--color-vert);">Вертикаль:</span> <code>col == ${c}</code> — весь столбец целиком</li>
+                        </ul>
+                    </div>
+                    <div style="margin-top: 6px; font-size: 0.78rem; color: var(--text-muted);">
+                        Ладья бьёт ровно <strong>${hits}</strong> клеток (макс. 14: 7 + 7).
+                        Проверка — это два сравнения, сложность O(1).
+                        Ладья не меняет цвет поля: она остаётся на клетках одного цвета всю партию.
+                    </div>
+                `;
+            }
+        },
+
+        bishop: {
+            name: 'Слон',
+            symbol: '♝',
+            accent: '#3fb950',
+            codeFile: 'BishopAttackValidation.java — обе диагонали сразу',
+            filters: [
+                { key: 'diagMain', label: 'Диагональ 1 (\\): row - col', color: 'var(--color-diag-main)' },
+                { key: 'diagAnti', label: 'Диагональ 2 (/): row + col',  color: 'var(--color-diag-anti)' }
+            ],
+            classify(r, c, p, sh) {
+                if (sh.diagMain && (r - c) === (p.r - p.c)) return 'diag-main';
+                if (sh.diagAnti && (r + c) === (p.r + p.c)) return 'diag-anti';
+                return null;
+            },
+            code: [
+                `<span class="com">// Проверка: бьет ли слон из (r, c) клетку (tr, tc)</span>`,
+                `<span class="kwd">public static boolean</span> <span class="fn">isUnderBishopAttack</span>(`,
+                `        <span class="typ">int</span> <span class="var">r</span>, <span class="typ">int</span> <span class="var">c</span>, `,
+                `        <span class="typ">int</span> <span class="var">tr</span>, <span class="typ">int</span> <span class="var">tc</span>) {`,
+                ``,
+                `    <span class="typ">int</span> <span class="var">rowDiff</span> = <span class="typ">Math</span>.<span class="fn">abs</span>(<span class="var">r</span> - <span class="var">tr</span>);`,
+                `    <span class="typ">int</span> <span class="var">colDiff</span> = <span class="typ">Math</span>.<span class="fn">abs</span>(<span class="var">c</span> - <span class="var">tc</span>);`,
+                ``,
+                `    <span class="com">// Слон движется ТОЛЬКО по диагоналям:</span>`,
+                `    <span class="com">// угол траектории ровно 45°, значит |Δrow| == |Δcol|.</span>`,
+                `    <span class="com">// Одно условие rowDiff == colDiff описывает ОБЕ</span>`,
+                `    <span class="com">// диагонали сразу: и (\), и (/) — знаки не важны,</span>`,
+                `    <span class="com">// мы сравниваем модули смещений.</span>`,
+                ``,
+                `    <span class="kwd">if</span> (<span class="var">rowDiff</span> == <span class="var">colDiff</span> &amp;&amp; <span class="var">rowDiff</span> &gt; <span class="num">0</span>) {`,
+                `        <span class="kwd">return true</span>; <span class="com">// rowDiff &gt; 0 исключает саму фигуру</span>`,
+                `    }`,
+                ``,
+                `    <span class="kwd">return false</span>;`,
+                `}`,
+                ``,
+                `<span class="com">// Эквивалентно двум инвариантам:</span>`,
+                `<span class="com">//   diag1: r - c == tr - tc   (главная диагональ \\)</span>`,
+                `<span class="com">//   diag2: r + c == tr + tc   (побочная диагональ /)</span>`
+            ],
+            info(r, c, hits) {
+                return `
+                    <div><strong>Положение слона:</strong> строка <code>row = ${r}</code>, столбец <code>col = ${c}</code>.</div>
+                    <div style="margin-top: 6px;">
+                        <strong>Диагональные инварианты:</strong>
+                        <ul style="padding-left: 18px; margin-top: 4px;">
+                            <li><span style="color: var(--color-diag-main);">Диагональ (\\):</span> <code>row - col == ${r - c}</code> (постоянная разность)</li>
+                            <li><span style="color: var(--color-diag-anti);">Диагональ (/):</span> <code>row + col == ${r + c}</code> (постоянная сумма)</li>
+                        </ul>
+                    </div>
+                    <div style="margin-top: 6px; font-size: 0.78rem; color: var(--text-muted);">
+                        Атакуемых клеток: <strong>${hits}</strong> (макс. 13).
+                        Слон вечен остаётся на полях одного цвета — проверка
+                        <code>|Δrow| == |Δcol|</code> никогда не «перескочит» на поле другого цвета.
+                    </div>
+                `;
+            }
+        },
+
+        knight: {
+            name: 'Конь',
+            symbol: '♞',
+            accent: '#39c5cf',
+            codeFile: 'KnightAttackValidation.java — ход буквой «Г»',
+            filters: [
+                { key: 'knightV', label: 'Г вертикальный (Δr=2, Δc=1)', color: 'var(--color-knight-v)' },
+                { key: 'knightH', label: 'Г горизонтальный (Δr=1, Δc=2)', color: 'var(--color-knight-h)' }
+            ],
+            classify(r, c, p, sh) {
+                const dr = Math.abs(r - p.r);
+                const dc = Math.abs(c - p.c);
+                if (sh.knightV && dr === 2 && dc === 1) return 'knight-v';
+                if (sh.knightH && dr === 1 && dc === 2) return 'knight-h';
+                return null;
+            },
+            code: [
+                `<span class="com">// Проверка: бьет ли конь из (r, c) клетку (tr, tc)</span>`,
+                `<span class="kwd">public static boolean</span> <span class="fn">isUnderKnightAttack</span>(`,
+                `        <span class="typ">int</span> <span class="var">r</span>, <span class="typ">int</span> <span class="var">c</span>, `,
+                `        <span class="typ">int</span> <span class="var">tr</span>, <span class="typ">int</span> <span class="var">tc</span>) {`,
+                ``,
+                `    <span class="typ">int</span> <span class="var">rowDiff</span> = <span class="typ">Math</span>.<span class="fn">abs</span>(<span class="var">r</span> - <span class="var">tr</span>);`,
+                `    <span class="typ">int</span> <span class="var">colDiff</span> = <span class="typ">Math</span>.<span class="fn">abs</span>(<span class="var">c</span> - <span class="var">tc</span>);`,
+                ``,
+                `    <span class="com">// Конь ходит буквой «Г»: 2 клетки по одной оси,</span>`,
+                `    <span class="com">// затем 1 — по перпендикулярной. Все 8 ходов</span>`,
+                `    <span class="com">// сводятся к ДВУМ комбинациям модулей смещений:</span>`,
+                ``,
+                `    <span class="com">// Вертикальный «Г»: сначала 2 строки, потом 1 столбец</span>`,
+                `    <span class="com">// (вверх-вверх-вправо, вверх-вверх-вниз и т.д.)</span>`,
+                `    <span class="kwd">boolean</span> <span class="var">vFirst</span> = (<span class="var">rowDiff</span> == <span class="num">2</span> &amp;&amp; <span class="var">colDiff</span> == <span class="num">1</span>);`,
+                ``,
+                `    <span class="com">// Горизонтальный «Г»: сначала 2 столбца, потом 1 строка</span>`,
+                `    <span class="kwd">boolean</span> <span class="var">hFirst</span> = (<span class="var">rowDiff</span> == <span class="num">1</span> &amp;&amp; <span class="var">colDiff</span> == <span class="num">2</span>);`,
+                ``,
+                `    <span class="kwd">return</span> <span class="var">vFirst</span> || <span class="var">hFirst</span>;`,
+                `}`,
+                ``,
+                `<span class="com">// Конь — единственная фигура, которая ПЕРЕПРЫГИВАЕТ</span>`,
+                `<span class="com">// другие фигуры: промежуточные клетки не проверяются.</span>`
+            ],
+            info(r, c, hits) {
+                return `
+                    <div><strong>Положение коня:</strong> строка <code>row = ${r}</code>, столбец <code>col = ${c}</code>.</div>
+                    <div style="margin-top: 6px;">
+                        <strong>Геометрия хода «Г»:</strong>
+                        <ul style="padding-left: 18px; margin-top: 4px;">
+                            <li><span style="color: var(--color-knight-v);">Вертикальный Г:</span> <code>|Δrow| == 2 && |Δc| == 1</code> — 4 клетки</li>
+                            <li><span style="color: var(--color-knight-h);">Горизонтальный Г:</span> <code>|Δrow| == 1 && |Δc| == 2</code> — 4 клетки</li>
+                        </ul>
+                    </div>
+                    <div style="margin-top: 6px; font-size: 0.78rem; color: var(--text-muted);">
+                        Доступно <strong>${hits}</strong> клеток из 8 возможных (от центра — все 8).
+                        Единственная фигура, которая не блокируется другими фигурами:
+                        промежуточные клетки не проверяются вовсе.
+                        Величина <code>Δrow² + Δcol² == 5</code> — «квадрат расстояния» хода коня.
+                    </div>
+                `;
+            }
+        },
+
+        king: {
+            name: 'Король',
+            symbol: '♚',
+            accent: '#d29922',
+            codeFile: 'KingAttackValidation.java — Чебышёвское расстояние == 1',
+            filters: [
+                { key: 'horiz',    label: 'Горизонталь (Δr = 0)', color: 'var(--color-horiz)' },
+                { key: 'vert',     label: 'Вертикаль (Δc = 0)',    color: 'var(--color-vert)' },
+                { key: 'diagMain', label: 'Диагональ 1 (\\)',      color: 'var(--color-diag-main)' },
+                { key: 'diagAnti', label: 'Диагональ 2 (/)',       color: 'var(--color-diag-anti)' }
+            ],
+            classify(r, c, p, sh) {
+                const dr = Math.abs(r - p.r);
+                const dc = Math.abs(c - p.c);
+                if (Math.max(dr, dc) !== 1) return null;
+                if (sh.horiz && dr === 0) return 'horiz';
+                if (sh.vert && dc === 0) return 'vert';
+                if (sh.diagMain && (r - c) === (p.r - p.c)) return 'diag-main';
+                if (sh.diagAnti && (r + c) === (p.r + p.c)) return 'diag-anti';
+                return null;
+            },
+            code: [
+                `<span class="com">// Проверка: бьет ли король из (r, c) клетку (tr, tc)</span>`,
+                `<span class="kwd">public static boolean</span> <span class="fn">isUnderKingAttack</span>(`,
+                `        <span class="typ">int</span> <span class="var">r</span>, <span class="typ">int</span> <span class="var">c</span>, `,
+                `        <span class="typ">int</span> <span class="var">tr</span>, <span class="typ">int</span> <span class="var">tc</span>) {`,
+                ``,
+                `    <span class="typ">int</span> <span class="var">rowDiff</span> = <span class="typ">Math</span>.<span class="fn">abs</span>(<span class="var">r</span> - <span class="var">tr</span>);`,
+                `    <span class="typ">int</span> <span class="var">colDiff</span> = <span class="typ">Math</span>.<span class="fn">abs</span>(<span class="var">c</span> - <span class="var">tc</span>);`,
+                ``,
+                `    <span class="com">// Шахматная (Чебышёвская) дистанция:</span>`,
+                `    <span class="com">//   dist = max(|Δrow|, |Δcol|)</span>`,
+                `    <span class="com">// Король контролирует все клетки на дистанции 1,</span>`,
+                `    <span class="com">// то есть область 3×3 вокруг себя (минус он сам).</span>`,
+                ``,
+                `    <span class="kwd">return</span> <span class="typ">Math</span>.<span class="fn">max</span>(<span class="var">rowDiff</span>, <span class="var">colDiff</span>) == <span class="num">1</span>;`,
+                `}`,
+                ``,
+                `<span class="com">// Одно Math.max() заменяет 8 отдельных проверок</span>`,
+                `<span class="com">// (2 по горизонтали + 2 по вертикали + 4 по диагоналям).</span>`,
+                `<span class="com">// Именно поэтому король — идеальная фигура для ШАХА:</span>`,
+                `<span class="com">// шах — это «дистанция 1» до короля противника.</span>`
+            ],
+            info(r, c, hits) {
+                return `
+                    <div><strong>Положение короля:</strong> строка <code>row = ${r}</code>, столбец <code>col = ${c}</code>.</div>
+                    <div style="margin-top: 6px;">
+                        <strong>Область контроля 3×3:</strong>
+                        <ul style="padding-left: 18px; margin-top: 4px;">
+                            <li><span style="color: var(--color-horiz);">Горизонталь:</span> <code>|Δrow| == 0, |Δcol| == 1</code></li>
+                            <li><span style="color: var(--color-vert);">Вертикаль:</span> <code>|Δrow| == 1, |Δcol| == 0</code></li>
+                            <li><span style="color: var(--color-diag-main);">Диагонали:</span> <code>|Δrow| == |Δcol| == 1</code></li>
+                        </ul>
+                    </div>
+                    <div style="margin-top: 6px; font-size: 0.78rem; color: var(--text-muted);">
+                        Контролирует <strong>${hits}</strong> клеток (макс. 8: квадрат 3×3 минус центр).
+                        Ключевая формула: <code>Math.max(|${r} - tr|, |${c} - tc|) == 1</code>.
+                        Шах — это ровно «король стоит на чебышёвской дистанции 1» от фигуры.
+                    </div>
+                `;
+            }
+        },
+
+        pawn: {
+            name: 'Пешка',
+            symbol: '♟',
+            accent: '#7ee787',
+            codeFile: 'PawnMovementValidation.java — ход, двойной шаг и взятие',
+            filters: [
+                { key: 'pawnFwd',     label: 'Шаг вперёд (Δr = dir)',           color: 'var(--color-pawn-fwd)' },
+                { key: 'pawnDouble',  label: 'Двойной шаг (со стартовой)',       color: 'var(--color-pawn-double)' },
+                { key: 'pawnCapture', label: 'Взятие (диагональ вперёд)',        color: 'var(--color-pawn-capture)' },
+                { key: 'pawnColor',   label: '', color: '#8b949e', special: 'pawnColor' }
+            ],
+            classify(r, c, p, sh) {
+                const dir = pawnWhite ? -1 : 1;
+                const startRow = pawnWhite ? 6 : 1;
+                if (sh.pawnFwd && r === p.r + dir && c === p.c) return 'pawn-fwd';
+                if (sh.pawnDouble && p.r === startRow && r === p.r + 2 * dir && c === p.c) return 'pawn-double';
+                if (sh.pawnCapture && r === p.r + dir && Math.abs(c - p.c) === 1) return 'pawn-capture';
+                return null;
+            },
+            code: [
+                `<span class="com">// Пешка — единственная фигура с тремя РАЗНЫМИ действиями.</span>`,
+                `<span class="com">// dir: белые идут вверх (row уменьшается, dir = -1),</span>`,
+                `<span class="com">//      чёрные — вниз (row увеличивается, dir = +1).</span>`,
+                ``,
+                `<span class="com">// === 1. ВЗЯТИЕ: по диагонали на 1 клетку вперёд ===</span>`,
+                `<span class="kwd">public static boolean</span> <span class="fn">isUnderPawnAttack</span>(`,
+                `        <span class="typ">int</span> <span class="var">r</span>, <span class="typ">int</span> <span class="var">c</span>, `,
+                `        <span class="typ">int</span> <span class="var">tr</span>, <span class="typ">int</span> <span class="var">tc</span>, <span class="kwd">boolean</span> <span class="var">white</span>) {`,
+                ``,
+                `    <span class="typ">int</span> <span class="var">dir</span> = <span class="var">white</span> ? -<span class="num">1</span> : <span class="num">1</span>;`,
+                `    <span class="typ">int</span> <span class="var">rowDiff</span> = <span class="var">tr</span> - <span class="var">r</span>;  <span class="com">// знак важен: только вперёд!</span>`,
+                `    <span class="typ">int</span> <span class="var">colDiff</span> = <span class="typ">Math</span>.<span class="fn">abs</span>(<span class="var">tc</span> - <span class="var">c</span>);`,
+                ``,
+                `    <span class="kwd">return</span> <span class="var">rowDiff</span> == <span class="var">dir</span> &amp;&amp; <span class="var">colDiff</span> == <span class="num">1</span>;`,
+                `}`,
+                ``,
+                `<span class="com">// === 2. ХОД БЕЗ ВЗЯТИЯ: только вперёд по своему столбцу ===</span>`,
+                `<span class="kwd">public static boolean</span> <span class="fn">canPawnMove</span>(`,
+                `        <span class="typ">int</span> <span class="var">r</span>, <span class="typ">int</span> <span class="var">c</span>, `,
+                `        <span class="typ">int</span> <span class="var">tr</span>, <span class="typ">int</span> <span class="var">tc</span>, <span class="kwd">boolean</span> <span class="var">white</span>) {`,
+                ``,
+                `    <span class="typ">int</span> <span class="var">dir</span> = <span class="var">white</span> ? -<span class="num">1</span> : <span class="num">1</span>;`,
+                `    <span class="typ">int</span> <span class="var">startRow</span> = <span class="var">white</span> ? <span class="num">6</span> : <span class="num">1</span>;`,
+                ``,
+                `    <span class="kwd">if</span> (<span class="var">c</span> != <span class="var">tc</span>) <span class="kwd">return false</span>;  <span class="com">// столбец не меняется</span>`,
+                `    <span class="kwd">if</span> (<span class="var">tr</span> == <span class="var">r</span> + <span class="var">dir</span>) <span class="kwd">return true</span>; <span class="com">// шаг на 1 клетку</span>`,
+                ``,
+                `    <span class="com">// ДВОЙНОЙ ШОГ: только с начальной строки (6 или 1)</span>`,
+                `    <span class="kwd">return</span> <span class="var">r</span> == <span class="var">startRow</span> &amp;&amp; <span class="var">tr</span> == <span class="var">r</span> + <span class="num">2</span> * <span class="var">dir</span>;`,
+                `}`,
+                ``,
+                `<span class="com">// У пешки нет отдельной проверки «битых клеток»:</span>`,
+                `<span class="com">// зона ВЗЯТИЯ (2 диагонали) и зона ХОДА (1 вперёд)</span>`,
+                `<span class="com">// не совпадают — это единственная такая фигура.</span>`
+            ],
+            info(r, c, hits) {
+                const dir = pawnWhite ? -1 : 1;
+                const startRow = pawnWhite ? 6 : 1;
+                const atStart = (r === startRow);
+                return `
+                    <div><strong>Положение пешки:</strong> строка <code>row = ${r}</code>, столбец <code>col = ${c}</code> (${pawnWhite ? 'белые' : 'чёрные'}, <code>dir = ${dir}</code>).</div>
+                    <div style="margin-top: 6px;">
+                        <strong>Три разных правила:</strong>
+                        <ul style="padding-left: 18px; margin-top: 4px;">
+                            <li><span style="color: var(--color-pawn-fwd);">Шаг вперёд:</span> <code>tr == ${r} + (${dir}) && tc == ${c}</code> — без взятия, по столбцу</li>
+                            <li><span style="color: var(--color-pawn-double);">Двойной шаг:</span> только со стартовой строки <code>row == ${startRow}</code>${atStart ? ' — <strong>доступен сейчас!</strong>' : ' — недоступен с этой клетки'}</li>
+                            <li><span style="color: var(--color-pawn-capture);">Взятие:</span> <code>tr == ${r} + (${dir}) && |tc - ${c}| == 1</code> — только по диагонали</li>
+                        </ul>
+                    </div>
+                    <div style="margin-top: 6px; font-size: 0.78rem; color: var(--text-muted);">
+                        Подсвечено <strong>${hits}</strong> клеток. Пешка — единственная фигура, у которой
+                        зона хода и зона взятия НЕ совпадают. На <code>row 0</code> (белые) / <code>row 7</code> (чёрные)
+                        происходит превращение. «Пешка — душа партии» (Ф. Филидор, 1749).
+                    </div>
+                `;
+            }
+        }
+    };
+
+    const PIECE_ORDER = ['queen', 'rook', 'bishop', 'knight', 'king', 'pawn'];
+
+    // ============================================================
+    // Рендер вкладок
+    // ============================================================
+    function renderTabs() {
+        const root = document.getElementById('tabs');
+        root.innerHTML = PIECE_ORDER.map(key => {
+            const p = PIECES[key];
+            return `
+                <button class="tab-btn ${key === currentPiece ? 'active' : ''}"
+                        id="tab-${key}" onclick="switchPiece('${key}')">
+                    <span class="sym" style="color: ${p.accent};">${p.symbol}</span>
+                    <span>${p.name}</span>
+                </button>
+            `;
+        }).join('');
+    }
+
+    function switchPiece(key) {
+        currentPiece = key;
+        renderTabs();
+        renderFilters();
+        renderCode();
+        updateView();
+    }
+
+    // ============================================================
+    // Рендер фильтров направлений текущей фигуры
+    // ============================================================
+    function renderFilters() {
+        const piece = PIECES[currentPiece];
+        const root = document.getElementById('filters');
+        root.innerHTML = piece.filters.map(f => {
+            if (f.special === 'pawnColor') {
+                return `
+                    <button class="filter-btn active" id="btn-${f.key}" onclick="toggleRay('${f.key}')">
+                        <span class="dot" style="background: ${pawnWhite ? '#c9d1d9' : '#484f58'};"></span>
+                        <span>Цвет: ${pawnWhite ? 'белые ▲' : 'чёрные ▼'}</span>
+                    </button>
+                `;
+            }
+            return `
+                <button class="filter-btn ${show[f.key] ? 'active' : ''}" id="btn-${f.key}" onclick="toggleRay('${f.key}')">
+                    <span class="dot" style="background: ${f.color};"></span>
+                    <span>${f.label}</span>
+                </button>
+            `;
+        }).join('');
+    }
+
+    // ============================================================
+    // Листинг Java-кода текущей фигуры
+    // ============================================================
+    function renderCode() {
+        const piece = PIECES[currentPiece];
+        document.getElementById('codeHeader').textContent = piece.codeFile;
+        const root = document.getElementById('codeContent');
+        root.innerHTML = piece.code.map((line, idx) => `
+            <div class="code-line" id="line-${idx + 1}">
+                <div class="line-num">${idx + 1}</div>
+                <div class="line-text">${line}</div>
+            </div>
+        `).join('');
+    }
+
+    // ============================================================
+    // Инициализация сетки с заголовками индексов
+    // ============================================================
+    function initBoard() {
+        const board = document.getElementById('board');
+        board.innerHTML = "";
+
+        // Левый верхний угол
+        const corner = document.createElement("div");
+        corner.className = "header-cell";
+        corner.textContent = "r \\ c";
+        board.appendChild(corner);
+
+        // Индексы столбцов (c = 0..7)
+        for (let c = 0; c < 8; c++) {
+            const h = document.createElement("div");
+            h.className = "header-cell";
+            h.textContent = c;
+            board.appendChild(h);
+        }
+
+        // Строки
+        for (let r = 0; r < 8; r++) {
+            // Индекс строки слева (r = 0..7)
+            const rh = document.createElement("div");
+            rh.className = "header-cell";
+            rh.textContent = r;
+            board.appendChild(rh);
+
+            for (let c = 0; c < 8; c++) {
+                const cell = document.createElement("div");
+                cell.id = `c-${r}-${c}`;
+                cell.className = `cell ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+                cell.onclick = () => movePiece(r, c);
+
+                cell.innerHTML = `
+                    <span class="cell-index">${r},${c}</span>
+                    <span id="content-${r}-${c}"></span>
+                `;
+                board.appendChild(cell);
+            }
+        }
+    }
+
+    function movePiece(newR, newC) {
+        piecePos.r = newR;
+        piecePos.c = newC;
+        updateView();
+    }
+
+    function toggleRay(type) {
+        if (type === 'pawnColor') {
+            pawnWhite = !pawnWhite;
+            renderFilters();
+            updateView();
+            return;
+        }
+        show[type] = !show[type];
+        const btn = document.getElementById(`btn-${type}`);
+        if (btn) btn.classList.toggle('active', show[type]);
+        updateView();
+    }
+
+    // ============================================================
+    // Главный цикл отрисовки: фигура + подсветка + текст
+    // ============================================================
+    function updateView() {
+        const piece = PIECES[currentPiece];
+        let totalHits = 0;
+
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                const cell = document.getElementById(`c-${r}-${c}`);
+                const content = document.getElementById(`content-${r}-${c}`);
+
+                // Сброс стилей
+                cell.className = `cell ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+                content.innerHTML = '';
+
+                // Если это сама фигура
+                if (r === piecePos.r && c === piecePos.c) {
+                    content.innerHTML = `<span class="piece" style="color: ${piece.accent}; filter: drop-shadow(0 0 6px ${piece.accent}99);">${piece.symbol}</span>`;
+                    continue;
+                }
+
+                // Алгоритм классификации клетки для текущей фигуры
+                const hitType = piece.classify(r, c, piecePos, show);
+
+                if (hitType) {
+                    cell.classList.add(`hit-${hitType}`, 'hit-marker');
+                    totalHits++;
+                }
+            }
+        }
+
+        // Заголовок доски и блок с описанием
+        document.getElementById('boardTitle').textContent =
+            `${piece.symbol} ${piece.name} — матрица [row][col] (8×8)`;
+        document.getElementById('infoBox').style.borderLeftColor = piece.accent;
+        document.getElementById('infoBox').innerHTML = piece.info(piecePos.r, piecePos.c, totalHits);
+    }
+
+    // ============================================================
+    // Инициализация при запуске
+    // ============================================================
+    initBoard();
+    renderTabs();
+    renderFilters();
+    renderCode();
+    updateView();
+</script>
+
+</body>
+</html>

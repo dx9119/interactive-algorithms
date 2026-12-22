@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Методичка: Стек (Stack) для Junior Java Dev</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --text-color: #333;
+            --primary-color: #e67e22;
+            --sidebar-bg: #2c3e50;
+            --sidebar-hover: #34495e;
+            --code-bg: #282c34;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+
+        /* Боковая панель */
+        .sidebar {
+            width: 250px;
+            background-color: var(--sidebar-bg);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding-top: 20px;
+        }
+
+        .sidebar h2 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+            font-size: 1.5em;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: #ecf0f1;
+            padding: 15px 20px;
+            text-align: left;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+            border-left: 4px solid transparent;
+        }
+
+        .tab-btn:hover {
+            background-color: var(--sidebar-hover);
+        }
+
+        .tab-btn.active {
+            background-color: var(--sidebar-hover);
+            border-left: 4px solid var(--primary-color);
+            font-weight: bold;
+        }
+
+        /* Основной контент */
+        .content {
+            flex-grow: 1;
+            padding: 40px;
+            overflow-y: auto;
+            line-height: 1.6;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        h1, h2, h3 {
+            color: #2c3e50;
+        }
+
+        /* Блоки с кодом */
+        pre {
+            background-color: var(--code-bg);
+            color: #abb2bf;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+        }
+        
+        code {
+            color: #e06c75;
+        }
+        pre code {
+            color: inherit;
+        }
+
+        .keyword { color: #c678dd; }
+        .type { color: #e5c07b; }
+        .string { color: #98c379; }
+        .comment { color: #5c6370; font-style: italic; }
+
+        /* Выделение ошибок и советов */
+        .alert {
+            padding: 15px;
+            background-color: #fce4e4;
+            border-left: 5px solid #e74c3c;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+        .tip {
+            padding: 15px;
+            background-color: #e8f8f5;
+            border-left: 5px solid #1abc9c;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>Java Stack</h2>
+        <button class="tab-btn active" onclick="openTab(event, 'intro')">1. Что такое Стек?</button>
+        <button class="tab-btn" onclick="openTab(event, 'types')">2. Виды стеков</button>
+        <button class="tab-btn" onclick="openTab(event, 'primitives')">3. Стек на примитивах (Массив)</button>
+        <button class="tab-btn" onclick="openTab(event, 'java-lib')">4. Стек в Java (Коллекции)</button>
+        <button class="tab-btn" onclick="openTab(event, 'leetcode')">5. Задачи LeetCode & Ошибки</button>
+    </div>
+
+    <div class="content">
+        
+        <!-- Введение -->
+        <div id="intro" class="tab-content active">
+            <h1>Что такое Стек?</h1>
+            <p>Представь стопку грязных тарелок. Ты кладешь новую тарелку на самый верх. Когда приходит время их мыть, ты берешь тарелку тоже <strong>с самого верха</strong>. Ты не тянешь тарелку из самого низа — иначе всё разобьется.</p>
+            <p>Это и есть Стек. Он работает по принципу <strong>LIFO (Last In, First Out)</strong> — Последним пришел, первым ушел.</p>
+            
+            <h3>Где это используется в реальной жизни программиста?</h3>
+            <ul>
+                <li>Кнопка "Назад" (Undo) в текстовых редакторах или браузере.</li>
+                <li>Стек вызовов методов в самой Java (Call Stack). Когда метод A вызывает метод B, метод A ждет в стеке, пока B не завершится.</li>
+                <li>Проверка правильности скобок в математических выражениях или коде.</li>
+            </ul>
+
+            <div class="tip">
+                <strong>Три главные операции стека:</strong><br>
+                1. <code>push(item)</code> — положить элемент на самый верх.<br>
+                2. <code>pop()</code> — взять и удалить элемент с самого верха.<br>
+                3. <code>peek()</code> — просто посмотреть на верхний элемент, не удаляя его из стека.
+            </div>
+        </div>
+
+        <!-- Виды стеков -->
+        <div id="types" class="tab-content">
+            <h1>Виды стеков</h1>
+            <p>Логически стек один, но под капотом (в памяти компьютера) мы можем реализовать его по-разному. Вот основные виды:</p>
+            
+            <h3>1. Стек на основе массива (Array-based Stack)</h3>
+            <p>Мы берем обычный массив фиксированного размера и переменную <code>top</code> (индекс верхнего элемента). Кладем элементы подряд. Быстро, но если массив переполнится, придется создавать новый, побольше, и копировать туда старые данные.</p>
+
+            <h3>2. Стек на основе связного списка (Linked-List-based Stack)</h3>
+            <p>Каждый элемент — это коробочка (Node), которая хранит значение и ссылку на предыдущую коробочку. Этот стек никогда не переполнится (пока есть оперативная память), но тратит чуть больше памяти на хранение ссылок.</p>
+
+            <h3>3. Монотонный стек (Monotonic Stack) — для алгоритмов</h3>
+            <p>Это не другая реализация, а <strong>техника применения</strong>. Это обычный стек, но мы хитрим: перед тем как положить новый элемент, мы выкидываем из стека всё, что нарушает порядок (например, удаляем все меньшие элементы). Очень частый гость на собеседованиях!</p>
+        </div>
+
+        <!-- На примитивах -->
+        <div id="primitives" class="tab-content">
+            <h1>Реализация стека на примитивах</h1>
+            <p>На собеседованиях часто просят: "Напиши стек сам, без стандартных библиотек". Вот самое простое и понятное решение на основе обычного массива.</p>
+
+<pre>
+<span class="keyword">public class</span> <span class="type">MyArrayStack</span> {
+    <span class="keyword">private int</span>[] arr;
+    <span class="keyword">private int</span> top; <span class="comment">// Индекс самого верхнего элемента</span>
+
+    <span class="keyword">public</span> MyArrayStack(<span class="keyword">int</span> capacity) {
+        arr = <span class="keyword">new int</span>[capacity];
+        top = -1; <span class="comment">// Изначально стек пуст, поэтому индекс -1</span>
+    }
+
+    <span class="comment">// Положить элемент сверху</span>
+    <span class="keyword">public void</span> push(<span class="keyword">int</span> value) {
+        <span class="keyword">if</span> (top == arr.length - 1) {
+            <span class="keyword">throw new</span> <span class="type">RuntimeException</span>(<span class="string">"Стек переполнен!"</span>);
+        }
+        top++; <span class="comment">// Сдвигаем указатель вверх</span>
+        arr[top] = value; <span class="comment">// Кладем значение</span>
+    }
+
+    <span class="comment">// Взять верхний элемент и удалить</span>
+    <span class="keyword">public int</span> pop() {
+        <span class="keyword">if</span> (isEmpty()) {
+            <span class="keyword">throw new</span> <span class="type">RuntimeException</span>(<span class="string">"Стек пуст!"</span>);
+        }
+        <span class="keyword">int</span> value = arr[top];
+        top--; <span class="comment">// Сдвигаем указатель вниз, старое значение перезапишется потом</span>
+        <span class="keyword">return</span> value;
+    }
+
+    <span class="keyword">public boolean</span> isEmpty() {
+        <span class="keyword">return</span> top == -1;
+    }
+}
+</pre>
+            <p>Как видишь, никакой сложной математики. Просто индекс массива, который двигается вверх и вниз.</p>
+        </div>
+
+        <!-- В коллекциях -->
+        <div id="java-lib" class="tab-content">
+            <h1>Стек в стандартной библиотеке Java</h1>
+            <p>В реальной работе писать свой стек не нужно (если только это не специфичное требование по памяти). Java всё сделала за нас.</p>
+
+            <div class="alert">
+                <strong>Важное правило Senior'а:</strong><br>
+                Никогда не используй класс <code>java.util.Stack</code> в новом коде. Это очень старый класс из Java 1.0. Все его методы синхронизированы, из-за чего он работает медленно.
+            </div>
+
+            <p><strong>Как правильно:</strong> Используй интерфейс <code>Deque</code> и его реализацию <code>ArrayDeque</code>.</p>
+
+<pre>
+<span class="keyword">import</span> java.util.ArrayDeque;
+<span class="keyword">import</span> java.util.Deque;
+
+<span class="keyword">public class</span> <span class="type">Main</span> {
+    <span class="keyword">public static void</span> main(<span class="type">String</span>[] args) {
+        <span class="comment">// Создаем стек правильно</span>
+        <span class="type">Deque</span>&lt;<span class="type">Integer</span>&gt; stack = <span class="keyword">new</span> <span class="type">ArrayDeque</span>&lt;&gt;();
+
+        stack.push(10);
+        stack.push(20);
+        stack.push(30);
+
+        <span class="type">System</span>.out.println(stack.peek()); <span class="comment">// Выведет 30 (просто смотрим)</span>
+        <span class="type">System</span>.out.println(stack.pop());  <span class="comment">// Выведет 30 (удалили)</span>
+        <span class="type">System</span>.out.println(stack.pop());  <span class="comment">// Выведет 20 (удалили)</span>
+    }
+}
+</pre>
+        </div>
+
+        <!-- LeetCode -->
+        <div id="leetcode" class="tab-content">
+            <h1>Задачи на LeetCode: Что нужно знать и частые ошибки</h1>
+            <p>Стеки обожают давать на алгоритмических секциях. Давай разберем 3 классические задачи от простого к сложному.</p>
+
+            <hr>
+            <h3>Задача 1: Valid Parentheses (LeetCode 20 - Easy)</h3>
+            <p><strong>Суть:</strong> Дана строка со скобками <code>"()[]{}"</code> или <code>"([)]"</code>. Нужно проверить, правильно ли они закрыты.</p>
+            <p><strong>Что нужно знать (Паттерн):</strong> Встретил открывающую скобку — кидай в стек. Встретил закрывающую — достань из стека верхнюю и проверь, пара ли это. Если не пара — строка невалидна.</p>
+            <div class="alert">
+                <strong>Частые ошибки новичков:</strong>
+                <ul>
+                    <li>Вызывают <code>stack.pop()</code>, не проверив, пустой ли стек (например, если строка начинается сразу с закрывающей скобки <code>"]()"</code>). Будет ошибка программы.</li>
+                    <li>Забывают проверить в конце, остался ли стек пустым (строка <code>"()("</code> — в конце в стеке останется одна скобка).</li>
+                </ul>
+            </div>
+            <p><strong>Чистое решение:</strong></p>
+<pre>
+<span class="keyword">public boolean</span> isValid(<span class="type">String</span> s) {
+    <span class="type">Deque</span>&lt;<span class="type">Character</span>&gt; stack = <span class="keyword">new</span> <span class="type">ArrayDeque</span>&lt;&gt;();
+    <span class="keyword">for</span> (<span class="keyword">char</span> c : s.toCharArray()) {
+        <span class="keyword">if</span> (c == <span class="string">'('</span> || c == <span class="string">'['</span> || c == <span class="string">'{'</span>) {
+            stack.push(c);
+        } <span class="keyword">else</span> {
+            <span class="comment">// Ошибка №1 исправлена: проверяем isEmpty()</span>
+            <span class="keyword">if</span> (stack.isEmpty()) <span class="keyword">return false</span>; 
+            
+            <span class="keyword">char</span> top = stack.pop();
+            <span class="keyword">if</span> (c == <span class="string">')'</span> && top != <span class="string">'('</span>) <span class="keyword">return false</span>;
+            <span class="keyword">if</span> (c == <span class="string">']'</span> && top != <span class="string">'['</span>) <span class="keyword">return false</span>;
+            <span class="keyword">if</span> (c == <span class="string">'}'</span> && top != <span class="string">'{'</span>) <span class="keyword">return false</span>;
+        }
+    }
+    <span class="comment">// Ошибка №2 исправлена: возвращаем true, только если стек пуст</span>
+    <span class="keyword">return</span> stack.isEmpty(); 
+}
+</pre>
+
+            <hr>
+            <h3>Задача 2: Min Stack (LeetCode 155 - Medium)</h3>
+            <p><strong>Суть:</strong> Написать стек, у которого метод <code>getMin()</code> возвращает минимальный элемент за время O(1) (мгновенно, без циклов).</p>
+            <p><strong>Что нужно знать (Паттерн):</strong> В стеке нельзя искать циклом (это O(N)). Мы просто заводим <strong>второй стек</strong> (или сохраняем пару значений), который параллельно с основным стеком хранит текущий минимум на момент добавления каждого элемента.</p>
+            <div class="alert">
+                <strong>Частые ошибки новичков:</strong>
+                <ul>
+                    <li>Пытаются использовать одну переменную `min` вместо второго стека. Проблема: если минимальный элемент удалят из стека (<code>pop</code>), вы не будете знать, какой элемент стал минимальным теперь.</li>
+                    <li>Используют коллекции `List` и при вызове <code>getMin()</code> проходятся циклом. Это провал задачи на собеседовании.</li>
+                </ul>
+            </div>
+
+            <hr>
+            <h3>Задача 3: Daily Temperatures (LeetCode 739 - Medium)</h3>
+            <p><strong>Суть:</strong> Дан массив температур <code>[73, 74, 75, 71, 69, 72, 76, 73]</code>. Для каждого дня нужно найти, через сколько дней будет более теплый день.</p>
+            <p><strong>Что нужно знать (Паттерн "Монотонный стек"):</strong> Мы кладем в стек <strong>индексы</strong> дней. Если текущий день теплее, чем день по индексу на вершине стека, значит мы нашли ответ для вершины стека! Мы делаем <code>pop()</code> и вычисляем разницу индексов (количество дней). В стеке всегда остаются только дни, для которых мы еще не нашли ответ (они идут по убыванию температуры, отсюда и слово "монотонный").</p>
+            <div class="alert">
+                <strong>Частые ошибки новичков:</strong>
+                <ul>
+                    <li>Пишут два вложенных цикла <code>for (int i...) for (int j = i+1...)</code>. Это решение работает за время O(N²), и на больших данных LeetCode выдаст "Time Limit Exceeded". Стек решает это за линейное время O(N).</li>
+                    <li>Пытаются хранить в стеке сами температуры, а не их индексы. В итоге находят температуру, но не знают, <em>на какой позиции</em> она находилась, чтобы посчитать разницу дней.</li>
+                </ul>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        function openTab(evt, tabName) {
+            // Скрыть весь контент
+            var tabcontent = document.getElementsByClassName("tab-content");
+            for (var i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+                tabcontent[i].classList.remove("active");
+            }
+
+            // Убрать класс active со всех кнопок
+            var tablinks = document.getElementsByClassName("tab-btn");
+            for (var i = 0; i < tablinks.length; i++) {
+                tablinks[i].classList.remove("active");
+            }
+
+            // Показать текущую вкладку и сделать кнопку активной
+            document.getElementById(tabName).style.display = "block";
+            document.getElementById(tabName).classList.add("active");
+            evt.currentTarget.classList.add("active");
+        }
+    </script>
+</body>
+</html>
