@@ -4,39 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KnapsackSolver.java — Пошаговая визуализация стека и мемоизации</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
-                    },
-                    colors: {
-                        ide: {
-                            bg: '#0f1117',
-                            surface: '#171a23',
-                            elevated: '#1e222d',
-                            border: '#2b3140',
-                            borderHover: '#3d465c',
-                            text: '#d4d8e3',
-                            muted: '#858fa3',
-                            accent: '#4e9af1',
-                            amber: '#e5a93c',
-                            emerald: '#3fb97c',
-                            purple: '#a67ff5',
-                            rose: '#e06c75'
-                        }
-                    }
-                }
-            }
-        };
-    </script>
+    <link rel="stylesheet" href="assets/css/fonts.css">
     <style>
         * { box-sizing: border-box; }
         body {
@@ -113,6 +81,7 @@
         .tree-node-group { cursor: pointer; transition: opacity 0.2s ease; }
         .tree-node-group:hover circle, .tree-node-group:hover rect { filter: brightness(1.2); }
     </style>
+    <link rel="stylesheet" href="assets/css/tailwind-dp.css">
 </head>
 <body class="min-h-screen flex flex-col bg-ide-bg text-ide-text antialiased selection:bg-ide-accent/30 selection:text-white">
 
