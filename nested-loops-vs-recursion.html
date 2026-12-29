@@ -14,92 +14,151 @@
     <link rel="stylesheet" href="assets/css/fonts.css">
     <link rel="stylesheet" href="assets/css/base.css">
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        pre, code { font-family: 'Fira Code', monospace; }
+        *, *::before, *::after { box-sizing: border-box; }
+        body, h1, h2, p, pre { margin: 0; }
+        body { font-family: var(--font-sans); }
+        pre, code { font-family: var(--font-mono); }
 
-        .glass-panel {
-            background: #0f172a;
-            border: 1px solid #334155;
-        }
+        .page { min-height: 100vh; padding: 1rem; display: flex; flex-direction: column; background: var(--bg); color: var(--text); }
+        @media (min-width: 768px) { .page { padding: 1.5rem; } }
+        .page-header { width: 100%; max-width: 1400px; margin: 0 auto 1.5rem; }
+        .page-title { margin-bottom: .5rem; color: var(--text); font-size: 1.5rem; font-weight: 700; }
+        .page-subtitle { color: var(--muted); font-size: .875rem; }
+        @media (min-width: 768px) { .page-title { font-size: 1.875rem; } .page-subtitle { font-size: 1rem; } }
 
-        .glow-grid {
-            box-shadow: 0 0 12px 1px rgba(34, 197, 94, 0.4);
-            border-color: #4ade80 !important;
-            transform: scale(1.05);
-        }
+        .comparison { width: 100%; max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; flex-grow: 1; }
+        @media (min-width: 1280px) { .comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-        .glow-tree {
-            filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.6));
-        }
-
-        .edge { transition: stroke 0.3s ease; }
-        .node { transition: all 0.3s ease; }
+        .panel { min-width: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: .75rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, .35); }
+        .panel--grid { border-top: 4px solid #22c55e; }
+        .panel--tree { border-top: 4px solid var(--accent-2); }
+        .panel-heading { padding: .75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+        .panel-title { font-size: 1rem; font-weight: 700; }
+        .panel--grid .panel-title { color: #4ade80; }
+        .panel--tree .panel-title { color: var(--accent-2); }
+        .badge { padding: .25rem .5rem; border-radius: .25rem; background: var(--bg); color: var(--muted); font-family: var(--font-mono); font-size: .75rem; white-space: nowrap; }
+        .panel-body { padding: 1rem; flex-grow: 1; display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
+        .controls { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .5rem; }
+        .controls-bar { padding: .5rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; background: var(--bg); border: 1px solid var(--border); border-radius: .5rem; }
+        .button-group { display: flex; gap: .5rem; }
+        .btn { padding: .375rem .75rem; border: 0; border-radius: .25rem; background: var(--surface-2); color: var(--text); font-family: inherit; font-size: .875rem; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+        .btn:hover:not(:disabled) { background: var(--border); }
+        .btn:disabled { opacity: .5; cursor: not-allowed; }
+        .btn-play { width: 5rem; font-weight: 500; background: var(--accent); }
+        .btn-play:hover:not(:disabled) { background: var(--accent-2); color: var(--bg); }
+        .btn-play.is-playing { background: #d97706; color: #fff; }
+        .btn-play.is-playing:hover:not(:disabled) { background: #f59e0b; color: var(--bg); }
+        .btn-next { background: var(--accent-2); color: var(--bg); font-weight: 700; }
+        .btn-next:hover:not(:disabled) { background: var(--accent); color: #fff; }
+        .progress { width: 100%; height: .25rem; overflow: hidden; background: var(--surface-2); border-radius: 999px; }
+        .progress-fill { height: 100%; width: 0; transition: width .3s ease; }
+        .panel--grid .progress-fill { background: #22c55e; }
+        .panel--tree .progress-fill { background: var(--accent-2); }
+        .counter { color: var(--muted); font-family: var(--font-mono); font-size: .625rem; text-align: right; }
+        .code-block { margin: 0; padding: .75rem; overflow-x: auto; background: var(--bg); border: 1px solid var(--border); border-radius: .5rem; color: var(--text); font-size: .875rem; line-height: 1.5; }
+        .tok-keyword { color: #60a5fa; }
+        .tok-function { color: #fef08a; }
+        .tok-control { color: #f472b6; }
+        .tok-number { color: #fdba74; }
+        .tok-call { color: #4ade80; }
+        .tok-recursive { color: var(--accent-2); }
+        .tok-comment { color: var(--muted); }
+        .var-row { display: flex; gap: 1rem; justify-content: center; }
+        .var-box { min-width: 100px; padding: .5rem 1rem; background: var(--bg); border: 1px solid var(--border); border-radius: .5rem; text-align: center; }
+        .var-box--wide { min-width: 120px; }
+        .var-label { margin-bottom: .25rem; color: var(--muted); font-size: .625rem; letter-spacing: .1em; text-transform: uppercase; }
+        .var-value { color: var(--text); font-family: var(--font-mono); font-size: 1.5rem; font-weight: 700; }
+        .grid-wrap { flex-grow: 1; display: flex; align-items: center; justify-content: center; margin: 1rem 0; }
+        .grid-demo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+        .cell { position: relative; width: 3.5rem; height: 3.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); border: 1px solid var(--border); border-radius: .25rem; transition: all .3s ease; }
+        @media (min-width: 768px) { .cell { width: 4rem; height: 4rem; } }
+        .cell-coord { color: var(--muted); font-family: var(--font-mono); font-size: .75rem; }
+        .cell--active { z-index: 10; border: 2px solid #4ade80; background: #14532d; }
+        .cell--visited { background: var(--surface-2); border-color: var(--border); opacity: .7; }
+        .glow-grid { box-shadow: 0 0 12px 1px rgba(34, 197, 94, .4); transform: scale(1.05); }
+        .log-box { margin-top: auto; min-height: 80px; padding: 1rem; display: flex; align-items: center; justify-content: center; background: var(--bg); border: 1px solid var(--border); border-radius: .5rem; }
+        .log-text { font-size: .875rem; font-weight: 500; line-height: 1.625; text-align: center; }
+        .panel--grid .log-text { color: #86efac; }
+        .panel--tree .log-text { color: var(--accent-2); }
+        .tree-viz { display: flex; flex-direction: column; width: 100%; height: 320px; margin: .5rem 0; }
+        .axis-label { color: var(--muted); font-size: .625rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+        .axis-label--x { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-bottom: .25rem; text-align: center; }
+        .axis-label--y { white-space: nowrap; }
+        .tree-plot { position: relative; flex-grow: 1; display: flex; flex-direction: row; align-items: stretch; min-height: 0; }
+        .axis-y { width: 1.5rem; margin-right: .25rem; display: flex; align-items: center; justify-content: center; }
+        .tree-svg-wrap { position: relative; flex-grow: 1; min-width: 0; overflow: hidden; background: var(--bg); border: 1px solid var(--border); border-radius: .5rem; }
+        .tree-caption { margin-top: .5rem; color: var(--muted); font-size: .75rem; }
+        .edge { stroke: var(--border); stroke-width: 2px; transition: stroke .3s ease; }
+        .edge--active { stroke: var(--muted); stroke-width: 2.5px; }
+        .node { fill: var(--surface); stroke: var(--border); stroke-width: 2px; transition: all .3s ease; }
+        .node--visited { fill: var(--surface-2); stroke: var(--border); stroke-width: 2px; }
+        .node--active { fill: #0c4a6e; stroke: var(--accent-2); stroke-width: 3px; filter: drop-shadow(0 0 6px rgba(56, 189, 248, .6)); }
+        .node-label { fill: var(--muted); font-family: var(--font-mono); font-size: 10px; }
     </style>
-    <link rel="stylesheet" href="assets/css/tailwind-mental.css">
 </head>
-<body class="bg-slate-950 text-slate-200 min-h-screen p-4 md:p-6 flex flex-col">
+<body class="page">
   <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
 
-    <div class="max-w-[1400px] mx-auto w-full mb-6">
-        <h1 class="text-2xl md:text-3xl font-bold mb-2 text-white">Ментальная модель: Вложенные циклы vs Рекурсия</h1>
-        <p class="text-slate-400 text-sm md:text-base">Сравнение принципов обхода. Циклы перебирают элементы в ширину (2D-матрица), а рекурсия формирует древовидную структуру вызовов (вглубь).</p>
+    <div class="page-header">
+        <h1 class="page-title">Ментальная модель: Вложенные циклы vs Рекурсия</h1>
+        <p class="page-subtitle">Сравнение принципов обхода. Циклы перебирают элементы в ширину (2D-матрица), а рекурсия формирует древовидную структуру вызовов (вглубь).</p>
     </div>
 
-    <div class="max-w-[1400px] mx-auto w-full grid grid-cols-1 xl:grid-cols-2 gap-6 flex-grow">
+    <div class="comparison">
 
         <!-- ЛЕВАЯ ПАНЕЛЬ: Вложенные циклы -->
-        <div class="glass-panel rounded-xl shadow-xl flex flex-col border-t-4 border-t-green-500 overflow-hidden">
-            <div class="px-5 py-3 bg-slate-900 border-b border-slate-800 flex justify-between items-center">
-                <h2 class="font-bold text-green-400">Вложенные циклы (Grid 2D)</h2>
-                <span class="text-xs bg-slate-800 px-2 py-1 rounded text-slate-400 font-mono">O(N²)</span>
+        <div class="panel panel--grid">
+            <div class="panel-heading">
+                <h2 class="panel-title">Вложенные циклы (Grid 2D)</h2>
+                <span class="badge">O(N²)</span>
             </div>
 
-            <div class="p-4 flex-grow flex flex-col gap-4">
+            <div class="panel-body">
 
                 <!-- Локальные контролы -->
-                <div class="flex flex-col gap-2 mb-2">
-                    <div class="flex justify-between items-center bg-slate-900/50 p-2 rounded-lg border border-slate-700/50">
-                        <button id="grid-reset" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm transition-colors">Сброс</button>
-                        <div class="flex gap-2">
-                            <button id="grid-prev" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm transition-colors text-slate-300" disabled>&larr; Назад</button>
-                            <button id="grid-play" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 rounded text-sm transition-colors font-medium w-20">Авто</button>
-                            <button id="grid-next" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded text-sm transition-colors text-white font-bold">Вперед &rarr;</button>
+                <div class="controls">
+                    <div class="controls-bar">
+                        <button id="grid-reset" class="btn">Сброс</button>
+                        <div class="button-group">
+                            <button id="grid-prev" class="btn" disabled>&larr; Назад</button>
+                            <button id="grid-play" class="btn btn-play">Авто</button>
+                            <button id="grid-next" class="btn btn-next">Вперед &rarr;</button>
                         </div>
                     </div>
-                    <div class="w-full bg-slate-800 h-1 rounded-full overflow-hidden">
-                        <div id="grid-progress" class="bg-green-500 h-full w-0 transition-all duration-300"></div>
+                    <div class="progress">
+                        <div id="grid-progress" class="progress-fill"></div>
                     </div>
-                    <div class="text-right text-[10px] text-slate-500 font-mono" id="grid-counter">0 / 0</div>
+                    <div class="counter" id="grid-counter">0 / 0</div>
                 </div>
 
-                <pre class="bg-black p-3 rounded-lg text-sm border border-slate-800 text-slate-300">
-<span class="text-blue-400">public void</span> <span class="text-yellow-200">iterateGrid</span>() {
-    <span class="text-pink-400">for</span> (<span class="text-blue-400">int</span> i = <span class="text-orange-300">0</span>; i &lt; <span class="text-orange-300">3</span>; i++) {
-        <span class="text-pink-400">for</span> (<span class="text-blue-400">int</span> j = <span class="text-orange-300">0</span>; j &lt; <span class="text-orange-300">3</span>; j++) {
-            <span class="text-green-400">process</span>(i, j);
+                <pre class="code-block">
+<span class="tok-keyword">public void</span> <span class="tok-function">iterateGrid</span>() {
+    <span class="tok-control">for</span> (<span class="tok-keyword">int</span> i = <span class="tok-number">0</span>; i &lt; <span class="tok-number">3</span>; i++) {
+        <span class="tok-control">for</span> (<span class="tok-keyword">int</span> j = <span class="tok-number">0</span>; j &lt; <span class="tok-number">3</span>; j++) {
+            <span class="tok-call">process</span>(i, j);
         }
     }
 }</pre>
 
-                <div class="flex gap-4 justify-center">
-                    <div class="bg-slate-900 px-4 py-2 rounded-lg border border-slate-800 text-center min-w-[100px]">
-                        <div class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Строка (i)</div>
-                        <div class="font-mono text-2xl font-bold text-white" id="grid-var-i">-</div>
+                <div class="var-row">
+                    <div class="var-box">
+                        <div class="var-label">Строка (i)</div>
+                        <div class="var-value" id="grid-var-i">-</div>
                     </div>
-                    <div class="bg-slate-900 px-4 py-2 rounded-lg border border-slate-800 text-center min-w-[100px]">
-                        <div class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Колонка (j)</div>
-                        <div class="font-mono text-2xl font-bold text-white" id="grid-var-j">-</div>
+                    <div class="var-box">
+                        <div class="var-label">Колонка (j)</div>
+                        <div class="var-value" id="grid-var-j">-</div>
                     </div>
                 </div>
 
-                <div class="flex-grow flex items-center justify-center my-4">
-                    <div class="grid grid-cols-3 gap-2" id="grid-container">
+                <div class="grid-wrap">
+                    <div class="grid-demo" id="grid-container">
                         <!-- Клетки генерируются через JS -->
                     </div>
                 </div>
 
-                <div class="mt-auto bg-slate-900 p-4 rounded-lg border border-slate-800 min-h-[80px] flex items-center justify-center">
-                    <p id="grid-log" class="text-sm font-medium text-green-300 text-center leading-relaxed">
+                <div class="log-box">
+                    <p id="grid-log" class="log-text">
                         Ожидание старта...
                     </p>
                 </div>
@@ -107,77 +166,77 @@
         </div>
 
         <!-- ПРАВАЯ ПАНЕЛЬ: Рекурсия в цикле -->
-        <div class="glass-panel rounded-xl shadow-xl flex flex-col border-t-4 border-t-sky-500 overflow-hidden">
-            <div class="px-5 py-3 bg-slate-900 border-b border-slate-800 flex justify-between items-center">
-                <h2 class="font-bold text-sky-400">Рекурсия внутри цикла (Tree)</h2>
-                <span class="text-xs bg-slate-800 px-2 py-1 rounded text-slate-400 font-mono">Обход в глубину</span>
+        <div class="panel panel--tree">
+            <div class="panel-heading">
+                <h2 class="panel-title">Рекурсия внутри цикла (Tree)</h2>
+                <span class="badge">Обход в глубину</span>
             </div>
 
-            <div class="p-4 flex-grow flex flex-col gap-4">
+            <div class="panel-body">
 
                 <!-- Локальные контролы -->
-                <div class="flex flex-col gap-2 mb-2">
-                    <div class="flex justify-between items-center bg-slate-900/50 p-2 rounded-lg border border-slate-700/50">
-                        <button id="tree-reset" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm transition-colors">Сброс</button>
-                        <div class="flex gap-2">
-                            <button id="tree-prev" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm transition-colors text-slate-300" disabled>&larr; Назад</button>
-                            <button id="tree-play" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 rounded text-sm transition-colors font-medium w-20">Авто</button>
-                            <button id="tree-next" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded text-sm transition-colors text-white font-bold">Вперед &rarr;</button>
+                <div class="controls">
+                    <div class="controls-bar">
+                        <button id="tree-reset" class="btn">Сброс</button>
+                        <div class="button-group">
+                            <button id="tree-prev" class="btn" disabled>&larr; Назад</button>
+                            <button id="tree-play" class="btn btn-play">Авто</button>
+                            <button id="tree-next" class="btn btn-next">Вперед &rarr;</button>
                         </div>
                     </div>
-                    <div class="w-full bg-slate-800 h-1 rounded-full overflow-hidden">
-                        <div id="tree-progress" class="bg-sky-500 h-full w-0 transition-all duration-300"></div>
+                    <div class="progress">
+                        <div id="tree-progress" class="progress-fill"></div>
                     </div>
-                    <div class="text-right text-[10px] text-slate-500 font-mono" id="tree-counter">0 / 0</div>
+                    <div class="counter" id="tree-counter">0 / 0</div>
                 </div>
 
-                <pre class="bg-black p-3 rounded-lg text-sm border border-slate-800 text-slate-300">
-<span class="text-blue-400">public void</span> <span class="text-yellow-200">dfs</span>(<span class="text-blue-400">int</span> depth) {
-    <span class="text-pink-400">if</span> (depth == <span class="text-orange-300">2</span>) <span class="text-pink-400">return</span>; <span class="text-slate-500">// Базовый случай</span>
+                <pre class="code-block">
+<span class="tok-keyword">public void</span> <span class="tok-function">dfs</span>(<span class="tok-keyword">int</span> depth) {
+    <span class="tok-control">if</span> (depth == <span class="tok-number">2</span>) <span class="tok-control">return</span>; <span class="tok-comment">// Базовый случай</span>
 
-    <span class="text-pink-400">for</span> (<span class="text-blue-400">int</span> i = <span class="text-orange-300">0</span>; i &lt; <span class="text-orange-300">6</span>; i++) {
-        <span class="text-sky-400">dfs</span>(depth + <span class="text-orange-300">1</span>); <span class="text-slate-500">// Погружение вглубь</span>
+    <span class="tok-control">for</span> (<span class="tok-keyword">int</span> i = <span class="tok-number">0</span>; i &lt; <span class="tok-number">6</span>; i++) {
+        <span class="tok-recursive">dfs</span>(depth + <span class="tok-number">1</span>); <span class="tok-comment">// Погружение вглубь</span>
     }
 }</pre>
 
-                <div class="flex gap-4 justify-center">
-                    <div class="bg-slate-900 px-4 py-2 rounded-lg border border-slate-800 text-center min-w-[120px]">
-                        <div class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Стек (depth)</div>
-                        <div class="font-mono text-2xl font-bold text-white" id="tree-var-depth">-</div>
+                <div class="var-row">
+                    <div class="var-box var-box--wide">
+                        <div class="var-label">Стек (depth)</div>
+                        <div class="var-value" id="tree-var-depth">-</div>
                     </div>
-                    <div class="bg-slate-900 px-4 py-2 rounded-lg border border-slate-800 text-center min-w-[100px]">
-                        <div class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Цикл (i)</div>
-                        <div class="font-mono text-2xl font-bold text-white" id="tree-var-i">-</div>
+                    <div class="var-box">
+                        <div class="var-label">Цикл (i)</div>
+                        <div class="var-value" id="tree-var-i">-</div>
                     </div>
                 </div>
 
                 <!-- Визуализация Дерева с внешними осями -->
-                <div class="flex flex-col w-full h-[320px] my-2">
+                <div class="tree-viz">
                     <!-- ОСЬ X -->
-                    <div class="text-center text-slate-400 text-[10px] font-bold tracking-widest uppercase mb-1 flex items-center justify-center gap-2">
+                    <div class="axis-label axis-label--x">
                         Итерации цикла: переменная i (движение вширь) &rarr;
                     </div>
 
-                    <div class="flex flex-row flex-grow items-stretch relative">
+                    <div class="tree-plot">
                         <!-- ОСЬ Y -->
-                        <div class="flex items-center justify-center w-6 mr-1">
-                            <div class="text-slate-400 text-[10px] font-bold tracking-widest uppercase whitespace-nowrap" style="writing-mode: vertical-rl; transform: rotate(180deg);">
+                        <div class="axis-y">
+                            <div class="axis-label axis-label--y" style="writing-mode: vertical-rl; transform: rotate(180deg);">
                                 &larr; Глубина стека: переменная depth
                             </div>
                         </div>
 
                         <!-- SVG Контейнер -->
-                        <div class="flex-grow bg-slate-950 rounded-lg border border-slate-800 overflow-hidden relative">
+                        <div class="tree-svg-wrap">
                             <svg width="100%" height="100%" viewBox="0 0 780 280" preserveAspectRatio="xMidYMid meet" id="tree-svg">
                                 <!-- Линии и узлы генерируются через JS -->
                             </svg>
                         </div>
-                        <p class="text-xs text-slate-500 mt-2">Показаны два нижних уровня вызовов; корневой <code>dfs(0)</code> не отрисован, уровни сдвинуты на 1.</p>
                     </div>
+                    <p class="tree-caption">Показаны два нижних уровня вызовов; корневой <code>dfs(0)</code> не отрисован, уровни сдвинуты на 1.</p>
                 </div>
 
-                <div class="mt-auto bg-slate-900 p-4 rounded-lg border border-slate-800 min-h-[80px] flex items-center justify-center">
-                    <p id="tree-log" class="text-sm font-medium text-sky-300 text-center leading-relaxed">
+                <div class="log-box">
+                    <p id="tree-log" class="log-text">
                         Ожидание старта...
                     </p>
                 </div>
@@ -282,8 +341,8 @@
                 for(let j=0; j<3; j++) {
                     const cell = document.createElement('div');
                     cell.id = `cell-${i}-${j}`;
-                    cell.className = "w-14 h-14 md:w-16 md:h-16 rounded border-2 border-slate-700 bg-slate-900 flex flex-col items-center justify-center transition-all duration-300";
-                    cell.innerHTML = `<span class="text-xs text-slate-500 font-mono">[${i},${j}]</span>`;
+                    cell.className = "cell";
+                    cell.innerHTML = `<span class="cell-coord">[${i},${j}]</span>`;
                     container.appendChild(cell);
                 }
             }
@@ -299,8 +358,6 @@
                 const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
                 line.setAttribute("x1", n1.x); line.setAttribute("y1", n1.y);
                 line.setAttribute("x2", n2.x); line.setAttribute("y2", n2.y);
-                line.setAttribute("stroke", "#1e293b");
-                line.setAttribute("stroke-width", "2");
                 line.setAttribute("id", `edge-${edge[0]}-${edge[1]}`);
                 line.classList.add('edge');
                 svg.appendChild(line);
@@ -312,11 +369,8 @@
 
                 const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
                 circle.setAttribute("r", node.r);
-                circle.setAttribute("fill", "#0f172a");
-                circle.setAttribute("stroke", "#334155");
-                circle.setAttribute("stroke-width", "2");
                 circle.setAttribute("id", `node-${node.id}`);
-                circle.classList.add('node', 'transition-all', 'duration-300');
+                circle.classList.add('node');
 
                 g.appendChild(circle);
 
@@ -325,9 +379,7 @@
                     text.textContent = node.label;
                     text.setAttribute("text-anchor", "middle");
                     text.setAttribute("y", "4");
-                    text.setAttribute("fill", "#64748b");
-                    text.setAttribute("font-size", "10px");
-                    text.setAttribute("font-family", "monospace");
+                    text.classList.add('node-label');
                     g.appendChild(text);
                 }
 
@@ -355,11 +407,11 @@
                     const el = document.getElementById(`cell-${id}`);
 
                     if (step.active === id) {
-                        el.className = "w-14 h-14 md:w-16 md:h-16 rounded border-2 bg-green-900 flex flex-col items-center justify-center glow-grid z-10 relative transition-all duration-300";
+                        el.className = "cell cell--active glow-grid";
                     } else if (step.visited.includes(id)) {
-                        el.className = "w-14 h-14 md:w-16 md:h-16 rounded border border-slate-600 bg-slate-800 flex flex-col items-center justify-center opacity-70 transition-all duration-300";
+                        el.className = "cell cell--visited";
                     } else {
-                        el.className = "w-14 h-14 md:w-16 md:h-16 rounded border border-slate-700 bg-slate-900 flex flex-col items-center justify-center transition-all duration-300";
+                        el.className = "cell";
                     }
                 }
             }
@@ -382,20 +434,13 @@
             treeState.nodes.forEach(node => {
                 const el = document.getElementById(`node-${node.id}`);
                 if (step.active === node.id) {
-                    el.setAttribute("fill", "#0c4a6e");
-                    el.setAttribute("stroke", "#38bdf8");
-                    el.setAttribute("stroke-width", "3");
-                    el.classList.add('glow-tree');
+                    el.classList.add('node--active');
+                    el.classList.remove('node--visited');
                 } else if (step.visited.includes(node.id)) {
-                    el.setAttribute("fill", "#1e293b");
-                    el.setAttribute("stroke", "#475569");
-                    el.setAttribute("stroke-width", "2");
-                    el.classList.remove('glow-tree');
+                    el.classList.add('node--visited');
+                    el.classList.remove('node--active');
                 } else {
-                    el.setAttribute("fill", "#0f172a");
-                    el.setAttribute("stroke", "#334155");
-                    el.setAttribute("stroke-width", "2");
-                    el.classList.remove('glow-tree');
+                    el.classList.remove('node--active', 'node--visited');
                 }
             });
 
@@ -403,11 +448,9 @@
                 const el = document.getElementById(`edge-${edge[0]}-${edge[1]}`);
                 // Подсветка пути, если оба узла посещены (или один активен)
                 if (step.visited.includes(edge[1]) || step.active === edge[1]) {
-                    el.setAttribute("stroke", "#475569");
-                    el.setAttribute("stroke-width", "2.5");
+                    el.classList.add('edge--active');
                 } else {
-                    el.setAttribute("stroke", "#1e293b");
-                    el.setAttribute("stroke-width", "2");
+                    el.classList.remove('edge--active');
                 }
             });
         }
@@ -471,12 +514,10 @@
             const btn = document.getElementById(`${type}-play`);
             if (state.isPlaying) {
                 btn.innerText = "Пауза";
-                btn.classList.replace('bg-indigo-600', 'bg-amber-600');
-                btn.classList.replace('hover:bg-indigo-500', 'hover:bg-amber-500');
+                btn.classList.add('is-playing');
             } else {
                 btn.innerText = "Авто";
-                btn.classList.replace('bg-amber-600', 'bg-indigo-600');
-                btn.classList.replace('hover:bg-amber-500', 'hover:bg-indigo-500');
+                btn.classList.remove('is-playing');
             }
         }
 
