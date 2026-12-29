@@ -4,6 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Учебная визуализация: Скользящее окно и Бинарный поиск</title>
+    <meta name="description" content="Два режима: скользящее окно и бинарный поиск. Пошаговая визуализация, границы, суммы и примеры кода на Java.">
+    <meta property="og:title" content="Учебная визуализация: Скользящее окно и Бинарный поиск">
+    <meta property="og:description" content="Два режима: скользящее окно и бинарный поиск. Пошаговая визуализация, границы, суммы и примеры кода на Java.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <meta name="theme-color" content="#0b0e14">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/fonts.css">
+    <link rel="stylesheet" href="assets/css/base.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -16,7 +25,7 @@
             margin-top: 20px;
         }
         h1 { text-align: center; color: #f7fafc; margin-bottom: 25px; font-size: 24px; }
-        
+
         .mode-selector { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
         .mode-btn { padding: 10px 18px; border: 1px solid #4a5568; border-radius: 8px; background: #2d3748; color: #e2e8f0; cursor: pointer; font-weight: bold; }
         .mode-btn.active { background: #4a5568; border-color: #63b3ed; color: #63b3ed; }
@@ -40,43 +49,58 @@
             font-size: 22px; font-weight: bold; position: relative; transition: all 0.2s ease;
         }
         .array-index { position: absolute; bottom: -25px; font-size: 13px; color: #a0aec0; font-family: monospace; }
-        
+
         .ptr-label { position: absolute; top: -35px; font-size: 13px; font-weight: bold; padding: 3px 8px; border-radius: 4px; color: #1a202c; }
         .window-hl { border-color: #48bb78; background: #2f855a; }
         .ptr-l { border-color: #63b3ed; background: #2b6cb0; }
         .ptr-r { border-color: #ed8936; background: #c05621; }
         .ptr-m { border-color: #9f7aea; background: #6b46c1; }
-        
+
         .controls { display: flex; justify-content: center; gap: 12px; margin: 20px 0; }
         button.ctrl { padding: 10px 20px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; background: #4a5568; color: white; }
         button.ctrl.primary { background: #3182ce; }
-        
+
         .layout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        
+
         .panel { background: #1a202c; padding: 15px; border-radius: 10px; border-left: 4px solid #63b3ed; }
         .panel-title { font-size: 12px; color: #a0aec0; text-transform: uppercase; font-weight: bold; margin-bottom: 15px; }
-        
+
         .var-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
         .var-box { background: #2d3748; padding: 10px; border-radius: 6px; text-align: center; }
         .var-name { font-size: 11px; color: #a0aec0; margin-bottom: 4px; }
         .var-value { font-family: monospace; font-size: 16px; color: #f7fafc; font-weight: bold; }
-        
+
         .code-container { background: #000; color: #e2e8f0; padding: 15px 0; border-radius: 10px; font-family: 'Consolas', monospace; font-size: 14px; overflow-x: auto; }
         .code-line { padding: 2px 15px; border-left: 4px solid transparent; transition: background 0.1s; white-space: pre; }
         .code-line.active { background: rgba(99, 179, 237, 0.2); border-left-color: #63b3ed; }
-        
+
         .k-type { color: #cc7832; font-weight: bold; }
         .k-keyword { color: #cc7832; }
         .k-comment { color: #808080; font-style: italic; }
-    </style>
-  <link rel="stylesheet" href="assets/css/fonts.css">
-  <link rel="stylesheet" href="assets/css/base.css">
+
+        @media (max-width: 900px) {
+            .layout-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .container { padding: 16px; }
+            h1 { font-size: 20px; }
+            .mode-selector, .controls { flex-wrap: wrap; }
+            .array-container { gap: 6px; padding: 36px 10px 24px; }
+            .array-item { width: 38px; height: 38px; font-size: 16px; }
+            .array-index { bottom: -20px; font-size: 10px; }
+            .ptr-label { top: -30px; font-size: 11px; padding: 2px 5px; }
+            .var-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .code-container { font-size: 12px; }
+        }
+</style>
 </head>
 <body>
   <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
     <div class="container">
         <h1>Детальный разбор алгоритмов</h1>
-        
+
         <div class="mode-selector">
             <button class="mode-btn active" data-mode="sliding" onclick="setMode('sliding')">Скользящее окно</button>
             <button class="mode-btn" data-mode="binary" onclick="setMode('binary')">Бинарный поиск</button>
@@ -85,15 +109,15 @@
         <div class="intro-panel" id="introPanel">
             <!-- Текст будет вставлен через JavaScript -->
         </div>
-        
+
         <div class="array-container" id="arrayContainer"></div>
-        
+
         <div class="controls">
             <button class="ctrl" onclick="prevStep()">◀ Шаг назад</button>
             <button class="ctrl primary" onclick="nextStep()">Шаг вперед ▶</button>
             <button class="ctrl" onclick="resetAnimation()">⟳ В начало</button>
         </div>
-        
+
         <div class="layout-grid">
             <div class="panel">
                 <div class="panel-title">Состояние переменных</div>
@@ -101,7 +125,7 @@
                 <div class="panel-title" style="margin-top: 20px;">Объяснение шага</div>
                 <div id="explanation" style="font-size: 15px; line-height: 1.5; color: #f7fafc;">Нажмите "Шаг вперед" для старта.</div>
             </div>
-            
+
             <div class="code-container" id="codeBlock"></div>
         </div>
     </div>
@@ -176,9 +200,9 @@
             currentMode = mode;
             document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
             document.querySelector(`[data-mode="${mode}"]`).classList.add('active');
-            
+
             document.getElementById('introPanel').innerHTML = config[currentMode].intro;
-            
+
             initCodeBlock();
             initVarGrid();
             renderArray();
@@ -188,21 +212,21 @@
 
         function initCodeBlock() {
             const container = document.getElementById('codeBlock');
-            container.innerHTML = config[currentMode].code.map((line, idx) => 
+            container.innerHTML = config[currentMode].code.map((line, idx) =>
                 `<div class="code-line" id="line-${idx}">${line}</div>`
             ).join('');
         }
 
         function initVarGrid() {
             const grid = document.getElementById('varGrid');
-            grid.innerHTML = config[currentMode].vars.map(v => 
+            grid.innerHTML = config[currentMode].vars.map(v =>
                 `<div class="var-box"><div class="var-name">${v}</div><div class="var-value" id="var-${v}">-</div></div>`
             ).join('');
         }
 
         function renderArray() {
             const container = document.getElementById('arrayContainer');
-            container.innerHTML = config[currentMode].array.map((val, idx) => 
+            container.innerHTML = config[currentMode].array.map((val, idx) =>
                 `<div class="array-item" id="item-${idx}">${val}<div class="array-index">[${idx}]</div></div>`
             ).join('');
         }
@@ -210,30 +234,30 @@
         function generateSteps() {
             steps = [];
             const arr = config[currentMode].array;
-            
+
             if (currentMode === 'sliding') {
                 const k = config.sliding.k;
                 let wSum = 0, mSum = 0;
-                
+
                 steps.push({ lines: [0, 1, 2], vars: {i: '-', windowSum: 0, maxSum: 0}, pointers: {}, msg: "Инициализация константы K (размер окна) и счетчиков сумм до входа в цикл." });
-                
+
                 for (let i = 0; i < arr.length; i++) {
                     const winStart = Math.max(0, i - k + 1);
                     steps.push({ lines: [3], vars: {i, windowSum: wSum, maxSum: mSum}, pointers: {start: winStart, end: Math.max(0, i-1)}, msg: `Запуск итерации цикла. Индекс i = ${i}.` });
-                    
+
                     wSum += arr[i];
                     steps.push({ lines: [4], vars: {i, windowSum: wSum, maxSum: mSum}, pointers: {start: winStart, end: i}, msg: `Добавляем элемент array[${i}] (значение ${arr[i]}). Текущая сумма: ${wSum}.` });
-                    
+
                     const isFull = i >= k - 1;
                     steps.push({ lines: [5], vars: {i, windowSum: wSum, maxSum: mSum}, pointers: {start: winStart, end: i}, msg: `Проверка наполнения окна. Индекс начинается с 0, поэтому 3 элемента соберутся на индексе 2 (k - 1). Текущий индекс i = ${i}. ${isFull ? 'Условие выполнено, окно достигло размера 3.' : 'Окно еще не заполнено.'}` });
-                    
+
                     if (isFull) {
                         steps.push({ lines: [6], vars: {i, windowSum: wSum, maxSum: mSum}, pointers: {start: i-k+1, end: i}, msg: `Окно полностью заполнено. Сравниваем текущую сумму окна (${wSum}) с историческим максимумом (${mSum}).` });
                         if (wSum > mSum) {
                             mSum = wSum;
                             steps.push({ lines: [7], vars: {i, windowSum: wSum, maxSum: mSum}, pointers: {start: i-k+1, end: i}, msg: `Текущая сумма больше максимума. Фиксируем новый максимум: maxSum = ${mSum}.` });
                         }
-                        
+
                         wSum -= arr[i - k + 1];
                         steps.push({ lines: [9], vars: {i, windowSum: wSum, maxSum: mSum}, pointers: {start: i-k+2, end: i}, msg: `Вычитаем выходящий элемент. Индекс левого края вычисляется как i - k + 1 (${i} - ${k} + 1 = ${i - k + 1}). Вычитаем значение ${arr[i - k + 1]} для сдвига окна на следующей итерации.` });
                     }
@@ -241,24 +265,24 @@
             } else {
                 const target = config.binary.target;
                 let l = 0, r = arr.length - 1;
-                
+
                 steps.push({ lines: [0, 1], vars: {left: l, right: r, mid: '-'}, pointers: {l, r}, msg: "Установка левой и правой границ массива для старта." });
-                
+
                 while (l <= r) {
                     steps.push({ lines: [2], vars: {left: l, right: r, mid: '-'}, pointers: {l, r}, msg: `Условие: left (${l}) <= right (${r}). Знак <= гарантирует, что если указатели сойдутся на одном элементе, этот последний элемент не будет пропущен.` });
-                    
+
                     let m = Math.floor(l + (r - l) / 2);
                     steps.push({ lines: [3], vars: {left: l, right: r, mid: m}, pointers: {l, r, m}, msg: `Вычисление середины. Формула mid = ${l} + (${r} - ${l}) / 2 = ${m} используется для исключения переполнения типа int. Значение array[mid] = ${arr[m]}.` });
-                    
+
                     steps.push({ lines: [4], vars: {left: l, right: r, mid: m}, pointers: {l, r, m}, msg: `Сравниваем центральный элемент (${arr[m]}) с искомым target (${target}).` });
-                    
+
                     if (arr[m] === target) {
                         steps.push({ lines: [5], vars: {left: l, right: r, mid: m}, pointers: {l, r, m, found: true}, msg: `Целевой элемент найден. Завершение работы алгоритма.` });
                         break;
                     }
-                    
+
                     steps.push({ lines: [7], vars: {left: l, right: r, mid: m}, pointers: {l, r, m}, msg: `Сравнение: array[mid] (${arr[m]}) < target (${target}).` });
-                    
+
                     if (arr[m] < target) {
                         l = m + 1;
                         steps.push({ lines: [8], vars: {left: l, right: r, mid: m}, pointers: {l, r, m}, msg: `Значение меньше искомого. Элемент находится в правой половине. Смещаем левую границу: left = mid + 1 = ${l}.` });
@@ -276,20 +300,20 @@
                 el.className = 'array-item';
                 el.innerHTML = el.innerHTML.replace(/<div class="ptr-label.*<\/div>/g, '');
             });
-            
+
             if (stepIdx >= 0 && stepIdx < steps.length) {
                 const step = steps[stepIdx];
-                
+
                 step.lines.forEach(lineNum => {
                     document.getElementById(`line-${lineNum}`).classList.add('active');
                 });
-                
+
                 Object.keys(step.vars).forEach(v => {
                     document.getElementById(`var-${v}`).innerText = step.vars[v];
                 });
-                
+
                 document.getElementById('explanation').innerText = step.msg;
-                
+
                 const ptrs = step.pointers;
                 if (currentMode === 'sliding') {
                     if (ptrs.start !== undefined && ptrs.end !== undefined) {
@@ -309,10 +333,10 @@
                     }
                     if (ptrs.m !== undefined) {
                         const mEl = document.getElementById(`item-${ptrs.m}`);
-                        if(mEl) { 
-                            mEl.classList.add('ptr-m'); 
+                        if(mEl) {
+                            mEl.classList.add('ptr-m');
                             if(ptrs.found) mEl.style.borderColor = '#48bb78';
-                            mEl.innerHTML += `<div class="ptr-label" style="background:#9f7aea; top:-65px">M</div>`; 
+                            mEl.innerHTML += `<div class="ptr-label" style="background:#9f7aea; top:-65px">M</div>`;
                         }
                     }
                 }

@@ -4,14 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Эволюция Кучи: Пошаговое руководство</title>
+    <meta name="description" content="Устройство бинарной кучи: индексы 2i+1 и 2i+2, sift up, sift down и пошаговая визуализация с формулами.">
+    <meta property="og:title" content="Эволюция Кучи: Пошаговое руководство">
+    <meta property="og:description" content="Устройство бинарной кучи: индексы 2i+1 и 2i+2, sift up, sift down и пошаговая визуализация с формулами.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <meta name="theme-color" content="#0b0e14">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/fonts.css">
+    <link rel="stylesheet" href="assets/css/base.css">
     <style>
         :root {
-            --bg-color: #f4f4f9;
-            --text-color: #333;
-            --accent-color: #0056b3;
-            --border-color: #ccc;
-            --code-bg: #282c34;
-            --code-text: #abb2bf;
+            --bg-color: var(--bg);
+            --text-color: var(--text);
+            --accent-color: var(--accent);
+            --border-color: var(--border);
+            --code-bg: var(--surface-2);
+            --code-text: var(--text);
             --highlight: #e06c75;
             --keyword: #c678dd;
             --comment: #5c6370;
@@ -19,7 +28,7 @@
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: var(--font-sans);
             margin: 0;
             padding: 0;
             background-color: var(--bg-color);
@@ -53,7 +62,7 @@
             padding: 8px 16px;
             cursor: pointer;
             border: none;
-            background-color: white;
+            background-color: var(--surface);
             color: var(--accent-color);
             font-weight: bold;
             border-radius: 4px;
@@ -61,13 +70,13 @@
         }
 
         button:disabled {
-            background-color: #aaa;
-            color: #666;
+            background-color: var(--surface-2);
+            color: var(--muted);
             cursor: not-allowed;
         }
 
         button:hover:not(:disabled) {
-            background-color: #e0e0e0;
+            background-color: var(--border);
         }
 
         .main-container {
@@ -81,7 +90,7 @@
             padding: 20px;
             overflow-y: auto;
             border-right: 1px solid var(--border-color);
-            background: white;
+            background: var(--surface);
             font-size: 1.05rem;
             line-height: 1.5;
         }
@@ -150,7 +159,7 @@
             overflow-y: auto;
             padding: 20px;
             margin: 0;
-            font-family: 'Consolas', 'Courier New', monospace;
+            font-family: var(--font-mono);
             font-size: 14px;
             line-height: 1.5;
             color: var(--code-text);
@@ -167,14 +176,14 @@
             margin-bottom: 15px;
             padding-left: 10px;
             border-left: 3px solid var(--accent-color);
-            background-color: #f9f9fc;
+            background-color: var(--surface-2);
             padding: 10px;
             border-radius: 0 4px 4px 0;
         }
 
         .qa-block strong {
             display: block;
-            color: #222;
+            color: var(--text);
             margin-bottom: 6px;
             font-size: 1.1rem;
         }
@@ -196,9 +205,23 @@
             width: 25px;
             text-align: right;
         }
-    </style>
-  <link rel="stylesheet" href="assets/css/fonts.css">
-  <link rel="stylesheet" href="assets/css/base.css">
+
+        @media (max-width: 900px) {
+            body { height: auto; min-height: 100vh; overflow: auto; }
+            .main-container { flex-direction: column; overflow: visible; }
+            .explanation-panel { flex: none; overflow: visible; border-right: none; border-bottom: 1px solid var(--border); }
+            .code-panel { flex: none; height: 60vh; min-height: 360px; }
+            .visualization-area { flex-direction: column; height: auto; gap: 16px; padding: 10px; }
+            header { flex-wrap: wrap; gap: 10px; }
+        }
+
+        @media (max-width: 600px) {
+            header h1 { font-size: 1.15rem; }
+            .explanation-panel { padding: 14px; font-size: 0.98rem; }
+            .code-area { padding: 12px; font-size: 12px; }
+            .visualization-area { padding: 8px; }
+        }
+</style>
 </head>
 <body>
   <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
@@ -259,7 +282,7 @@
 <span class="line-number">06</span>    <span class="cm">// Зачем делаем: Избавляемся от накладных расходов на создание объектов-узлов и хранение ссылок.</span>
 <span class="line-number">07</span>    <span class="cm">// Что нам это дает: Максимальную скорость доступа к данным за счет работы с кэшем процессора.</span>
 <span class="line-number">08</span>    <span class="kw">private int</span>[] массивПредставляющийДерево;
-<span class="line-number">09</span>    
+<span class="line-number">09</span>
 <span class="line-number">10</span>    <span class="cm">// Что делаем: Заводим счетчик реального количества элементов.</span>
 <span class="line-number">11</span>    <span class="cm">// Зачем делаем: Физическая длина массива выделяется с запасом и не равна числу элементов в куче.</span>
 <span class="line-number">12</span>    <span class="cm">// Что нам это дает: Возможность точно знать, где заканчивается дерево в массиве.</span>
@@ -392,11 +415,11 @@
 <span class="line-number">58</span>        <span class="cm">// Вычисляем родителя</span>
 <span class="line-number">59</span>        <span class="kw">int</span> parent <span class="op">=</span> <span class="fn">родительПоИндексу</span>(index);
 <span class="line-number">60</span>        <span class="kw">var</span> arr <span class="op">=</span> массивПредставляющийДерево;
-<span class="line-number">61</span>        
+<span class="line-number">61</span>
 <span class="line-number">62</span>        <span class="cm">// Проверяем, не дошли ли мы до корня (index > 0) </span>
 <span class="line-number">63</span>        <span class="cm">// и нарушено ли правило (текущий элемент лучше родителя)</span>
 <span class="line-number">64</span>        <span class="kw">if</span> (index <span class="op">></span> <span class="nu">0</span> <span class="op">&&</span> <span class="fn">сравнитьЭлементы</span>(arr[index], arr[parent])) {
-<span class="line-number">65</span>            
+<span class="line-number">65</span>
 <span class="line-number">66</span>            <span class="cm">// Меняем местами для исправления нарушения</span>
 <span class="line-number">67</span>            <span class="fn">поменятьМестамиЭлементы</span>(index, parent);
 <span class="line-number">68</span>
@@ -492,7 +515,7 @@
 <span class="line-number">105</span>       <span class="kw">if</span> (логическийРазмерКучи <span class="op">==</span> массивПредставляющийДерево.length) {
 <span class="line-number">106</span>           <span class="kw">throw new</span> <span class="tp">IllegalStateException</span>(<span class="st">"куча переполнена"</span>);
 <span class="line-number">107</span>       }
-<span class="line-number">108</span>       
+<span class="line-number">108</span>
 <span class="line-number">109</span>       <span class="cm">// 1. Размещаем элемент в конце последней строки дерева</span>
 <span class="line-number">110</span>       массивПредставляющийДерево[логическийРазмерКучи] <span class="op">=</span> value;
 <span class="line-number">111</span>       <span class="cm">// 2. Выполняем балансировку (поднимаем вверх, если он велик)</span>
@@ -510,14 +533,14 @@
 <span class="line-number">123</span>       }
 <span class="line-number">124</span>
 <span class="line-number">125</span>       <span class="kw">int</span> root <span class="op">=</span> массивПредставляющийДерево[<span class="nu">0</span>];
-<span class="line-number">126</span>       
+<span class="line-number">126</span>
 <span class="line-number">127</span>       <span class="cm">// 1. Берем самый слабый (последний) элемент и ставим на место корня.</span>
 <span class="line-number">128</span>       массивПредставляющийДерево[<span class="nu">0</span>] <span class="op">=</span> массивПредставляющийДерево[логическийРазмерКучи <span class="op">-</span> <span class="nu">1</span>];
 <span class="line-number">129</span>       <span class="cm">// 2. Отсекаем хвост массива от логической видимости алгоритма</span>
 <span class="line-number">130</span>       логическийРазмерКучи<span class="op">--</span>;
 <span class="line-number">131</span>       <span class="cm">// 3. Запускаем оседание корня на его правильное место</span>
 <span class="line-number">132</span>       <span class="fn">просеиватьВниз</span>(<span class="nu">0</span>);
-<span class="line-number">133</span>       
+<span class="line-number">133</span>
 <span class="line-number">134</span>       <span class="kw">return</span> root;
 <span class="line-number">135</span>   }
                 `,
@@ -531,7 +554,7 @@
         function renderTreeSVG(arr) {
             // Рисуем SVG структуру бинарного дерева на базе массива
             let svg = '<svg viewBox="0 0 400 160" width="100%" height="160">';
-            
+
             // Координаты для 4 уровней (вмещает до 15 элементов, у нас в массивах максимум 8)
             const coords = [
                 {x: 200, y: 25}, // Корень (0)
@@ -543,10 +566,10 @@
             // Сначала рисуем соединительные линии (ребра)
             for (let i = 0; i < arr.length; i++) {
                 if (arr[i] === null || arr[i] === undefined) continue;
-                
+
                 let left = 2 * i + 1;
                 let right = 2 * i + 2;
-                
+
                 if (left < arr.length && arr[left] !== null && arr[left] !== undefined) {
                     svg += `<line x1="${coords[i].x}" y1="${coords[i].y}" x2="${coords[left].x}" y2="${coords[left].y}" stroke="#5c6370" stroke-width="2"/>`;
                 }
@@ -558,7 +581,7 @@
             // Поверх линий рисуем круги узлов
             for (let i = 0; i < arr.length; i++) {
                 if (arr[i] === null || arr[i] === undefined) continue;
-                
+
                 svg += `<circle cx="${coords[i].x}" cy="${coords[i].y}" r="15" fill="#3e4451" stroke="#61afef" stroke-width="2"/>`;
                 svg += `<text x="${coords[i].x}" y="${coords[i].y + 4}" fill="white" font-size="12" font-family="sans-serif" font-weight="bold" text-anchor="middle">${arr[i]}</text>`;
                 svg += `<text x="${coords[i].x + 22}" y="${coords[i].y - 8}" fill="#888" font-size="10" font-family="sans-serif" text-anchor="middle">[${i}]</text>`;
@@ -570,7 +593,7 @@
 
         function renderVisualization(arr, text) {
             const visDiv = document.getElementById('visualization-content');
-            
+
             // Генерация блоков массива
             let arrayHtml = '<div class="array-container">';
             arr.forEach((item, index) => {
@@ -583,7 +606,7 @@
                 `;
             });
             arrayHtml += '</div>';
-            
+
             // Генерация SVG дерева
             let treeSvg = renderTreeSVG(arr);
 
@@ -598,12 +621,12 @@
 
         function updateUI() {
             const step = stepsData[currentStep];
-            
+
             document.getElementById('step-title').innerText = step.title;
             document.getElementById('explanation-content').innerHTML = step.explanation;
             document.getElementById('code-content').innerHTML = step.code;
             document.getElementById('step-counter').innerText = `${currentStep + 1} / ${stepsData.length}`;
-            
+
             renderVisualization(step.visArray, step.visText);
 
             document.getElementById('btn-prev').disabled = currentStep === 0;

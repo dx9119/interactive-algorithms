@@ -4,7 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KnapsackSolver.java — Пошаговая визуализация стека и мемоизации</title>
+    <meta name="description" content="Разбор задачи о рюкзаке на Java: рекурсия, мемоизация memo, стек вызовов, дерево решений и пошаговые состояния.">
+    <meta property="og:title" content="KnapsackSolver.java — Пошаговая визуализация стека и мемоизации">
+    <meta property="og:description" content="Разбор задачи о рюкзаке на Java: рекурсия, мемоизация memo, стек вызовов, дерево решений и пошаговые состояния.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <meta name="theme-color" content="#0b0e14">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="assets/css/fonts.css">
+    <link rel="stylesheet" href="assets/css/base.css">
     <style>
         * { box-sizing: border-box; }
         body {
@@ -12,6 +20,11 @@
             color: #d4d8e3;
             font-family: 'Inter', system-ui, sans-serif;
             overflow-x: hidden;
+        }
+        #datasetSelect { max-width: 100%; min-width: 0; }
+        @media (max-width: 640px) {
+            #datasetRow { width: 100%; min-width: 0; }
+            #datasetSelect { width: 100%; }
         }
         ::-webkit-scrollbar { width: 7px; height: 7px; }
         ::-webkit-scrollbar-track { background: #13161f; }
@@ -82,7 +95,6 @@
         .tree-node-group:hover circle, .tree-node-group:hover rect { filter: brightness(1.2); }
     </style>
     <link rel="stylesheet" href="assets/css/tailwind-dp.css">
-  <link rel="stylesheet" href="assets/css/base.css">
 </head>
 <body class="min-h-screen flex flex-col bg-ide-bg text-ide-text antialiased selection:bg-ide-accent/30 selection:text-white">
   <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
@@ -109,7 +121,7 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
+                <div id="datasetRow" class="flex flex-wrap items-center gap-2">
                     <label for="datasetSelect" class="text-xs font-medium text-ide-muted">Набор данных:</label>
                     <select id="datasetSelect" class="bg-ide-elevated hover:border-ide-borderHover text-xs sm:text-sm font-mono text-white border border-ide-border rounded-lg px-3 py-1.5 focus:outline-none focus:border-ide-accent transition-colors">
                         <option value="default">Исходный код (capacity=10, weights={5,4,6,3}, prices={10,40,30,50})</option>
@@ -1503,7 +1515,7 @@
                             v.item < state.dataset.weights.length
                                 ? `вес=${v.itemWeight}, цена=${v.itemPrice}`
                                 : 'базовый случай (нет предмета)';
-                                
+
                         const skipVarName = v.isSkipOnly ? 'skipOnly' : 'skip';
 
                         varsHtml = `

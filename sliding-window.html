@@ -2,21 +2,31 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Визуализация скользящего окна</title>
+    <meta name="description" content="Базовый пример скользящего окна фиксированного размера: добавление и удаление элементов, пошаговый лог.">
+    <meta property="og:title" content="Визуализация скользящего окна">
+    <meta property="og:description" content="Базовый пример скользящего окна фиксированного размера: добавление и удаление элементов, пошаговый лог.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <meta name="theme-color" content="#0b0e14">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/fonts.css">
+    <link rel="stylesheet" href="assets/css/base.css">
     <style>
         body {
-            font-family: Arial, sans-serif;
+            font-family: var(--font-sans);
             padding: 20px;
             max-width: 800px;
             margin: 0 auto;
-            color: #333;
+            color: var(--text);
         }
         .info {
             font-size: 18px;
             margin-bottom: 20px;
         }
         code {
-            background-color: #eee;
+            background-color: var(--surface-2);
             padding: 2px 6px;
             border-radius: 4px;
             font-weight: bold;
@@ -28,17 +38,19 @@
             padding: 10px 20px;
             font-size: 16px;
             cursor: pointer;
-            background-color: #007bff;
+            background-color: var(--accent);
             color: white;
             border: none;
             border-radius: 4px;
             margin-right: 10px;
         }
         button:hover {
-            background-color: #0056b3;
+            background-color: var(--accent-2);
+            color: var(--bg);
         }
         button:disabled {
-            background-color: #ccc;
+            background-color: var(--surface-2);
+            color: var(--muted);
             cursor: not-allowed;
         }
         .array-container {
@@ -58,31 +70,31 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            border: 2px solid #999;
+            border: 2px solid var(--border);
             font-size: 24px;
-            background-color: #fff;
+            background-color: var(--surface);
             transition: all 0.3s;
         }
         .index {
             margin-top: 8px;
             font-size: 16px;
-            color: #555;
+            color: var(--muted);
             font-weight: bold;
         }
         /* Состояния ячеек */
         .cell.in-window {
-            background-color: #d4edda;
+            background-color: rgba(40, 167, 69, 0.25);
             border-color: #28a745;
-            color: #155724;
+            color: #b7ebc6;
         }
         .cell.removing {
-            background-color: #f8d7da;
+            background-color: rgba(220, 53, 69, 0.25);
             border-color: #dc3545;
-            color: #721c24;
+            color: #f5b5bc;
         }
         .log-panel {
-            background: #f8f9fa;
-            border: 1px solid #dee2e6;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
             padding: 20px;
             border-radius: 4px;
             min-height: 150px;
@@ -93,9 +105,17 @@
         }
         .true-text { color: #28a745; font-weight: bold; }
         .false-text { color: #dc3545; font-weight: bold; }
-    </style>
-  <link rel="stylesheet" href="assets/css/fonts.css">
-  <link rel="stylesheet" href="assets/css/base.css">
+
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .array-container { gap: 6px; padding: 10px 8px; height: auto; }
+            .cell { width: 40px; height: 40px; font-size: 18px; }
+            .index { font-size: 12px; margin-top: 4px; }
+            .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+            button { margin-right: 0; font-size: 14px; padding: 8px 12px; }
+            .log-panel { padding: 12px; }
+        }
+</style>
 </head>
 <body>
   <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
@@ -127,20 +147,20 @@
         function renderArray() {
             const container = document.getElementById('arrayContainer');
             container.innerHTML = '';
-            
+
             arr.forEach((value, index) => {
                 const wrapper = document.createElement('div');
                 wrapper.className = 'cell-wrapper';
-                
+
                 const cell = document.createElement('div');
                 cell.className = 'cell';
                 cell.id = 'cell-' + index;
                 cell.textContent = value;
-                
+
                 const idxLabel = document.createElement('div');
                 idxLabel.className = 'index';
                 idxLabel.textContent = 'i=' + index;
-                
+
                 wrapper.appendChild(cell);
                 wrapper.appendChild(idxLabel);
                 container.appendChild(wrapper);
@@ -172,7 +192,7 @@
 
             // 1. Добавление текущего элемента
             document.getElementById('cell-' + i).classList.add('in-window');
-            
+
             let logs = [
                 `<strong>Текущий шаг:</strong> Индекс <code>i = ${i}</code>. Добавляем элемент <b>${arr[i]}</b> в окно.`
             ];

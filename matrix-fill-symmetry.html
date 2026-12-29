@@ -4,6 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Визуализация: Матрица 2D</title>
+    <meta name="description" content="Заполнение двумерной матрицы и проверка симметрии строк и столбцов двумя указателями — с пошаговой визуализацией.">
+    <meta property="og:title" content="Визуализация: Матрица 2D">
+    <meta property="og:description" content="Заполнение двумерной матрицы и проверка симметрии строк и столбцов двумя указателями — с пошаговой визуализацией.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <meta name="theme-color" content="#0b0e14">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/fonts.css">
+    <link rel="stylesheet" href="assets/css/base.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -26,7 +35,7 @@
         }
         h1 { text-align: center; color: #f7fafc; margin-bottom: 5px; font-size: 26px; }
         .subtitle { text-align: center; color: #a0aec0; margin-bottom: 25px; font-size: 15px; }
-        
+
         .layout {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -63,7 +72,7 @@
             position: relative;
         }
         .cell.filled { color: #f7fafc; }
-        
+
         .cell-coord {
             position: absolute; bottom: 2px; right: 4px; font-size: 10px; color: #a0aec0; font-family: monospace;
         }
@@ -100,7 +109,7 @@
             background: #2d3748; color: #e2e8f0; cursor: pointer; transition: 0.2s; font-size: 14px;
         }
         .mode-btn.active { background: #4a5568; border-color: #f6e05e; font-weight: bold; color: #f6e05e; }
-        
+
         .controls { display: flex; justify-content: center; gap: 12px; margin: 15px 0; }
         button.ctrl {
             padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;
@@ -129,15 +138,13 @@
         .k-comment { color: #808080; font-style: italic; }
         .runtime-log { color: #f6e05e; }
     </style>
-  <link rel="stylesheet" href="assets/css/fonts.css">
-  <link rel="stylesheet" href="assets/css/base.css">
 </head>
 <body>
   <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
     <div class="container">
         <h1>Двумерный массив: Заполнение и Симметрия</h1>
         <p class="subtitle">Матрица n=4 (строки), m=4 (столбцы)</p>
-        
+
         <div class="mode-selector">
             <button class="mode-btn active" id="btn-fill" onclick="jumpToPhase('fill')">1. Заполнение матрицы</button>
             <button class="mode-btn" id="btn-row" onclick="jumpToPhase('row')">2. Проверка строк</button>
@@ -176,7 +183,7 @@
     <script>
         const n = 4; // строки
         const m = 4; // столбцы
-        
+
         const data = [
             [1, 2, 2, 1],
             [3, 4, 8, 3],
@@ -191,7 +198,7 @@
         function initMatrix() {
             const grid = document.getElementById('matrixGrid');
             grid.style.gridTemplateColumns = `repeat(${m}, 1fr)`;
-            
+
             for(let i = 0; i < n; i++) {
                 for(let j = 0; j < m; j++) {
                     const cell = document.createElement('div');
@@ -284,8 +291,8 @@
                         fillUpTo: {i: n-1, j: m-1},
                         rErr, cErr,
                         code: `<span class="k-comment">// Проверка столбцов (идем по высоте до n / 2)</span>
-<span class="k-type">for</span> (<span class="k-type">int</span> j = <span class="k-num">0</span>; j < m; j++) {      
-    <span class="k-type">for</span> (<span class="k-type">int</span> i = <span class="k-num">0</span>; i < n / <span class="k-num">2</span>; i++) { 
+<span class="k-type">for</span> (<span class="k-type">int</span> j = <span class="k-num">0</span>; j < m; j++) {
+    <span class="k-type">for</span> (<span class="k-type">int</span> i = <span class="k-num">0</span>; i < n / <span class="k-num">2</span>; i++) {
         <span class="k-type">int</span> top = matrix[i][j];             <span class="runtime-log">// [i=${i}, j=${j}] top = ${top}</span>
         <span class="k-type">int</span> bottom = matrix[n - <span class="k-num">1</span> - i][j]; <span class="runtime-log">// [idx=${n - 1 - i}] bottom = ${bottom}</span>
 

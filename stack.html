@@ -4,23 +4,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Методичка: Стек (Stack) для Junior Java Dev</title>
+    <meta name="description" content="Стек для Junior Java Dev: LIFO, реализация на массиве, ArrayDeque, LeetCode-задачи и типичные ошибки.">
+    <meta property="og:title" content="Методичка: Стек (Stack) для Junior Java Dev">
+    <meta property="og:description" content="Стек для Junior Java Dev: LIFO, реализация на массиве, ArrayDeque, LeetCode-задачи и типичные ошибки.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <meta name="theme-color" content="#0b0e14">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/fonts.css">
+    <link rel="stylesheet" href="assets/css/base.css">
     <style>
         :root {
-            --bg-color: #f4f7f6;
-            --text-color: #333;
-            --primary-color: #e67e22;
-            --sidebar-bg: #2c3e50;
-            --sidebar-hover: #34495e;
-            --code-bg: #282c34;
+            --primary-color: var(--accent);
+            --sidebar-bg: var(--surface);
+            --sidebar-hover: var(--surface-2);
+            --code-bg: var(--surface-2);
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             margin: 0;
             display: flex;
             height: 100vh;
-            background-color: var(--bg-color);
-            color: var(--text-color);
         }
 
         /* Боковая панель */
@@ -80,7 +84,7 @@
         }
 
         h1, h2, h3 {
-            color: #2c3e50;
+            color: var(--text);
         }
 
         /* Блоки с кодом */
@@ -90,10 +94,10 @@
             padding: 15px;
             border-radius: 8px;
             overflow-x: auto;
-            font-family: 'Courier New', Courier, monospace;
+            font-family: var(--font-mono);
             font-size: 14px;
         }
-        
+
         code {
             color: #e06c75;
         }
@@ -109,7 +113,7 @@
         /* Выделение ошибок и советов */
         .alert {
             padding: 15px;
-            background-color: #fce4e4;
+            background-color: rgba(231, 76, 60, 0.12);
             border-left: 5px solid #e74c3c;
             margin: 15px 0;
             border-radius: 4px;
@@ -117,7 +121,7 @@
 
         .tip {
             padding: 15px;
-            background-color: #e8f8f5;
+            background-color: rgba(26, 188, 156, 0.12);
             border-left: 5px solid #1abc9c;
             margin: 15px 0;
             border-radius: 4px;
@@ -127,9 +131,18 @@
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
         }
-    </style>
-  <link rel="stylesheet" href="assets/css/fonts.css">
-  <link rel="stylesheet" href="assets/css/base.css">
+
+        @media (max-width: 800px) {
+            body { flex-direction: column; height: auto; min-height: 100vh; }
+            .sidebar { width: 100%; padding-top: 10px; flex-direction: row; flex-wrap: wrap; gap: 4px; }
+            .sidebar h2 { width: 100%; margin: 0 0 10px; }
+            .tab-btn { border-left: none; border-bottom: 3px solid transparent; padding: 10px 12px; font-size: 14px; }
+            .tab-btn.active { border-left: none; border-bottom-color: var(--primary-color); }
+            .content { padding: 18px; overflow: visible; }
+            .content h1 { font-size: 22px; }
+            pre { font-size: 12px; }
+        }
+</style>
 </head>
 <body>
   <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
@@ -144,13 +157,13 @@
     </div>
 
     <div class="content">
-        
+
         <!-- Введение -->
         <div id="intro" class="tab-content active">
             <h1>Что такое Стек?</h1>
             <p>Представь стопку грязных тарелок. Ты кладешь новую тарелку на самый верх. Когда приходит время их мыть, ты берешь тарелку тоже <strong>с самого верха</strong>. Ты не тянешь тарелку из самого низа — иначе всё разобьется.</p>
             <p>Это и есть Стек. Он работает по принципу <strong>LIFO (Last In, First Out)</strong> — Последним пришел, первым ушел.</p>
-            
+
             <h3>Где это используется в реальной жизни программиста?</h3>
             <ul>
                 <li>Кнопка "Назад" (Undo) в текстовых редакторах или браузере.</li>
@@ -170,7 +183,7 @@
         <div id="types" class="tab-content">
             <h1>Виды стеков</h1>
             <p>Логически стек один, но под капотом (в памяти компьютера) мы можем реализовать его по-разному. Вот основные виды:</p>
-            
+
             <h3>1. Стек на основе массива (Array-based Stack)</h3>
             <p>Мы берем обычный массив фиксированного размера и переменную <code>top</code> (индекс верхнего элемента). Кладем элементы подряд. Быстро, но если массив переполнится, придется создавать новый, побольше, и копировать туда старые данные.</p>
 
@@ -281,8 +294,8 @@
             stack.push(c);
         } <span class="keyword">else</span> {
             <span class="comment">// Ошибка №1 исправлена: проверяем isEmpty()</span>
-            <span class="keyword">if</span> (stack.isEmpty()) <span class="keyword">return false</span>; 
-            
+            <span class="keyword">if</span> (stack.isEmpty()) <span class="keyword">return false</span>;
+
             <span class="keyword">char</span> top = stack.pop();
             <span class="keyword">if</span> (c == <span class="string">')'</span> && top != <span class="string">'('</span>) <span class="keyword">return false</span>;
             <span class="keyword">if</span> (c == <span class="string">']'</span> && top != <span class="string">'['</span>) <span class="keyword">return false</span>;
@@ -290,7 +303,7 @@
         }
     }
     <span class="comment">// Ошибка №2 исправлена: возвращаем true, только если стек пуст</span>
-    <span class="keyword">return</span> stack.isEmpty(); 
+    <span class="keyword">return</span> stack.isEmpty();
 }
 </pre>
 

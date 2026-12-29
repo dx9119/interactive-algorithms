@@ -4,22 +4,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ментальная модель: Вложенные циклы vs Рекурсия</title>
+    <meta name="description" content="Вложенные циклы и рекурсия: сравнение обхода матрицы и дерева вызовов, глубина стека и пошаговая анимация.">
+    <meta property="og:title" content="Ментальная модель: Вложенные циклы vs Рекурсия">
+    <meta property="og:description" content="Вложенные циклы и рекурсия: сравнение обхода матрицы и дерева вызовов, глубина стека и пошаговая анимация.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <meta name="theme-color" content="#0b0e14">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="assets/css/fonts.css">
+    <link rel="stylesheet" href="assets/css/base.css">
     <style>
         body { font-family: 'Inter', sans-serif; }
         pre, code { font-family: 'Fira Code', monospace; }
-        
+
         .glass-panel {
             background: #0f172a;
             border: 1px solid #334155;
         }
-        
+
         .glow-grid {
             box-shadow: 0 0 12px 1px rgba(34, 197, 94, 0.4);
             border-color: #4ade80 !important;
             transform: scale(1.05);
         }
-        
+
         .glow-tree {
             filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.6));
         }
@@ -28,7 +36,6 @@
         .node { transition: all 0.3s ease; }
     </style>
     <link rel="stylesheet" href="assets/css/tailwind-mental.css">
-  <link rel="stylesheet" href="assets/css/base.css">
 </head>
 <body class="bg-slate-950 text-slate-200 min-h-screen p-4 md:p-6 flex flex-col">
   <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
@@ -39,16 +46,16 @@
     </div>
 
     <div class="max-w-[1400px] mx-auto w-full grid grid-cols-1 xl:grid-cols-2 gap-6 flex-grow">
-        
+
         <!-- ЛЕВАЯ ПАНЕЛЬ: Вложенные циклы -->
         <div class="glass-panel rounded-xl shadow-xl flex flex-col border-t-4 border-t-green-500 overflow-hidden">
             <div class="px-5 py-3 bg-slate-900 border-b border-slate-800 flex justify-between items-center">
                 <h2 class="font-bold text-green-400">Вложенные циклы (Grid 2D)</h2>
                 <span class="text-xs bg-slate-800 px-2 py-1 rounded text-slate-400 font-mono">O(N²)</span>
             </div>
-            
+
             <div class="p-4 flex-grow flex flex-col gap-4">
-                
+
                 <!-- Локальные контролы -->
                 <div class="flex flex-col gap-2 mb-2">
                     <div class="flex justify-between items-center bg-slate-900/50 p-2 rounded-lg border border-slate-700/50">
@@ -73,7 +80,7 @@
         }
     }
 }</pre>
-                
+
                 <div class="flex gap-4 justify-center">
                     <div class="bg-slate-900 px-4 py-2 rounded-lg border border-slate-800 text-center min-w-[100px]">
                         <div class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Строка (i)</div>
@@ -105,7 +112,7 @@
                 <h2 class="font-bold text-sky-400">Рекурсия внутри цикла (Tree)</h2>
                 <span class="text-xs bg-slate-800 px-2 py-1 rounded text-slate-400 font-mono">Обход в глубину</span>
             </div>
-            
+
             <div class="p-4 flex-grow flex flex-col gap-4">
 
                 <!-- Локальные контролы -->
@@ -127,12 +134,12 @@
                 <pre class="bg-black p-3 rounded-lg text-sm border border-slate-800 text-slate-300">
 <span class="text-blue-400">public void</span> <span class="text-yellow-200">dfs</span>(<span class="text-blue-400">int</span> depth) {
     <span class="text-pink-400">if</span> (depth == <span class="text-orange-300">2</span>) <span class="text-pink-400">return</span>; <span class="text-slate-500">// Базовый случай</span>
-    
+
     <span class="text-pink-400">for</span> (<span class="text-blue-400">int</span> i = <span class="text-orange-300">0</span>; i &lt; <span class="text-orange-300">6</span>; i++) {
         <span class="text-sky-400">dfs</span>(depth + <span class="text-orange-300">1</span>); <span class="text-slate-500">// Погружение вглубь</span>
     }
 }</pre>
-                
+
                 <div class="flex gap-4 justify-center">
                     <div class="bg-slate-900 px-4 py-2 rounded-lg border border-slate-800 text-center min-w-[120px]">
                         <div class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Стек (depth)</div>
@@ -150,7 +157,7 @@
                     <div class="text-center text-slate-400 text-[10px] font-bold tracking-widest uppercase mb-1 flex items-center justify-center gap-2">
                         Итерации цикла: переменная i (движение вширь) &rarr;
                     </div>
-                    
+
                     <div class="flex flex-row flex-grow items-stretch relative">
                         <!-- ОСЬ Y -->
                         <div class="flex items-center justify-center w-6 mr-1">
@@ -158,7 +165,7 @@
                                 &larr; Глубина стека: переменная depth
                             </div>
                         </div>
-                        
+
                         <!-- SVG Контейнер -->
                         <div class="flex-grow bg-slate-950 rounded-lg border border-slate-800 overflow-hidden relative">
                             <svg width="100%" height="100%" viewBox="0 0 780 280" preserveAspectRatio="xMidYMid meet" id="tree-svg">
@@ -188,7 +195,7 @@
         function generateGridSteps() {
             let gVisited = [];
             gridState.steps.push({ msg: "Ожидание старта...", i: '-', j: '-', active: null, visited: [] });
-            
+
             for(let i = 0; i < 3; i++) {
                 gridState.steps.push({ msg: `Внешний цикл: i = ${i}. Вызов внутреннего цикла j.`, i: i, j: '-', active: null, visited: [...gVisited] });
                 for(let j = 0; j < 3; j++) {
@@ -207,7 +214,7 @@
             const svgWidth = 780;
             const totalLeafs = 36;
             const leafSpacing = svgWidth / totalLeafs;
-            
+
             let leafCounter = 0;
             for (let i = 0; i < 6; i++) {
                 let parentId = `node-${i}`;
@@ -215,7 +222,7 @@
                 for (let j = 0; j < 6; j++) {
                     let id = `node-${i}-${j}`;
                     // Равномерно распределяем 36 листьев по ширине (с отступами)
-                    let x = 12 + leafCounter * (leafSpacing - 0.5); 
+                    let x = 12 + leafCounter * (leafSpacing - 0.5);
                     treeState.nodes.push({ id, x, y: yOffsets[1], label: j.toString(), r: 7, type: 'leaf' });
                     treeState.edges.push([parentId, id]);
                     childrenX.push(x);
@@ -246,15 +253,15 @@
                 for (let i = 0; i < 6; i++) {
                     let currentId = depth === 0 ? `node-${i}` : `${prefixId}-${i}`;
                     tVisited.push(currentId);
-                    
+
                     record(`Глубина ${depth}: Цикл i=${i}. Шаг вниз.`, depth, i, currentId);
-                    
+
                     simulateDFS(depth + 1, currentId);
-                    
+
                     // При возврате из рекурсии активным снова становится родительский узел (если он есть)
                     record(`Возврат из dfs(${depth+1}). Откат состояния.`, depth, i, depth === 0 ? null : prefixId);
                 }
-                
+
                 if (depth > 0) {
                     record(`Цикл for на глубине ${depth} завершен. Возврат выше.`, depth, '-', prefixId);
                 }
@@ -285,7 +292,7 @@
         function initTreeDOM() {
             const svg = document.getElementById('tree-svg');
             svg.innerHTML = '';
-            
+
             treeState.edges.forEach(edge => {
                 const n1 = treeState.nodes.find(n => n.id === edge[0]);
                 const n2 = treeState.nodes.find(n => n.id === edge[1]);
@@ -302,15 +309,15 @@
             treeState.nodes.forEach(node => {
                 const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
                 g.setAttribute("transform", `translate(${node.x}, ${node.y})`);
-                
+
                 const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
                 circle.setAttribute("r", node.r);
-                circle.setAttribute("fill", "#0f172a"); 
+                circle.setAttribute("fill", "#0f172a");
                 circle.setAttribute("stroke", "#334155");
                 circle.setAttribute("stroke-width", "2");
                 circle.setAttribute("id", `node-${node.id}`);
                 circle.classList.add('node', 'transition-all', 'duration-300');
-                
+
                 g.appendChild(circle);
 
                 if (node.type !== 'leaf') {
@@ -334,7 +341,7 @@
 
             document.getElementById('grid-counter').innerText = `${gridState.current} / ${total - 1}`;
             document.getElementById('grid-progress').style.width = `${(gridState.current / (total - 1)) * 100}%`;
-            
+
             document.getElementById('grid-prev').disabled = gridState.current === 0;
             document.getElementById('grid-next').disabled = gridState.current === total - 1;
 
@@ -346,7 +353,7 @@
                 for(let j=0; j<3; j++) {
                     const id = `${i}-${j}`;
                     const el = document.getElementById(`cell-${id}`);
-                    
+
                     if (step.active === id) {
                         el.className = "w-14 h-14 md:w-16 md:h-16 rounded border-2 bg-green-900 flex flex-col items-center justify-center glow-grid z-10 relative transition-all duration-300";
                     } else if (step.visited.includes(id)) {
@@ -364,7 +371,7 @@
 
             document.getElementById('tree-counter').innerText = `${treeState.current} / ${total - 1}`;
             document.getElementById('tree-progress').style.width = `${(treeState.current / (total - 1)) * 100}%`;
-            
+
             document.getElementById('tree-prev').disabled = treeState.current === 0;
             document.getElementById('tree-next').disabled = treeState.current === total - 1;
 
@@ -391,12 +398,12 @@
                     el.classList.remove('glow-tree');
                 }
             });
-            
+
             treeState.edges.forEach(edge => {
                 const el = document.getElementById(`edge-${edge[0]}-${edge[1]}`);
                 // Подсветка пути, если оба узла посещены (или один активен)
                 if (step.visited.includes(edge[1]) || step.active === edge[1]) {
-                    el.setAttribute("stroke", "#475569"); 
+                    el.setAttribute("stroke", "#475569");
                     el.setAttribute("stroke-width", "2.5");
                 } else {
                     el.setAttribute("stroke", "#1e293b");
@@ -435,15 +442,15 @@
         function togglePlay(type) {
             const state = type === 'grid' ? gridState : treeState;
             const render = type === 'grid' ? renderGrid : renderTree;
-            
+
             state.isPlaying = !state.isPlaying;
             updatePlayBtn(type);
-            
+
             if (state.isPlaying) {
                 if (state.current >= state.steps.length - 1) state.current = 0;
                 // Дерево проигрывается быстрее (так как там 100+ шагов)
                 const speed = type === 'grid' ? 600 : 200;
-                
+
                 state.interval = setInterval(() => {
                     if (state.current < state.steps.length - 1) {
                         state.current++;
@@ -477,10 +484,10 @@
         generateGridSteps();
         generateTreeStructure();
         generateTreeSteps();
-        
+
         initGridDOM();
         initTreeDOM();
-        
+
         renderGrid();
         renderTree();
 

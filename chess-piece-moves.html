@@ -2,7 +2,17 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Ходы шахматных фигур — визуализация на матрице 8×8</title>
+    <meta name="description" content="Интерактивная матрица 8×8: геометрия ходов ферзя, ладьи, слона, коня, короля и пешки через формулы строк и столбцов.">
+    <meta property="og:title" content="Ходы шахматных фигур — визуализация на матрице 8×8">
+    <meta property="og:description" content="Интерактивная матрица 8×8: геометрия ходов ферзя, ладьи, слона, коня, короля и пешки через формулы строк и столбцов.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <meta name="theme-color" content="#0b0e14">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/fonts.css">
+    <link rel="stylesheet" href="assets/css/base.css">
     <style>
         :root {
             --bg-main: #0d1117;
@@ -315,9 +325,25 @@
         .var { color: #79c0ff; }
         .num { color: #a5d6ff; }
         .com { color: #8b949e; font-style: italic; }
-    </style>
-  <link rel="stylesheet" href="assets/css/fonts.css">
-  <link rel="stylesheet" href="assets/css/base.css">
+
+        @media (max-width: 900px) {
+            .container { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 12px; }
+            .container, .card { min-width: 0; }
+            h2 { flex-wrap: wrap; gap: 6px; }
+            .tab-btn { padding: 6px 10px; font-size: 0.75rem; }
+            .card { padding: 12px; }
+            .filters { grid-template-columns: 1fr; }
+            .matrix-board { grid-template-columns: 28px repeat(8, 38px); grid-template-rows: 28px repeat(8, 38px); }
+            .cell { width: 38px; height: 38px; }
+            .piece { font-size: 1.4rem; }
+            .cell-index { font-size: 0.5rem; }
+            .code-container { min-width: 0; min-height: 300px; height: auto; }
+        }
+</style>
 </head>
 <body>
   <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>

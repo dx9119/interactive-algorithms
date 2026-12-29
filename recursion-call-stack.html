@@ -2,7 +2,17 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Визуализация: Рекурсия и Стек вызовов</title>
+    <meta name="description" content="Как работает стек вызовов: рекурсия на примере factorial, кадры стека, пауза, возврат значений и визуализация.">
+    <meta property="og:title" content="Визуализация: Рекурсия и Стек вызовов">
+    <meta property="og:description" content="Как работает стек вызовов: рекурсия на примере factorial, кадры стека, пауза, возврат значений и визуализация.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <meta name="theme-color" content="#0b0e14">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/fonts.css">
+    <link rel="stylesheet" href="assets/css/base.css">
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -27,7 +37,7 @@
             margin: 0;
             padding-left: 20px;
         }
-        
+
         /* Layout Grid */
         .workspace {
             display: grid;
@@ -157,9 +167,16 @@
         .fn { color: #ffc66d; }
         .num { color: #6897bb; }
         .cmt { color: #808080; font-style: italic; }
-    </style>
-  <link rel="stylesheet" href="assets/css/fonts.css">
-  <link rel="stylesheet" href="assets/css/base.css">
+
+        @media (max-width: 900px) {
+            body { margin: 12px; }
+            .workspace { grid-template-columns: 1fr; gap: 12px; }
+            table { font-size: 12px; }
+            th, td { padding: 6px; }
+            .flow-panel { overflow-x: auto; }
+            .stack-container { min-height: 260px; }
+        }
+</style>
 </head>
 <body>
   <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
@@ -190,7 +207,7 @@
                 <tbody id="tableBody"></tbody>
             </table>
         </div>
-        
+
         <div class="stack-panel">
             <h3 style="margin-top:0; border:none; text-align:center;">Стек памяти (RAM)</h3>
             <div class="stack-container" id="stackContainer">
@@ -215,52 +232,52 @@
 
     <script>
         const steps = [
-            { 
+            {
                 step: 0, call: "main()", n: "-", action: "factorial(5)", phase: "init-phase", lines: ["line-main2", "line-main3"],
                 stackOp: "push", frameId: "main", title: "main()", vars: "n = 5", statusWait: "Ожидает factorial(5)"
             },
-            { 
+            {
                 step: 1, call: "factorial(5)", n: 5, action: "return 5 * factorial(4)", phase: "call-phase", lines: ["line1", "line7"],
                 stackOp: "push", frameId: "f5", title: "factorial(5)", vars: "n = 5", statusWait: "Ожидает factorial(4)", waitTarget: "main"
             },
-            { 
+            {
                 step: 2, call: "factorial(4)", n: 4, action: "return 4 * factorial(3)", phase: "call-phase", lines: ["line1", "line7"],
                 stackOp: "push", frameId: "f4", title: "factorial(4)", vars: "n = 4", statusWait: "Ожидает factorial(3)", waitTarget: "f5"
             },
-            { 
+            {
                 step: 3, call: "factorial(3)", n: 3, action: "return 3 * factorial(2)", phase: "call-phase", lines: ["line1", "line7"],
                 stackOp: "push", frameId: "f3", title: "factorial(3)", vars: "n = 3", statusWait: "Ожидает factorial(2)", waitTarget: "f4"
             },
-            { 
+            {
                 step: 4, call: "factorial(2)", n: 2, action: "return 2 * factorial(1)", phase: "call-phase", lines: ["line1", "line7"],
                 stackOp: "push", frameId: "f2", title: "factorial(2)", vars: "n = 2", statusWait: "Ожидает factorial(1)", waitTarget: "f3"
             },
-            { 
+            {
                 step: 5, call: "factorial(1)", n: 1, action: "return 1;", phase: "call-phase", lines: ["line3", "line4"],
                 stackOp: "push", frameId: "f1", title: "factorial(1)", vars: "n = 1 (Базовый случай)", statusWait: "", waitTarget: "f2"
             },
-            { 
+            {
                 step: 6, call: "Возврат в f(2)", n: 2, action: "return 2 * 1", phase: "return-phase", lines: ["line7"],
                 stackOp: "pop", popTarget: "f1", resumeTarget: "f2", resumeVars: "n = 2, получено 1"
             },
-            { 
+            {
                 step: 7, call: "Возврат в f(3)", n: 3, action: "return 3 * 2", phase: "return-phase", lines: ["line7"],
                 stackOp: "pop", popTarget: "f2", resumeTarget: "f3", resumeVars: "n = 3, получено 2"
             },
-            { 
+            {
                 step: 8, call: "Возврат в f(4)", n: 4, action: "return 4 * 6", phase: "return-phase", lines: ["line7"],
                 stackOp: "pop", popTarget: "f3", resumeTarget: "f4", resumeVars: "n = 4, получено 6"
             },
-            { 
+            {
                 step: 9, call: "Возврат в f(5)", n: 5, action: "return 5 * 24", phase: "return-phase", lines: ["line7"],
                 stackOp: "pop", popTarget: "f4", resumeTarget: "f5", resumeVars: "n = 5, получено 24"
             },
-            { 
+            {
                 step: 10, call: "main()", n: "-", action: "print(120)", phase: "end-phase", lines: ["line-main4"],
                 stackOp: "pop", popTarget: "f5", resumeTarget: "main", resumeVars: "result = 120"
             }
         ];
-        
+
         let currentStep = 0;
         const tableBody = document.getElementById('tableBody');
         const stackContainer = document.getElementById('stackContainer');
@@ -292,16 +309,16 @@
         nextBtn.addEventListener('click', () => {
             if (currentStep < steps.length) {
                 const s = steps[currentStep];
-                
+
                 // 1. Обновление таблицы Data Flow
                 const row = document.createElement('tr');
                 row.className = s.phase;
                 row.innerHTML = `<td>${s.step}</td><td><strong>${s.call}</strong></td><td>${s.n}</td><td style="font-family: monospace;">${s.action}</td>`;
                 tableBody.appendChild(row);
-                
+
                 // 2. Подсветка кода
                 highlightLines(s.lines);
-                
+
                 // 3. Управление Стеком вызовов
                 if (s.stackOp === "push") {
                     // Ставим предыдущую функцию на паузу
@@ -311,7 +328,7 @@
                         if (targetFrame && targetStatus) {
                             targetFrame.className = 'stack-frame paused';
                             targetStatus.className = 'frame-status status-paused';
-                            
+
                             // Поиск текста ожидания из предыдущего шага
                             const prevStep = steps[currentStep - 1];
                             targetStatus.innerText = "[Пауза] " + prevStep.statusWait;
@@ -319,18 +336,18 @@
                     }
                     // Добавляем новый кадр
                     stackContainer.appendChild(createStackFrame(s.frameId, s.title, s.vars));
-                } 
+                }
                 else if (s.stackOp === "pop") {
                     // Удаляем завершенный кадр
                     const frameToPop = document.getElementById('frame-' + s.popTarget);
                     if (frameToPop) frameToPop.remove();
-                    
+
                     // Возобновляем ожидающую функцию
                     if (s.resumeTarget) {
                         const resumeFrame = document.getElementById('frame-' + s.resumeTarget);
                         const resumeVars = document.getElementById('vars-' + s.resumeTarget);
                         const resumeStatus = document.getElementById('status-' + s.resumeTarget);
-                        
+
                         if (resumeFrame) {
                             resumeFrame.className = 'stack-frame active';
                             resumeVars.innerText = s.resumeVars;
@@ -339,11 +356,11 @@
                         }
                     }
                 }
-                
+
                 currentStep++;
                 nextBtn.textContent = "Следующий шаг";
             }
-            
+
             if (currentStep === steps.length) {
                 nextBtn.disabled = true;
                 nextBtn.textContent = "Выполнение завершено";

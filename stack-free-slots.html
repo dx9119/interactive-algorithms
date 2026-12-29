@@ -4,22 +4,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Интерактивный учебник: Правильная Скобочная Последовательность</title>
+    <meta name="description" content="Правильная скобочная последовательность: стек, правила заполнения свободных ячеек и пошаговый разбор.">
+    <meta property="og:title" content="Интерактивный учебник: Правильная Скобочная Последовательность">
+    <meta property="og:description" content="Правильная скобочная последовательность: стек, правила заполнения свободных ячеек и пошаговый разбор.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <meta name="theme-color" content="#0b0e14">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/fonts.css">
+    <link rel="stylesheet" href="assets/css/base.css">
     <style>
         :root {
-            --bg-color: #f0f2f5;
-            --panel-bg: #ffffff;
-            --text-main: #333333;
-            --accent-blue: #007bff;
+            --panel-bg: var(--surface);
+            --accent-blue: var(--accent);
             --accent-green: #28a745;
             --accent-red: #dc3545;
             --accent-yellow: #ffc107;
-            --border-color: #dee2e6;
+            --border-color: var(--border);
         }
 
         body {
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
             margin: 0;
             padding: 20px;
             line-height: 1.5;
@@ -47,11 +51,11 @@
             border: 1px solid var(--border-color);
         }
 
-        h1, h2, h3 { margin-top: 0; color: #2c3e50; }
+        h1, h2, h3 { margin-top: 0; color: var(--text); }
 
         /* Обучающий блок */
         .edu-section {
-            background-color: #e8f4f8;
+            background-color: rgba(56, 189, 248, 0.12);
             border-left: 5px solid var(--accent-blue);
             padding: 12px;
             margin-bottom: 15px;
@@ -60,15 +64,15 @@
         }
 
         .edu-section code {
-            background: #d1e5eb;
+            background: var(--surface-2);
             padding: 2px 4px;
             border-radius: 4px;
             font-weight: bold;
-            font-family: monospace;
+            font-family: var(--font-mono);
         }
 
         .edu-important {
-            background-color: #fff3cd;
+            background-color: rgba(255, 193, 7, 0.12);
             border-left: 5px solid var(--accent-yellow);
         }
 
@@ -77,7 +81,7 @@
             display: flex;
             flex-direction: column;
             gap: 12px;
-            background: #f8f9fa;
+            background: var(--surface-2);
             padding: 15px;
             border-radius: 8px;
             margin-bottom: 15px;
@@ -91,9 +95,11 @@
 
         .input-group input {
             padding: 8px;
-            border: 1px solid #ccc;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text);
             border-radius: 4px;
-            font-family: monospace;
+            font-family: var(--font-mono);
             font-size: 16px;
             width: 120px;
         }
@@ -110,8 +116,8 @@
             transition: background 0.2s;
         }
 
-        button:hover { background-color: #0056b3; }
-        button:disabled { background-color: #6c757d; cursor: not-allowed; }
+        button:hover { background-color: var(--accent-2); }
+        button:disabled { background-color: var(--surface-2); color: var(--muted); cursor: not-allowed; }
         .btn-step { background-color: var(--accent-green); margin-top: 5px; }
         .btn-step:hover { background-color: #218838; }
 
@@ -130,18 +136,18 @@
             width: 120px;
             flex-shrink: 0;
         }
-        
+
         .stack-container {
             width: 100%;
             height: 220px;
-            border: 3px solid #495057;
+            border: 3px solid var(--border);
             border-top: none;
             border-radius: 0 0 12px 12px;
             display: flex;
             flex-direction: column-reverse;
             align-items: center;
             padding-bottom: 5px;
-            background-image: repeating-linear-gradient(0deg, transparent, transparent 33px, #e9ecef 33px, #e9ecef 35px);
+            background-image: repeating-linear-gradient(0deg, transparent, transparent 33px, var(--border) 33px, var(--border) 35px);
         }
 
         .stack-item {
@@ -166,7 +172,7 @@
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
-            background: #343a40;
+            background: var(--surface-2);
             padding: 15px;
             border-radius: 8px;
             min-height: 50px;
@@ -179,32 +185,32 @@
             justify-content: center;
             align-items: center;
             font-size: 24px;
-            font-family: 'Courier New', Courier, monospace;
+            font-family: var(--font-mono);
             font-weight: bold;
             border-radius: 6px;
             color: white;
-            background: #495057;
+            background: var(--surface-2);
         }
 
         .slot.filled { background: #28a745; }
-        .slot.empty { background: transparent; border: 2px dashed #6c757d; color: #6c757d; }
+        .slot.empty { background: transparent; border: 2px dashed var(--muted); color: var(--muted); }
         .slot.current { border: 2px solid var(--accent-yellow); color: var(--accent-yellow); box-shadow: 0 0 10px rgba(255, 193, 7, 0.5); }
         .slot.newly-added { animation: blink 1s; background: #20c997; }
 
         /* Лог Учителя */
         .teacher-log {
-            background: #212529;
-            color: #a8b2bd;
+            background: var(--surface-2);
+            color: var(--text);
             padding: 15px;
             border-radius: 8px;
-            font-family: 'Courier New', Courier, monospace;
+            font-family: var(--font-mono);
             height: 320px;
             overflow-y: auto;
             font-size: 14px;
             box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
         }
 
-        .teacher-log p { margin: 5px 0; border-bottom: 1px solid #343a40; padding-bottom: 8px; }
+        .teacher-log p { margin: 5px 0; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
         .log-success { color: #4ade80; }
         .log-error { color: #f87171; }
         .log-highlight { color: #fcd34d; font-weight: bold; background: rgba(255,255,255,0.1); padding: 0 4px; border-radius: 3px; }
@@ -213,8 +219,6 @@
         @keyframes slideDown { from { transform: translateY(-30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
         @keyframes blink { 0% { transform: scale(1.1); } 100% { transform: scale(1); } }
     </style>
-  <link rel="stylesheet" href="assets/css/fonts.css">
-  <link rel="stylesheet" href="assets/css/base.css">
 </head>
 <body>
   <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
@@ -223,7 +227,7 @@
     <!-- ЛЕВАЯ КОЛОНКА: ТЕОРИЯ И УПРАВЛЕНИЕ -->
     <div class="panel">
         <h2>Обучение: Логика и Формулы</h2>
-        
+
         <div class="edu-section">
             <strong>Что такое «Свободные места (ячейки)»?</strong><br>
             Вам дана длина <code>n</code> — это трафарет из пустых ячеек. Если стартовая строка <code>s</code> занимает 2 ячейки, а всего нужно 6, значит у вас остается <b>4 пустые ячейки</b>. Алгоритм просто идет по этим ячейкам слева направо.
@@ -267,13 +271,13 @@
     <!-- ПРАВАЯ КОЛОНКА: ПРАКТИКА И ВИЗУАЛИЗАЦИЯ -->
     <div class="panel">
         <h2>Визуализатор алгоритма</h2>
-        
+
         <div class="visual-area">
             <!-- Стек -->
             <div class="stack-wrapper">
                 <h4 style="margin: 0 0 5px 0;">Стек (Долги)</h4>
                 <div class="stack-container" id="stackDOM"></div>
-                <div style="font-size: 13px; color: #666; margin-top: 5px;">Размер: <b id="statStack">0</b></div>
+                <div style="font-size: 13px; color: var(--muted); margin-top: 5px;">Размер: <b id="statStack">0</b></div>
             </div>
 
             <!-- Трафарет -->
@@ -282,7 +286,7 @@
                 <div class="slots-container" id="slotsDOM">
                     <!-- Ячейки генерируются здесь -->
                 </div>
-                <div style="display: flex; gap: 20px; font-size: 14px; margin-top: 10px; color: #555;">
+                <div style="display: flex; gap: 20px; font-size: 14px; margin-top: 10px; color: var(--muted);">
                     <div>Свободных ячеек осталось: <b id="statSpaces">0</b></div>
                 </div>
             </div>
@@ -334,7 +338,7 @@
         for (let i = 0; i < n; i++) {
             const div = document.createElement('div');
             div.className = 'slot';
-            
+
             if (i < filledSlots.length) {
                 div.innerText = filledSlots[i];
                 div.classList.add('filled');
@@ -357,9 +361,9 @@
         if (closing === '}') return '{';
         return null;
     }
-    
+
     const CLOSING = { '(': ')', '[': ']', '{': '}' };
-    
+
     function isOpening(char) { return char === '(' || char === '[' || char === '{'; }
 
     // ШАГ 1: ИНИЦИАЛИЗАЦИЯ
@@ -367,13 +371,13 @@
         n = parseInt(document.getElementById('inputN').value);
         w = document.getElementById('inputW').value;
         s = document.getElementById('inputS').value;
-        
+
         stack = [];
         filledSlots = [];
-        domLog.innerHTML = ''; 
-        
+        domLog.innerHTML = '';
+
         log(`<b>=== СТАРТ ===</b> Создаем трафарет на ${n} ячеек.`);
-        
+
         for (let i = 0; i < s.length; i++) {
             let char = s[i];
             filledSlots.push(char);
@@ -392,11 +396,11 @@
                 }
             }
         }
-        
+
         currentSlotIndex = filledSlots.length;
         renderStack();
         renderSlots();
-        
+
         // Проверка: для каждой открывающей в стеке есть парная закрывающая в w
         const badOpening = stack.find(ch => !w.includes(CLOSING[ch]));
         if (badOpening) {
@@ -404,9 +408,9 @@
             btnNext.disabled = true;
             return;
         }
-        
+
         let spacesLeft = n - currentSlotIndex;
-        
+
         if (spacesLeft < 0) {
             log(`Ошибка: Стартовая строка больше длины n.`, 'log-error');
             btnNext.disabled = true;
@@ -422,9 +426,9 @@
     // ШАГ 2: ШАГ АЛГОРИТМА (ЗАПОЛНЕНИЕ ЯЧЕЙКИ)
     document.getElementById('btnNext').onclick = () => {
         let spacesLeft = n - currentSlotIndex; // Сколько всего ячеек свободно прямо сейчас
-        
+
         log(`Стоим на ячейке №${currentSlotIndex + 1}. Всего свободных мест: ${spacesLeft}. Долгов в стеке: ${stack.length}`, 'log-step');
-        
+
         let placed = false;
         let placedChar = '';
 
@@ -439,12 +443,12 @@
                     log(`— <span class="log-error">Пропускаем '${c}': в алфавите w нет парной '${closing}'.</span>`);
                     continue;
                 }
-                
-                let futureDebt = stack.length + 1; 
+
+                let futureDebt = stack.length + 1;
                 let futureResource = spacesLeft - 1;
-                
+
                 log(`— Считаем будущее: Будущий долг (${stack.length} + 1 = <b>${futureDebt}</b>) <= Оставшийся ресурс ячеек (${spacesLeft} - 1 = <b>${futureResource}</b>)?`);
-                
+
                 if (futureDebt <= futureResource) {
                     log(`— <span class="log-success">Да! ${futureDebt} <= ${futureResource}.</span> Ресурса хватит. Ставим '${c}'.`);
                     stack.push(c);
@@ -454,7 +458,7 @@
                 } else {
                     log(`— <span class="log-error">Нет! ${futureDebt} > ${futureResource}.</span> Если откроем, нам не хватит пустых ячеек, чтобы всё закрыть.`);
                 }
-                
+
             } else {
                 // ПРАВИЛО ЗАКРЫВАЮЩЕЙ
                 let expectedPair = getPair(c);
