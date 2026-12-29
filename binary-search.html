@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" class="dark">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,78 +14,212 @@
     <link rel="stylesheet" href="assets/css/fonts.css">
     <link rel="stylesheet" href="assets/css/base.css">
     <style>
-        body {
-            background-color: #0b0e14;
-            color: #e2e8f0;
-            font-family: 'Inter', sans-serif;
-            overflow-x: hidden;
-        }
-        .code-line {
-            transition: background-color 0.15s ease, border-color 0.15s ease;
-        }
-        .code-line.active {
-            background-color: rgba(59, 130, 246, 0.22);
-            border-left: 3px solid #3b82f6;
-        }
-        .code-line:not(.active) {
-            border-left: 3px solid transparent;
-        }
-        .array-cell {
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .pointer-badge {
-            transition: all 0.2s ease;
-        }
-        /* Custom scrollbar for IDE feel */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #0b0e14;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #242d3d;
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #3b82f6;
-        }
+        *, *::before, *::after { box-sizing: border-box; }
+        body, h1, h2, p, pre { margin: 0; }
+        body { overflow-x: hidden; }
+        ::selection { background: var(--accent); color: #fff; }
+
+        .page { min-height: 100vh; display: flex; flex-direction: column; }
+        .app-header { position: sticky; top: 0; z-index: 30; padding: .75rem 1rem; background: var(--surface-2); border-bottom: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+        .app-header-inner { max-width: 1600px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+        .header-left { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+        .brand { display: flex; align-items: center; gap: .625rem; }
+        .brand-bar { width: .625rem; height: 1.5rem; flex-shrink: 0; background: var(--accent); border-radius: .125rem; }
+        .brand-title { color: var(--text); font-size: .875rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+        .brand-subtitle { color: var(--muted); font-family: var(--font-mono); font-size: .6875rem; }
+        .mode-switch { display: flex; padding: .25rem; background: var(--bg); border: 1px solid var(--border); border-radius: .25rem; }
+        .mode-btn { padding: .375rem .75rem; border: 0; border-radius: .25rem; background: transparent; color: var(--muted); font-family: inherit; font-size: .75rem; font-weight: 500; cursor: pointer; transition: color .15s ease, background-color .15s ease; }
+        .mode-btn:hover { color: var(--text); }
+        .mode-btn--active { background: var(--accent); color: #fff; }
+        .target-control { display: flex; align-items: center; gap: .5rem; padding: .375rem .75rem; background: var(--bg); border: 1px solid var(--border); border-radius: .25rem; }
+        .target-label { color: var(--muted); font-family: var(--font-mono); font-size: .75rem; }
+        .target-select { padding: .25rem .625rem; background: var(--surface); border: 1px solid var(--border); border-radius: .25rem; color: #fbbf24; font-family: var(--font-mono); font-size: .75rem; font-weight: 600; cursor: pointer; }
+        .target-select:focus { outline: none; border-color: var(--accent); }
+        .playback-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+        .tool-btn { padding: .375rem .75rem; border: 1px solid var(--border); border-radius: .25rem; background: var(--surface); color: var(--text); font-family: var(--font-mono); font-size: .75rem; cursor: pointer; transition: background-color .15s ease; }
+        .tool-btn:hover:not(:disabled) { background: var(--surface-2); }
+        .tool-btn:disabled { opacity: .4; pointer-events: none; }
+        .tool-btn--primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+        .tool-btn--primary:hover:not(:disabled) { background: var(--accent-2); color: var(--bg); }
+        .step-indicator { min-width: 115px; padding: .375rem .75rem; background: var(--bg); border: 1px solid var(--border); border-radius: .25rem; font-family: var(--font-mono); font-size: .75rem; text-align: center; }
+        .step-count { color: var(--accent-2); font-weight: 700; }
+        .auto-btn { min-width: 130px; padding: .375rem .75rem; background: var(--surface); border: 1px solid var(--border); border-radius: .25rem; color: #34d399; font-family: var(--font-mono); font-size: .75rem; cursor: pointer; transition: background-color .15s ease; }
+        .auto-btn:hover { background: var(--surface-2); }
+        .auto-btn.is-playing { color: #fbbf24; }
+
+        .app-main { flex: 1; width: 100%; max-width: 1600px; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
+        .workspace-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+        .workspace-grid--fill { flex: 1; }
+        @media (min-width: 1024px) { .workspace-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+        .panel { min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: .25rem; }
+        .panel--viz, .panel--analysis { grid-column: 1 / -1; padding: 1rem; }
+        .panel--viz { justify-content: space-between; }
+        .panel--analysis { justify-content: space-between; }
+        .panel--code, .panel--trace { grid-column: 1 / -1; overflow: hidden; }
+        @media (min-width: 1024px) { .panel--viz, .panel--trace { grid-column: span 7; } .panel--analysis, .panel--code { grid-column: span 5; } }
+        .panel-subhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding-bottom: .625rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); }
+        .panel-subhead--tight { margin-bottom: .75rem; }
+        .caption-wrap { display: flex; align-items: center; gap: .5rem; }
+        .panel-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .625rem 1rem; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+        .panel-caption { color: var(--text); font-family: var(--font-mono); font-size: .75rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+        .panel-meta { color: var(--muted); font-family: var(--font-mono); font-size: .6875rem; }
+
+        .legend { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; font-family: var(--font-mono); font-size: .6875rem; }
+        .legend-item { display: flex; align-items: center; gap: .375rem; }
+        .legend-swatch { display: inline-block; width: .625rem; height: .625rem; border-radius: .125rem; }
+        .legend-swatch--left { background: var(--accent-2); }
+        .legend-swatch--right { background: #c084fc; }
+        .legend-swatch--mid { background: #fbbf24; }
+        .legend-swatch--found { background: #10b981; }
+
+        .array-wrap { margin: auto 0; padding: 1rem 0; }
+        .array-container { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; max-width: 48rem; margin: 0 auto; }
+        @media (min-width: 640px) { .array-container { gap: .75rem; } }
+        .array-item { display: flex; flex-direction: column; align-items: center; }
+        .array-index { margin-bottom: .375rem; color: var(--muted); font-family: var(--font-mono); font-size: .6875rem; }
+        .array-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; max-width: 92px; background: var(--bg); border: 2px solid var(--border); border-radius: .25rem; color: var(--text); transition: all .25s cubic-bezier(.4, 0, .2, 1); }
+        .array-cell--out { color: var(--muted); opacity: .4; transform: scale(.95); }
+        .array-cell--mid { background: rgba(120, 53, 15, .5); border-color: #fbbf24; color: #fde68a; box-shadow: 0 0 0 2px rgba(251, 191, 36, .4); transform: scale(1.05); z-index: 10; }
+        .array-cell--found { background: rgba(6, 78, 59, .7); border-color: #34d399; color: #a7f3d0; box-shadow: 0 0 0 2px rgba(52, 211, 153, .6); transform: scale(1.05); z-index: 20; }
+        .array-value { font-family: var(--font-mono); font-size: 1.125rem; font-weight: 700; }
+        @media (min-width: 640px) { .array-value { font-size: 1.5rem; } }
+        .array-found-label { margin-top: .125rem; color: #86efac; font-family: var(--font-mono); font-size: .625rem; letter-spacing: -.05em; text-transform: uppercase; }
+        .array-badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .25rem; min-height: 24px; margin-top: .5rem; }
+        .array-nobadge { color: var(--muted); font-family: var(--font-mono); font-size: .625rem; }
+        .pointer-badge { padding: .125rem .375rem; border: 1px solid; border-radius: .25rem; font-family: var(--font-mono); font-size: .625rem; font-weight: 700; transition: all .2s ease; }
+        .pointer-badge--left { background: rgba(56, 189, 248, .2); border-color: rgba(56, 189, 248, .5); color: #7dd3fc; }
+        .pointer-badge--right { background: rgba(192, 132, 252, .2); border-color: rgba(192, 132, 252, .5); color: #d8b4fe; }
+        .pointer-badge--mid { background: rgba(251, 191, 36, .25); border-color: rgba(251, 191, 36, .6); color: #fcd34d; }
+
+        .range-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--border); font-family: var(--font-mono); font-size: .75rem; }
+        .range-status { color: var(--text); }
+        .range-value { color: #fff; font-weight: 600; }
+        .formula-bar { padding: .25rem .625rem; background: var(--bg); border: 1px solid var(--border); border-radius: .25rem; color: var(--muted); }
+        .formula-value { color: #fbbf24; font-weight: 700; }
+
+        .analysis-content { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: .75rem; }
+        .analysis-item { padding: .75rem; background: var(--bg); border: 1px solid var(--border); border-left-width: 2px; border-radius: 0 .25rem .25rem 0; }
+        .analysis-item--what { border-left-color: var(--accent); }
+        .analysis-item--why { border-left-color: #fbbf24; }
+        .analysis-item--effect { border-left-color: #10b981; }
+        .analysis-label { margin-bottom: .25rem; font-family: var(--font-mono); font-size: .6875rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+        .analysis-item--what .analysis-label { color: var(--accent-2); }
+        .analysis-item--why .analysis-label { color: #fbbf24; }
+        .analysis-item--effect .analysis-label { color: #34d399; }
+        .analysis-text { color: var(--text); font-size: .75rem; line-height: 1.625; }
+        @media (min-width: 640px) { .analysis-text { font-size: .875rem; } }
+        .phase-badge { padding: .125rem .5rem; border: 1px solid var(--border); border-radius: .25rem; background: var(--surface-2); color: var(--accent-2); font-family: var(--font-mono); font-size: .6875rem; }
+        .phase-badge--return { background: rgba(88, 28, 135, .5); border-color: #7e22ce; color: #d8b4fe; }
+        .phase-badge--found { background: rgba(6, 78, 59, .5); border-color: #047857; color: #86efac; }
+        .phase-badge--entry { background: rgba(12, 74, 110, .5); border-color: #0369a1; color: #7dd3fc; }
+
+        .code-container { flex: 1; min-height: 0; padding: .5rem; overflow-x: auto; font-family: var(--font-mono); font-size: .75rem; line-height: 1.5rem; user-select: text; }
+        .code-line { display: flex; align-items: center; gap: .75rem; padding: .125rem .5rem; border-left: 3px solid transparent; border-radius: 0 .25rem .25rem 0; transition: background-color .15s ease, border-color .15s ease; }
+        .code-line.active { background: rgba(59, 130, 246, .22); border-left-color: var(--accent); }
+        .code-line-num { width: 1.25rem; text-align: right; color: var(--muted); user-select: none; }
+        .code-line-text { margin: 0; color: var(--text); white-space: pre; }
+
+        .watch { padding: .75rem; background: var(--bg); border-top: 1px solid var(--border); }
+        .watch-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; color: var(--muted); font-family: var(--font-mono); font-size: .6875rem; letter-spacing: .05em; text-transform: uppercase; }
+        .watch-status { color: var(--muted); }
+        .watch-status--success { color: #34d399; font-weight: 700; }
+        .watch-status--error { color: #f87171; font-weight: 700; }
+        .var-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; font-family: var(--font-mono); font-size: .75rem; }
+        @media (min-width: 640px) { .var-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+        .var-card { padding: .5rem; background: var(--surface); border: 1px solid var(--border); border-radius: .25rem; }
+        .var-name { color: var(--muted); font-size: .625rem; }
+        .var-name--target, .var-name--mid { color: #fbbf24; }
+        .var-name--left { color: var(--accent-2); }
+        .var-name--right { color: #c084fc; }
+        .var-value { margin-top: .125rem; color: var(--text); font-weight: 700; }
+        .var-value--target { color: #fbbf24; }
+        .var-value--true { color: #34d399; }
+        .var-value--false { color: #f87171; }
+
+        .trace-body { flex: 1; min-width: 0; padding: .75rem; overflow-x: auto; }
+        .trace-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: .75rem; text-align: left; }
+        .trace-table thead tr { background: var(--bg); color: var(--muted); border-bottom: 1px solid var(--border); }
+        .trace-table th { padding: .5rem .625rem; }
+        .trace-table td { padding: .5rem .625rem; }
+        .trace-table tbody tr + tr { border-top: 1px solid var(--border); }
+        .trace-table tbody tr { transition: background-color .15s ease; }
+        .trace-empty { padding: 1.5rem 0; color: var(--muted); text-align: center; }
+        .trace-row--active { background: rgba(59, 130, 246, .12); }
+        .trace-row--found { background: rgba(16, 185, 129, .12); color: #a7f3d0; }
+        .trace-row--highlight { background: rgba(59, 130, 246, .2); box-shadow: inset 0 0 0 1px rgba(59, 130, 246, .5); }
+        .trace-row--return { background: rgba(168, 85, 247, .1); color: #d8b4fe; }
+        #trace-table-iter th:nth-child(2), #trace-table-iter td:nth-child(2),
+        #trace-table-rec th:nth-child(4), #trace-table-rec td:nth-child(4) { color: var(--accent-2); }
+        #trace-table-iter th:nth-child(3), #trace-table-iter td:nth-child(3),
+        #trace-table-rec th:nth-child(5), #trace-table-rec td:nth-child(5) { color: #c084fc; }
+        #trace-table-iter th:nth-child(4), #trace-table-iter td:nth-child(4),
+        #trace-table-rec th:nth-child(6), #trace-table-rec td:nth-child(6) { color: #fbbf24; }
+        #trace-table-iter td:nth-child(1), #trace-table-iter td:nth-child(5),
+        #trace-table-rec td:nth-child(1), #trace-table-rec td:nth-child(7) { font-weight: 700; }
+        #trace-table-iter td:nth-child(2), #trace-table-iter td:nth-child(3), #trace-table-iter td:nth-child(4),
+        #trace-table-rec td:nth-child(4), #trace-table-rec td:nth-child(5), #trace-table-rec td:nth-child(6) { font-weight: 600; }
+        #trace-table-iter td:nth-child(7), #trace-table-rec td:nth-child(9) { font-weight: 600; }
+        #trace-table-iter td:nth-child(8) { color: var(--text); }
+        #trace-table-rec td:nth-child(3) { white-space: pre; }
+        #trace-table-rec th { padding: .5rem; }
+        #trace-table-rec td { padding: .375rem .5rem; }
+
+        .callstack-panel { padding: .75rem; background: var(--bg); border-bottom: 1px solid var(--border); }
+        .callstack-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
+        .callstack-title { color: var(--muted); font-family: var(--font-mono); font-size: .6875rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+        .callstack-depth { color: var(--accent-2); font-family: var(--font-mono); font-size: .6875rem; }
+        .callstack-frames { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-height: 38px; }
+        .stack-frame { display: flex; align-items: center; gap: .5rem; padding: .375rem .625rem; border: 1px solid; border-radius: .25rem; font-family: var(--font-mono); font-size: .75rem; }
+        .stack-frame--active { background: var(--surface); border-color: var(--accent); color: var(--text); }
+        .stack-frame--paused { background: var(--bg); border-color: var(--border); color: var(--muted); }
+        .stack-frame--unwinding { background: rgba(6, 78, 59, .4); border-color: #10b981; color: #a7f3d0; }
+        .stack-level { color: var(--accent-2); font-weight: 700; }
+        .stack-status { padding: .125rem .375rem; background: rgba(0, 0, 0, .3); border-radius: .25rem; font-size: .625rem; }
+        .stack-arrow { color: var(--muted); font-family: var(--font-mono); font-size: .75rem; }
+        .stack-empty { color: var(--muted); font-family: var(--font-mono); font-size: .75rem; }
+
+        .trace-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .625rem 1rem; background: var(--bg); border-top: 1px solid var(--border); color: var(--muted); font-size: .6875rem; }
+        .footer-keys { color: var(--muted); font-family: var(--font-mono); }
+        .is-hidden { display: none; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
     </style>
-    <link rel="stylesheet" href="assets/css/tailwind-binary.css">
 </head>
-<body class="min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
+<body class="page">
   <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
 
     <!-- TOP NAVIGATION / CONTROL PANEL -->
-    <header class="bg-ide-header border-b border-ide-border px-4 py-3 sticky top-0 z-30 shadow-md">
-        <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4">
+    <header class="app-header">
+        <div class="app-header-inner">
 
             <!-- Title & Mode Switcher -->
-            <div class="flex flex-wrap items-center gap-4">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-2.5 h-6 bg-blue-500 rounded-sm"></div>
+            <div class="header-left">
+                <div class="brand">
+                    <div class="brand-bar"></div>
                     <div>
-                        <h1 class="text-sm font-bold tracking-wider uppercase text-slate-100">BinarySearch.java — Дебаггер</h1>
-                        <p class="text-[11px] text-slate-400 font-mono">Массив: [1, 3, 4, 6, 8, 9, 11] | Сложность: O(log n)</p>
+                        <h1 class="brand-title">BinarySearch.java — Дебаггер</h1>
+                        <p class="brand-subtitle">Массив: [1, 3, 4, 6, 8, 9, 11] | Сложность: O(log n)</p>
                     </div>
                 </div>
 
                 <!-- Mode Selector -->
-                <div class="flex bg-ide-bg p-1 rounded border border-ide-border" role="group">
-                    <button id="btn-mode-iter" onclick="setMode('iterative')" class="px-3 py-1.5 text-xs font-medium rounded transition-colors bg-blue-600 text-white">
+                <div class="mode-switch" role="group">
+                    <button id="btn-mode-iter" onclick="setMode('iterative')" class="mode-btn mode-btn--active">
                         1. Итеративный поиск (Цикл)
                     </button>
-                    <button id="btn-mode-rec" onclick="setMode('recursive')" class="px-3 py-1.5 text-xs font-medium rounded transition-colors text-slate-400 hover:text-slate-200">
+                    <button id="btn-mode-rec" onclick="setMode('recursive')" class="mode-btn">
                         2. Рекурсивный поиск (Стек)
                     </button>
                 </div>
             </div>
 
             <!-- Target Value Selector -->
-            <div class="flex items-center gap-2 bg-ide-bg px-3 py-1.5 rounded border border-ide-border">
-                <label for="target-select" class="text-xs font-mono text-slate-400">Искомое (target):</label>
-                <select id="target-select" onchange="changeTarget(this.value)" class="bg-ide-panel text-xs font-mono font-semibold text-amber-400 border border-ide-border rounded px-2.5 py-1 focus:outline-none focus:border-blue-500 cursor-pointer">
+            <div class="target-control">
+                <label for="target-select" class="target-label">Искомое (target):</label>
+                <select id="target-select" onchange="changeTarget(this.value)" class="target-select">
                     <optgroup label="Присутствуют в массиве">
                         <option value="8" selected>8 (Учебный пример — индекс 4)</option>
                         <option value="1">1 (Крайний левый — индекс 0)</option>
@@ -105,20 +239,20 @@
             </div>
 
             <!-- Playback Controls -->
-            <div class="flex flex-wrap items-center gap-2">
-                <button onclick="resetSteps()" id="btn-reset" class="px-3 py-1.5 text-xs font-mono bg-ide-panel hover:bg-slate-800 text-slate-200 border border-ide-border rounded transition disabled:opacity-40 disabled:pointer-events-none">
+            <div class="playback-controls">
+                <button onclick="resetSteps()" id="btn-reset" class="tool-btn">
                     [Сброс]
                 </button>
-                <button onclick="prevStep()" id="btn-prev" class="px-3 py-1.5 text-xs font-mono bg-ide-panel hover:bg-slate-800 text-slate-200 border border-ide-border rounded transition disabled:opacity-40 disabled:pointer-events-none">
+                <button onclick="prevStep()" id="btn-prev" class="tool-btn">
                     &lt; Шаг назад
                 </button>
-                <div class="px-3 py-1.5 bg-ide-bg border border-ide-border rounded text-xs font-mono min-w-[115px] text-center">
-                    Шаг: <span id="step-counter" class="font-bold text-blue-400">1 / 1</span>
+                <div class="step-indicator">
+                    Шаг: <span id="step-counter" class="step-count">1 / 1</span>
                 </div>
-                <button onclick="nextStep()" id="btn-next" class="px-3 py-1.5 text-xs font-mono bg-blue-600 hover:bg-blue-500 text-white font-medium border border-blue-500 rounded transition disabled:opacity-40 disabled:pointer-events-none">
+                <button onclick="nextStep()" id="btn-next" class="tool-btn tool-btn--primary">
                     Шаг вперед &gt;
                 </button>
-                <button onclick="toggleAutoPlay()" id="btn-auto" class="px-3 py-1.5 text-xs font-mono bg-ide-panel hover:bg-slate-800 text-emerald-400 border border-ide-border rounded transition min-w-[130px]">
+                <button onclick="toggleAutoPlay()" id="btn-auto" class="auto-btn">
                     Автовоспроизведение
                 </button>
             </div>
@@ -126,79 +260,79 @@
     </header>
 
     <!-- MAIN WORKSPACE -->
-    <main class="max-w-[1600px] w-full mx-auto p-4 flex-1 flex flex-col gap-4">
+    <main class="app-main">
 
         <!-- TOP ROW: ARRAY VISUALIZER + STEP ANALYSIS -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="workspace-grid">
 
             <!-- BLOCK 2: ARRAY & POINTERS VISUALIZATION (7 cols) -->
-            <section class="lg:col-span-7 bg-ide-panel border border-ide-border rounded flex flex-col justify-between p-4">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ide-border pb-2.5 mb-4">
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-mono uppercase tracking-wider font-semibold text-slate-300">Визуализация памяти массива и указателей</span>
+            <section class="panel panel--viz">
+                <div class="panel-subhead">
+                    <div class="caption-wrap">
+                        <span class="panel-caption">Визуализация памяти массива и указателей</span>
                     </div>
-                    <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono">
-                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400 inline-block"></span>ЛИ (left)</span>
-                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-purple-400 inline-block"></span>ПИ (right)</span>
-                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span>ЦИ (mid)</span>
-                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>Найдено</span>
+                    <div class="legend">
+                        <span class="legend-item"><span class="legend-swatch legend-swatch--left"></span>ЛИ (left)</span>
+                        <span class="legend-item"><span class="legend-swatch legend-swatch--right"></span>ПИ (right)</span>
+                        <span class="legend-item"><span class="legend-swatch legend-swatch--mid"></span>ЦИ (mid)</span>
+                        <span class="legend-item"><span class="legend-swatch legend-swatch--found"></span>Найдено</span>
                     </div>
                 </div>
 
                 <!-- Array Container -->
-                <div class="my-auto py-4">
-                    <div id="array-container" class="grid grid-cols-7 gap-2 sm:gap-3 max-w-3xl mx-auto">
+                <div class="array-wrap">
+                    <div id="array-container" class="array-container">
                         <!-- Rendered dynamically via JS -->
                     </div>
                 </div>
 
                 <!-- Current Range Status Footer -->
-                <div class="mt-4 pt-3 border-t border-ide-border flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
-                    <div id="range-status-bar" class="text-slate-300">
-                        Активная область поиска: <span class="text-white font-semibold">[1, 3, 4, 6, 8, 9, 11]</span>
+                <div class="range-footer">
+                    <div id="range-status-bar" class="range-status">
+                        Активная область поиска: <span class="range-value">[1, 3, 4, 6, 8, 9, 11]</span>
                     </div>
-                    <div id="formula-bar" class="text-slate-400 bg-ide-bg px-2.5 py-1 rounded border border-ide-border">
+                    <div id="formula-bar" class="formula-bar">
                         mid = left + (right - left) / 2
                     </div>
                 </div>
             </section>
 
             <!-- BLOCK 3: STEP ANALYSIS - 3 QUESTIONS (5 cols) -->
-            <section class="lg:col-span-5 bg-ide-panel border border-ide-border rounded flex flex-col p-4">
-                <div class="flex items-center justify-between border-b border-ide-border pb-2.5 mb-3">
-                    <span class="text-xs font-mono uppercase tracking-wider font-semibold text-slate-300">Детальный анализ текущего микро-шага</span>
-                    <span id="step-phase-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800">
+            <section class="panel panel--analysis">
+                <div class="panel-subhead panel-subhead--tight">
+                    <span class="panel-caption">Детальный анализ текущего микро-шага</span>
+                    <span id="step-phase-badge" class="phase-badge">
                         Инициализация
                     </span>
                 </div>
 
-                <div class="flex-1 flex flex-col justify-between gap-3">
+                <div class="analysis-content">
                     <!-- Question 1 -->
-                    <div class="bg-ide-bg border-l-2 border-blue-500 p-3 rounded-r border border-ide-border">
-                        <div class="text-[11px] font-mono uppercase tracking-wider text-blue-400 font-semibold mb-1">
+                    <div class="analysis-item analysis-item--what">
+                        <div class="analysis-label">
                             1. Что происходит:
                         </div>
-                        <p id="q-what" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                        <p id="q-what" class="analysis-text">
                             —
                         </p>
                     </div>
 
                     <!-- Question 2 -->
-                    <div class="bg-ide-bg border-l-2 border-amber-500 p-3 rounded-r border border-ide-border">
-                        <div class="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-semibold mb-1">
+                    <div class="analysis-item analysis-item--why">
+                        <div class="analysis-label">
                             2. Зачем это нужно:
                         </div>
-                        <p id="q-why" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                        <p id="q-why" class="analysis-text">
                             —
                         </p>
                     </div>
 
                     <!-- Question 3 -->
-                    <div class="bg-ide-bg border-l-2 border-emerald-500 p-3 rounded-r border border-ide-border">
-                        <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400 font-semibold mb-1">
+                    <div class="analysis-item analysis-item--effect">
+                        <div class="analysis-label">
                             3. На что влияет:
                         </div>
-                        <p id="q-effect" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                        <p id="q-effect" class="analysis-text">
                             —
                         </p>
                     </div>
@@ -207,125 +341,125 @@
         </div>
 
         <!-- BOTTOM ROW: JAVA CODE + DATA-FLOW TABLE & CALL STACK -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+        <div class="workspace-grid workspace-grid--fill">
 
             <!-- BLOCK 4: JAVA SOURCE CODE & LOCAL VARIABLES WATCH (5 cols) -->
-            <section class="lg:col-span-5 bg-ide-panel border border-ide-border rounded flex flex-col overflow-hidden">
-                <div class="bg-ide-header px-4 py-2.5 border-b border-ide-border flex items-center justify-between">
-                    <span class="text-xs font-mono uppercase tracking-wider font-semibold text-slate-300">Исходный код (Java)</span>
-                    <span id="code-mode-label" class="text-[11px] font-mono text-slate-400">iterativeSearch()</span>
+            <section class="panel panel--code">
+                <div class="panel-heading">
+                    <span class="panel-caption">Исходный код (Java)</span>
+                    <span id="code-mode-label" class="panel-meta">iterativeSearch()</span>
                 </div>
 
                 <!-- Code listing -->
-                <div id="code-container" class="p-2 font-mono text-xs overflow-x-auto flex-1 select-text leading-6">
+                <div id="code-container" class="code-container">
                     <!-- Populated by JS -->
                 </div>
 
                 <!-- Variables Watch Inspector -->
-                <div class="border-t border-ide-border bg-ide-bg p-3">
-                    <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
+                <div class="watch">
+                    <div class="watch-heading">
                         <span>Инспектор локальных переменных (Watch)</span>
-                        <span id="return-status-badge" class="text-slate-400">Возврат: ожидание</span>
+                        <span id="return-status-badge" class="watch-status">Возврат: ожидание</span>
                     </div>
-                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 font-mono text-xs">
-                        <div class="bg-ide-panel p-2 rounded border border-ide-border">
-                            <div class="text-[10px] text-slate-400">target</div>
-                            <div id="var-target" class="font-bold text-amber-400 mt-0.5">8</div>
+                    <div class="var-grid">
+                        <div class="var-card">
+                            <div class="var-name">target</div>
+                            <div id="var-target" class="var-value var-value--target">8</div>
                         </div>
-                        <div class="bg-ide-panel p-2 rounded border border-ide-border">
-                            <div class="text-[10px] text-sky-400">left (ЛИ)</div>
-                            <div id="var-left" class="font-bold text-slate-100 mt-0.5">0</div>
+                        <div class="var-card">
+                            <div class="var-name var-name--left">left (ЛИ)</div>
+                            <div id="var-left" class="var-value">0</div>
                         </div>
-                        <div class="bg-ide-panel p-2 rounded border border-ide-border">
-                            <div class="text-[10px] text-purple-400">right (ПИ)</div>
-                            <div id="var-right" class="font-bold text-slate-100 mt-0.5">6</div>
+                        <div class="var-card">
+                            <div class="var-name var-name--right">right (ПИ)</div>
+                            <div id="var-right" class="var-value">6</div>
                         </div>
-                        <div class="bg-ide-panel p-2 rounded border border-ide-border">
-                            <div class="text-[10px] text-amber-400">mid (ЦИ)</div>
-                            <div id="var-mid" class="font-bold text-slate-100 mt-0.5">-</div>
+                        <div class="var-card">
+                            <div class="var-name var-name--mid">mid (ЦИ)</div>
+                            <div id="var-mid" class="var-value">-</div>
                         </div>
-                        <div class="bg-ide-panel p-2 rounded border border-ide-border">
-                            <div class="text-[10px] text-slate-400">arr[mid]</div>
-                            <div id="var-val" class="font-bold text-slate-100 mt-0.5">-</div>
+                        <div class="var-card">
+                            <div class="var-name">arr[mid]</div>
+                            <div id="var-val" class="var-value">-</div>
                         </div>
-                        <div class="bg-ide-panel p-2 rounded border border-ide-border">
-                            <div class="text-[10px] text-slate-400">left &lt;= right</div>
-                            <div id="var-cond" class="font-bold text-slate-100 mt-0.5">true</div>
+                        <div class="var-card">
+                            <div class="var-name">left &lt;= right</div>
+                            <div id="var-cond" class="var-value">true</div>
                         </div>
                     </div>
                 </div>
             </section>
 
             <!-- BLOCK 5: DATA-FLOW TRACE TABLE & CALL STACK (7 cols) -->
-            <section class="lg:col-span-7 bg-ide-panel border border-ide-border rounded flex flex-col overflow-hidden">
-                <div class="bg-ide-header px-4 py-2.5 border-b border-ide-border flex flex-wrap items-center justify-between gap-2">
-                    <span id="table-title" class="text-xs font-mono uppercase tracking-wider font-semibold text-slate-300">
+            <section class="panel panel--trace">
+                <div class="panel-heading">
+                    <span id="table-title" class="panel-caption">
                         Таблица трассировки (Дата-флоу)
                     </span>
-                    <span id="table-subtitle" class="text-[11px] font-mono text-slate-400">
+                    <span id="table-subtitle" class="panel-meta">
                         Пошаговый дамп состояния алгоритма
                     </span>
                 </div>
 
                 <!-- Recursive Call Stack Visualizer (Hidden in Iterative Mode) -->
-                <div id="callstack-panel" class="hidden border-b border-ide-border bg-ide-bg p-3">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-semibold">
+                <div id="callstack-panel" class="callstack-panel is-hidden">
+                    <div class="callstack-heading">
+                        <span class="callstack-title">
                             Стек вызовов JVM (Call Stack — кадры памяти):
                         </span>
-                        <span id="stack-depth-label" class="text-[11px] font-mono text-blue-400">Глубина: 0</span>
+                        <span id="stack-depth-label" class="callstack-depth">Глубина: 0</span>
                     </div>
-                    <div id="callstack-frames" class="flex flex-wrap items-center gap-2 min-h-[38px]">
+                    <div id="callstack-frames" class="callstack-frames">
                         <!-- Stack frames rendered dynamically -->
                     </div>
                 </div>
 
                 <!-- Trace Table Container -->
-                <div class="p-3 overflow-x-auto flex-1">
+                <div class="trace-body">
                     <!-- Iterative Table -->
-                    <table id="trace-table-iter" class="w-full text-left border-collapse font-mono text-xs">
+                    <table id="trace-table-iter" class="trace-table">
                         <thead>
-                            <tr class="border-b border-ide-border text-slate-400 bg-ide-bg">
-                                <th class="py-2 px-2.5">Шаг</th>
-                                <th class="py-2 px-2.5 text-sky-400">ЛИ (left)</th>
-                                <th class="py-2 px-2.5 text-purple-400">ПИ (right)</th>
-                                <th class="py-2 px-2.5 text-amber-400">ЦИ (mid)</th>
-                                <th class="py-2 px-2.5">значЦентр</th>
-                                <th class="py-2 px-2.5">Сравнение</th>
-                                <th class="py-2 px-2.5">Что делаем</th>
-                                <th class="py-2 px-2.5">Область поиска</th>
+                            <tr>
+                                <th>Шаг</th>
+                                <th>ЛИ (left)</th>
+                                <th>ПИ (right)</th>
+                                <th>ЦИ (mid)</th>
+                                <th>значЦентр</th>
+                                <th>Сравнение</th>
+                                <th>Что делаем</th>
+                                <th>Область поиска</th>
                             </tr>
                         </thead>
-                        <tbody id="trace-tbody-iter" class="divide-y divide-ide-border">
+                        <tbody id="trace-tbody-iter">
                             <!-- Filled dynamically -->
                         </tbody>
                     </table>
 
                     <!-- Recursive Table -->
-                    <table id="trace-table-rec" class="hidden w-full text-left border-collapse font-mono text-xs">
+                    <table id="trace-table-rec" class="trace-table is-hidden">
                         <thead>
-                            <tr class="border-b border-ide-border text-slate-400 bg-ide-bg">
-                                <th class="py-2 px-2">Ур.</th>
-                                <th class="py-2 px-2">Фаза</th>
-                                <th class="py-2 px-2">Вызов функции</th>
-                                <th class="py-2 px-2 text-sky-400">left</th>
-                                <th class="py-2 px-2 text-purple-400">right</th>
-                                <th class="py-2 px-2 text-amber-400">mid</th>
-                                <th class="py-2 px-2">arr[mid]</th>
-                                <th class="py-2 px-2">Сравнение / Статус</th>
-                                <th class="py-2 px-2">Действие</th>
+                            <tr>
+                                <th>Ур.</th>
+                                <th>Фаза</th>
+                                <th>Вызов функции</th>
+                                <th>left</th>
+                                <th>right</th>
+                                <th>mid</th>
+                                <th>arr[mid]</th>
+                                <th>Сравнение / Статус</th>
+                                <th>Действие</th>
                             </tr>
                         </thead>
-                        <tbody id="trace-tbody-rec" class="divide-y divide-ide-border">
+                        <tbody id="trace-tbody-rec">
                             <!-- Filled dynamically -->
                         </tbody>
                     </table>
                 </div>
 
                 <!-- Pedagogical Note Footer -->
-                <div class="bg-ide-bg border-t border-ide-border px-4 py-2.5 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+                <div class="trace-footer">
                     <span id="footer-note">Примечание: Формула mid = left + (right - left) / 2 защищает от переполнения типа int при больших индексах.</span>
-                    <span class="font-mono text-slate-500">Клавиши: [←] Назад | [→] Вперед</span>
+                    <span class="footer-keys">Клавиши: [←] Назад | [→] Вперед</span>
                 </div>
             </section>
 
@@ -896,9 +1030,9 @@
                 currentMode === 'iterative' ? 'binarySearchIterative()' : 'search(arr, target, left, right)';
 
             container.innerHTML = lines.map(line => `
-                <div id="code-line-${line.num}" class="code-line px-2 py-0.5 flex items-center gap-3 rounded-r">
-                    <span class="w-5 text-right text-slate-600 select-none">${line.num}</span>
-                    <pre class="text-slate-200 whitespace-pre">${escapeHtml(line.text)}</pre>
+                <div id="code-line-${line.num}" class="code-line">
+                    <span class="code-line-num">${line.num}</span>
+                    <pre class="code-line-text">${escapeHtml(line.text)}</pre>
                 </div>
             `).join('');
         }
@@ -927,11 +1061,11 @@
             // 3. Обновление статуса диапазона и формулы
             const rangeStr = formatSubArray(step.left, step.right);
             document.getElementById('range-status-bar').innerHTML =
-                `Активная область поиска: <span class="text-white font-semibold">${rangeStr}</span>`;
+                `Активная область поиска: <span class="range-value">${rangeStr}</span>`;
 
             if (step.mid !== null) {
                 document.getElementById('formula-bar').innerHTML =
-                    `mid = ${step.left} + (${step.right} - ${step.left}) / 2 = <span class="text-amber-400 font-bold">${step.mid}</span>`;
+                    `mid = ${step.left} + (${step.right} - ${step.left}) / 2 = <span class="formula-value">${step.mid}</span>`;
             } else {
                 document.getElementById('formula-bar').innerHTML =
                     `mid = left + (right - left) / 2`;
@@ -960,17 +1094,17 @@
             const condBool = step.left <= step.right;
             const varCondEl = document.getElementById('var-cond');
             varCondEl.textContent = condBool ? 'true' : 'false';
-            varCondEl.className = `font-bold mt-0.5 ${condBool ? 'text-emerald-400' : 'text-red-400'}`;
+            varCondEl.className = `var-value ${condBool ? 'var-value--true' : 'var-value--false'}`;
 
             const returnBadge = document.getElementById('return-status-badge');
             if (step.returnValue !== null) {
                 returnBadge.textContent = `return: ${step.returnValue}`;
                 returnBadge.className = step.returnValue >= 0
-                    ? 'text-emerald-400 font-bold'
-                    : 'text-red-400 font-bold';
+                    ? 'watch-status watch-status--success'
+                    : 'watch-status watch-status--error';
             } else {
                 returnBadge.textContent = 'Возврат: в процессе';
-                returnBadge.className = 'text-slate-400';
+                returnBadge.className = 'watch-status';
             }
 
             // 7. Таблица трассировки и стек вызовов
@@ -991,45 +1125,45 @@
                 const isFound = idx === step.foundIndex && step.foundIndex >= 0;
 
                 // Стилизация ячейки
-                let cellClasses = "bg-ide-bg border-ide-border text-slate-200";
+                let cellClasses = "";
                 if (!isInRange && !isFound) {
-                    cellClasses = "bg-ide-bg/40 border-ide-border/40 text-slate-600 opacity-40 scale-95";
+                    cellClasses = "array-cell--out";
                 }
                 if (isMid && !isFound) {
-                    cellClasses = "bg-amber-950/50 border-amber-400 text-amber-200 ring-2 ring-amber-500/40 scale-105 z-10";
+                    cellClasses = "array-cell--mid";
                 }
                 if (isFound) {
-                    cellClasses = "bg-emerald-950/70 border-emerald-400 text-emerald-200 ring-2 ring-emerald-500/60 scale-105 z-20";
+                    cellClasses = "array-cell--found";
                 }
 
                 // Маркеры указателей ЛИ, ПИ, ЦИ
                 const badges = [];
                 if (isLeft) {
-                    badges.push(`<span class="pointer-badge px-1.5 py-0.5 text-[10px] font-mono font-bold bg-sky-500/20 text-sky-300 border border-sky-400/50 rounded">ЛИ</span>`);
+                    badges.push(`<span class="pointer-badge pointer-badge--left">ЛИ</span>`);
                 }
                 if (isRight) {
-                    badges.push(`<span class="pointer-badge px-1.5 py-0.5 text-[10px] font-mono font-bold bg-purple-500/20 text-purple-300 border border-purple-400/50 rounded">ПИ</span>`);
+                    badges.push(`<span class="pointer-badge pointer-badge--right">ПИ</span>`);
                 }
                 if (isMid) {
-                    badges.push(`<span class="pointer-badge px-1.5 py-0.5 text-[10px] font-mono font-bold bg-amber-500/25 text-amber-300 border border-amber-400/60 rounded">ЦИ</span>`);
+                    badges.push(`<span class="pointer-badge pointer-badge--mid">ЦИ</span>`);
                 }
 
                 return `
-                    <div class="flex flex-col items-center">
+                    <div class="array-item">
                         <!-- Top Index Label -->
-                        <div class="text-[11px] font-mono text-slate-400 mb-1.5">
+                        <div class="array-index">
                             индекс [${idx}]
                         </div>
 
                         <!-- Array Value Box -->
-                        <div class="array-cell w-full aspect-square max-w-[92px] rounded border-2 flex flex-col items-center justify-center relative ${cellClasses}">
-                            <span class="text-lg sm:text-2xl font-mono font-bold">${val}</span>
-                            ${isFound ? `<span class="text-[10px] font-mono uppercase tracking-tighter text-emerald-300 mt-0.5">Найден</span>` : ''}
+                        <div class="array-cell ${cellClasses}">
+                            <span class="array-value">${val}</span>
+                            ${isFound ? `<span class="array-found-label">Найден</span>` : ''}
                         </div>
 
                         <!-- Bottom Pointer Badges -->
-                        <div class="flex flex-wrap items-center justify-center gap-1 mt-2 min-h-[24px]">
-                            ${badges.length ? badges.join('') : '<span class="text-[10px] font-mono text-slate-700">·</span>'}
+                        <div class="array-badges">
+                            ${badges.length ? badges.join('') : '<span class="array-nobadge">·</span>'}
                         </div>
                     </div>
                 `;
@@ -1041,7 +1175,7 @@
             if (!rows || rows.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="8" class="py-6 text-center text-slate-500">
+                        <td colspan="8" class="trace-empty">
                             Таблица заполняется по мере выполнения шагов цикла...
                         </td>
                     </tr>
@@ -1050,23 +1184,23 @@
             }
 
             tbody.innerHTML = rows.map(r => {
-                let rowClass = "bg-transparent";
+                let rowClass = "";
                 if (r.status === "found") {
-                    rowClass = "bg-emerald-950/30 text-emerald-200";
+                    rowClass = "trace-row--found";
                 } else if (r.status === "active") {
-                    rowClass = "bg-blue-950/30 text-blue-100";
+                    rowClass = "trace-row--active";
                 }
 
                 return `
-                    <tr class="${rowClass} transition-colors">
-                        <td class="py-2 px-2.5 font-bold">${r.step}</td>
-                        <td class="py-2 px-2.5 text-sky-400 font-semibold">${r.left}</td>
-                        <td class="py-2 px-2.5 text-purple-400 font-semibold">${r.right}</td>
-                        <td class="py-2 px-2.5 text-amber-400 font-semibold">${r.mid}</td>
-                        <td class="py-2 px-2.5 font-bold">${r.midVal}</td>
-                        <td class="py-2 px-2.5">${escapeHtml(r.comparison)}</td>
-                        <td class="py-2 px-2.5 font-semibold">${escapeHtml(r.action)}</td>
-                        <td class="py-2 px-2.5 text-slate-300">${escapeHtml(r.range)}</td>
+                    <tr class="${rowClass}">
+                        <td>${r.step}</td>
+                        <td>${r.left}</td>
+                        <td>${r.right}</td>
+                        <td>${r.mid}</td>
+                        <td>${r.midVal}</td>
+                        <td>${escapeHtml(r.comparison)}</td>
+                        <td>${escapeHtml(r.action)}</td>
+                        <td>${escapeHtml(r.range)}</td>
                     </tr>
                 `;
             }).join('');
@@ -1078,26 +1212,26 @@
             document.getElementById('stack-depth-label').textContent = `Активных кадров: ${stack.length}`;
 
             if (!stack || stack.length === 0) {
-                stackContainer.innerHTML = `<span class="text-xs font-mono text-slate-500">Стек вызовов пуст</span>`;
+                stackContainer.innerHTML = `<span class="stack-empty">Стек вызовов пуст</span>`;
             } else {
                 stackContainer.innerHTML = stack.map((frame, i) => {
-                    let frameStyle = "bg-ide-panel border-blue-500 text-slate-200";
+                    let frameStyle = "stack-frame--active";
                     let statusText = "Активен";
                     if (frame.status === "paused") {
-                        frameStyle = "bg-ide-bg border-ide-border text-slate-400";
+                        frameStyle = "stack-frame--paused";
                         statusText = "Ожидание";
                     } else if (frame.status === "unwinding") {
-                        frameStyle = "bg-emerald-950/40 border-emerald-500 text-emerald-200";
+                        frameStyle = "stack-frame--unwinding";
                         statusText = "Возврат return";
                     }
 
                     return `
-                        <div class="px-2.5 py-1.5 rounded border text-xs font-mono flex items-center gap-2 ${frameStyle}">
-                            <span class="font-bold text-blue-400">Ур.${frame.level}</span>
+                        <div class="stack-frame ${frameStyle}">
+                            <span class="stack-level">Ур.${frame.level}</span>
                             <span>search(${frame.left}, ${frame.right})</span>
-                            <span class="text-[10px] px-1.5 py-0.2 bg-black/30 rounded">${statusText}</span>
+                            <span class="stack-status">${statusText}</span>
                         </div>
-                        ${i < stack.length - 1 ? `<span class="text-slate-500 font-mono text-xs">-&gt;</span>` : ''}
+                        ${i < stack.length - 1 ? `<span class="stack-arrow">-&gt;</span>` : ''}
                     `;
                 }).join('');
             }
@@ -1107,7 +1241,7 @@
             if (!rows || rows.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="9" class="py-6 text-center text-slate-500">
+                        <td colspan="9" class="trace-empty">
                             Ожидание первого рекурсивного вызова...
                         </td>
                     </tr>
@@ -1118,30 +1252,30 @@
             tbody.innerHTML = rows.map(r => {
                 let rowStyle = "";
                 if (r.highlight) {
-                    rowStyle = "bg-blue-950/40 ring-1 ring-inset ring-blue-500/50";
+                    rowStyle = "trace-row--highlight";
                 } else if (r.rowType === "found") {
-                    rowStyle = "bg-emerald-950/25 text-emerald-200";
+                    rowStyle = "trace-row--found";
                 } else if (r.rowType === "return") {
-                    rowStyle = "bg-purple-950/20 text-purple-200";
+                    rowStyle = "trace-row--return";
                 }
 
                 const phaseBadge = r.rowType === "return"
-                    ? `<span class="px-1.5 py-0.5 text-[10px] rounded bg-purple-950 text-purple-300 border border-purple-800">Выход (Низ)</span>`
+                    ? `<span class="phase-badge phase-badge--return">Выход (Низ)</span>`
                     : r.rowType === "found"
-                        ? `<span class="px-1.5 py-0.5 text-[10px] rounded bg-emerald-950 text-emerald-300 border border-emerald-800">База (Дно)</span>`
-                        : `<span class="px-1.5 py-0.5 text-[10px] rounded bg-sky-950 text-sky-300 border border-sky-800">Вход (Верх)</span>`;
+                        ? `<span class="phase-badge phase-badge--found">База (Дно)</span>`
+                        : `<span class="phase-badge phase-badge--entry">Вход (Верх)</span>`;
 
                 return `
-                    <tr class="${rowStyle} transition-colors">
-                        <td class="py-1.5 px-2 font-bold">${r.level}</td>
-                        <td class="py-1.5 px-2">${phaseBadge}</td>
-                        <td class="py-1.5 px-2 whitespace-pre text-slate-200">${escapeHtml(r.call)}</td>
-                        <td class="py-1.5 px-2 text-sky-400 font-semibold">${r.left}</td>
-                        <td class="py-1.5 px-2 text-purple-400 font-semibold">${r.right}</td>
-                        <td class="py-1.5 px-2 text-amber-400 font-semibold">${r.mid}</td>
-                        <td class="py-1.5 px-2 font-bold">${r.midVal}</td>
-                        <td class="py-1.5 px-2">${escapeHtml(r.comparison)}</td>
-                        <td class="py-1.5 px-2 font-semibold">${escapeHtml(r.action)}</td>
+                    <tr class="${rowStyle}">
+                        <td>${r.level}</td>
+                        <td>${phaseBadge}</td>
+                        <td>${escapeHtml(r.call)}</td>
+                        <td>${r.left}</td>
+                        <td>${r.right}</td>
+                        <td>${r.mid}</td>
+                        <td>${r.midVal}</td>
+                        <td>${escapeHtml(r.comparison)}</td>
+                        <td>${escapeHtml(r.action)}</td>
                     </tr>
                 `;
             }).join('');
@@ -1175,19 +1309,19 @@
             const tableSubtitle = document.getElementById('table-subtitle');
 
             if (mode === 'iterative') {
-                btnIter.className = "px-3 py-1.5 text-xs font-medium rounded transition-colors bg-blue-600 text-white";
-                btnRec.className = "px-3 py-1.5 text-xs font-medium rounded transition-colors text-slate-400 hover:text-slate-200";
-                tableIter.classList.remove('hidden');
-                tableRec.classList.add('hidden');
-                callstackPanel.classList.add('hidden');
+                btnIter.className = "mode-btn mode-btn--active";
+                btnRec.className = "mode-btn";
+                tableIter.classList.remove('is-hidden');
+                tableRec.classList.add('is-hidden');
+                callstackPanel.classList.add('is-hidden');
                 tableTitle.textContent = "Таблица трассировки (Дата-флоу)";
                 tableSubtitle.textContent = "Моделирование шагов итеративного цикла while (left <= right)";
             } else {
-                btnRec.className = "px-3 py-1.5 text-xs font-medium rounded transition-colors bg-blue-600 text-white";
-                btnIter.className = "px-3 py-1.5 text-xs font-medium rounded transition-colors text-slate-400 hover:text-slate-200";
-                tableIter.classList.add('hidden');
-                tableRec.classList.remove('hidden');
-                callstackPanel.classList.remove('hidden');
+                btnRec.className = "mode-btn mode-btn--active";
+                btnIter.className = "mode-btn";
+                tableIter.classList.add('is-hidden');
+                tableRec.classList.remove('is-hidden');
+                callstackPanel.classList.remove('is-hidden');
                 tableTitle.textContent = "Таблица уровней рекурсии (Погружение и Размотка)";
                 tableSubtitle.textContent = "Верх таблицы — вход в рекурсию, низ — возврат результата по цепочке";
             }
@@ -1230,7 +1364,7 @@
                 }
                 const btnAuto = document.getElementById('btn-auto');
                 btnAuto.textContent = "Пауза [Активно]";
-                btnAuto.classList.replace('text-emerald-400', 'text-amber-400');
+                btnAuto.classList.add('is-playing');
                 autoPlayTimer = setInterval(() => {
                     if (currentStepIndex < steps.length - 1) {
                         currentStepIndex++;
@@ -1249,7 +1383,7 @@
             }
             const btnAuto = document.getElementById('btn-auto');
             btnAuto.textContent = "Автовоспроизведение";
-            btnAuto.classList.replace('text-amber-400', 'text-emerald-400');
+            btnAuto.classList.remove('is-playing');
         }
 
         // Клавиатурная навигация стрелками
