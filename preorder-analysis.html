@@ -16,21 +16,58 @@
     <link rel="stylesheet" href="assets/css/base.css">
     <style>
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: #0f172a;
-            color: #f8fafc;
+            font-family: var(--font-sans);
+            background-color: var(--bg);
+            color: var(--text);
         }
-        .code-font { font-family: 'JetBrains Mono', monospace; }
+        .code-font { font-family: var(--font-mono); }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        body { margin: 0; }
+        h1, h2, h3, p, pre { margin: 0; }
+
+        .page { min-height: 100vh; padding: 1rem; display: flex; flex-direction: column; align-items: center; }
+        .page-header { width: 100%; max-width: 1400px; text-align: center; margin-bottom: 1.5rem; }
+        .page-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; color: var(--text); }
+        @media (min-width: 768px) { .page-title { font-size: 1.875rem; } }
+        .page-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin-bottom: .5rem; }
+        .btn { padding: .5rem 1.5rem; border: 0; border-radius: .5rem; font-family: inherit; font-weight: 600; color: #fff; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+        .btn-primary { background: var(--accent); box-shadow: 0 10px 15px -3px rgba(59, 130, 246, .3); }
+        .btn-primary:hover:not(:disabled) { background: var(--accent-2); color: var(--bg); }
+        .btn-secondary { background: var(--surface-2); }
+        .btn-secondary:hover:not(:disabled) { background: var(--border); }
+        .btn:disabled { opacity: .5; cursor: not-allowed; }
+        .step-counter { color: var(--muted); font-size: .875rem; margin-top: .5rem; }
+        .layout { width: 100%; max-width: 1400px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+        @media (min-width: 1024px) { .layout { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        .column { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+        .panel { min-width: 0; background: var(--surface); padding: 1rem; border: 1px solid var(--border); border-radius: .75rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, .35); }
+        .panel--tree { position: relative; }
+        .panel--row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+        .panel--log { flex-grow: 1; display: flex; flex-direction: column; height: 300px; min-height: 0; }
+        .panel--stack { height: 100%; display: flex; flex-direction: column; }
+        .panel-caption { font-size: .75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .025em; margin-bottom: .75rem; }
+        .panel-caption--tight { margin-bottom: 0; }
+        .console { min-height: 40px; padding: .75rem; background: var(--bg); border: 1px solid var(--border); border-radius: .5rem; color: #4ade80; font-size: 1.125rem; display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+        .node-value { font-size: 1.25rem; padding: .25rem 1rem; background: var(--bg); border: 1px solid var(--border); border-radius: .5rem; color: #fbbf24; font-weight: 700; }
+        .code-panel { font-size: .875rem; background: var(--bg); border: 1px solid var(--border); border-radius: .5rem; padding: .5rem; }
+        .log-panel { background: var(--bg); border: 1px solid var(--border); border-radius: .5rem; flex-grow: 1; overflow-y: auto; color: var(--text); }
+        .callstack-panel { background: var(--bg); border: 1px solid var(--border); border-radius: .5rem; padding: .75rem; flex-grow: 1; overflow-y: auto; }
+        .output-chip { display: inline-block; padding: .25rem .5rem; background: rgba(34, 197, 94, .15); border: 1px solid #166534; border-radius: .25rem; color: #86efac; font-weight: 700; }
+        .empty-message { color: var(--muted); font-style: italic; font-size: .875rem; }
+        .empty-state { color: var(--muted); font-style: italic; font-size: .875rem; text-align: center; padding: 1rem 0; }
+        .stack-hint { font-size: .75rem; color: var(--muted); margin-bottom: .5rem; }
+        .log-step { color: var(--muted); margin-right: .5rem; }
 
         /* Контейнер дерева */
         .tree-container {
             position: relative;
             width: 100%;
             aspect-ratio: 4 / 3;
-            background-color: #1e293b;
+            background-color: var(--surface);
             border-radius: 0.75rem;
             overflow: hidden;
-            border: 1px solid #334155;
+            border: 1px solid var(--border);
         }
 
         svg.edges {
@@ -42,7 +79,7 @@
             z-index: 1;
         }
         .edge-line {
-            stroke: #475569;
+            stroke: var(--border);
             stroke-width: 3px;
             transition: stroke 0.3s;
         }
@@ -52,15 +89,15 @@
             position: absolute;
             width: 48px;
             height: 48px;
-            background-color: #334155;
-            border: 3px solid #475569;
+            background-color: var(--surface-2);
+            border: 3px solid var(--border);
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
             font-weight: 700;
             font-size: 1.25rem;
-            color: #cbd5e1;
+            color: var(--text);
             z-index: 10;
             transform: translate(-50%, -50%);
             transition: all 0.3s ease;
@@ -69,7 +106,7 @@
         .tree-node.active-node {
             background-color: #22c55e;
             border-color: #16a34a;
-            color: #ffffff;
+            color: var(--text);
             box-shadow: 0 0 15px #22c55e, inset 0 0 8px rgba(255,255,255,0.4);
             transform: translate(-50%, -50%) scale(1.15);
             z-index: 20;
@@ -77,7 +114,7 @@
         .tree-node.visited-node {
             background-color: #f97316;
             border-color: #ea580c;
-            color: #ffffff;
+            color: var(--text);
             box-shadow: 0 0 10px #f97316;
         }
 
@@ -85,7 +122,7 @@
         .tree-node.null-node {
             background-color: #ef4444;
             border-color: #b91c1c;
-            color: #ffffff;
+            color: var(--text);
             font-size: 0.8rem;
             box-shadow: 0 0 15px #ef4444;
         }
@@ -97,14 +134,14 @@
         }
         .code-line.active-line {
             background-color: rgba(59, 130, 246, 0.2);
-            border-left-color: #3b82f6;
-            color: #60a5fa;
+            border-left-color: var(--accent);
+            color: var(--accent-2);
         }
 
         .stack-frame {
             padding: 0.5rem;
-            background-color: #334155;
-            border: 1px solid #475569;
+            background-color: var(--surface-2);
+            border: 1px solid var(--border);
             border-radius: 0.375rem;
             margin-bottom: 0.5rem;
             transition: all 0.3s;
@@ -112,30 +149,30 @@
             flex-direction: column;
         }
         .stack-frame.active-frame {
-            background-color: #1e40af;
-            border-color: #3b82f6;
+            background-color: var(--accent);
+            border-color: var(--accent);
             box-shadow: 0 0 8px rgba(59, 130, 246, 0.5);
         }
         .stack-frame.paused-frame {
-            background-color: #475569;
-            border-color: #64748b;
+            background-color: var(--border);
+            border-color: var(--border);
             opacity: 0.7;
         }
-        .stack-title { font-weight: 700; color: #fff; }
-        .stack-status { font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem; }
-        .active-frame .stack-status { color: #93c5fd; }
+        .stack-title { font-weight: 700; color: var(--text); }
+        .stack-status { font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem; }
+        .active-frame .stack-status { color: var(--accent-2); }
 
         /* Логи */
         .log-entry {
             padding: 0.5rem;
-            border-bottom: 1px solid #334155;
+            border-bottom: 1px solid var(--border);
             font-size: 0.9rem;
             animation: fadeIn 0.3s ease-out;
         }
         .log-entry.latest {
             background-color: rgba(34, 197, 94, 0.1);
             border-left: 3px solid #22c55e;
-            color: #e2e8f0;
+            color: var(--text);
             font-weight: 600;
         }
         @keyframes fadeIn {
@@ -147,57 +184,56 @@
             .tree-node { width: 40px; height: 40px; font-size: 1rem; }
         }
     </style>
-    <link rel="stylesheet" href="assets/css/tailwind-preorder.css">
 </head>
-<body class="min-h-screen p-4 flex flex-col items-center">
+<body class="page">
   <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
 
-    <header class="w-full max-w-[1400px] text-center mb-6">
-        <h1 class="text-2xl md:text-3xl font-bold mb-4 text-white">
+    <header class="page-header">
+        <h1 class="page-title">
             Интерактивный анализ алгоритма Pre-order
         </h1>
-        <div class="flex flex-wrap justify-center gap-4 mb-2">
-            <button id="nextBtn" class="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-semibold transition shadow-lg shadow-blue-500/30">
+        <div class="page-actions">
+            <button id="nextBtn" class="btn btn-primary">
                 Следующий шаг
             </button>
-            <button id="resetBtn" class="px-6 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-semibold transition">
+            <button id="resetBtn" class="btn btn-secondary">
                 Сброс
             </button>
         </div>
-        <div class="text-slate-400 text-sm mt-2" id="stepCounter">Шаг: 0</div>
+        <div class="step-counter" id="stepCounter">Шаг: 0</div>
     </header>
 
-    <main class="w-full max-w-[1400px] grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <main class="layout">
 
         <!-- Левая колонка: Дерево и Вывод -->
-        <div class="flex flex-col gap-6 col-span-1 lg:col-span-1">
-            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-xl relative">
-                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Визуализация дерева</h2>
+        <div class="column">
+            <div class="panel panel--tree">
+                <h2 class="panel-caption">Визуализация дерева</h2>
                 <div class="tree-container" id="treeContainer">
                     <svg class="edges" id="edgesSvg"></svg>
                 </div>
             </div>
 
-            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-xl">
-                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Консоль (Результат)</h2>
-                <div id="outputConsole" class="code-font min-h-[40px] p-3 bg-slate-900 rounded-lg text-green-400 text-lg border border-slate-700 flex items-center flex-wrap gap-2">
-                    <span class="text-slate-500 italic text-sm" id="emptyOutput">Пусто</span>
+            <div class="panel">
+                <h2 class="panel-caption">Консоль (Результат)</h2>
+                <div id="outputConsole" class="console code-font">
+                    <span class="empty-message" id="emptyOutput">Пусто</span>
                 </div>
             </div>
         </div>
 
         <!-- Центральная колонка: Код и Логи -->
-        <div class="flex flex-col gap-6 col-span-1 lg:col-span-1">
-            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-xl flex items-center justify-between">
-                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Текущее значение node:</h2>
-                <div class="code-font text-xl px-4 py-1 bg-slate-900 border border-slate-600 rounded-lg text-yellow-400 font-bold" id="nodeVar">
+        <div class="column">
+            <div class="panel panel--row">
+                <h2 class="panel-caption panel-caption--tight">Текущее значение node:</h2>
+                <div class="node-value code-font" id="nodeVar">
                     -
                 </div>
             </div>
 
-            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-xl">
-                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Исходный код</h2>
-                <pre class="code-font text-sm text-slate-300 bg-slate-900 p-2 rounded-lg border border-slate-700">
+            <div class="panel">
+                <h2 class="panel-caption">Исходный код</h2>
+                <pre class="code-panel code-font">
 <div id="line-1" class="code-line">public static void preOrder(TreeNode node) {</div>
 <div id="line-2" class="code-line">    if (node != null) {</div>
 <div id="line-3" class="code-line">        System.out.println(node.value);</div>
@@ -207,21 +243,21 @@
 <div id="line-7" class="code-line">}</div></pre>
             </div>
 
-            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-xl flex-grow flex flex-col h-[300px]">
-                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Лог выполнения (Что происходит?)</h2>
-                <div class="bg-slate-900 border border-slate-700 rounded-lg flex-grow overflow-y-auto text-slate-300" id="logContainer">
+            <div class="panel panel--log">
+                <h2 class="panel-caption">Лог выполнения (Что происходит?)</h2>
+                <div class="log-panel" id="logContainer">
                     <!-- Логи -->
                 </div>
             </div>
         </div>
 
         <!-- Правая колонка: Стек вызовов -->
-        <div class="flex flex-col col-span-1 lg:col-span-1">
-            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-xl h-full flex flex-col">
-                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Стек вызовов (Call Stack)</h2>
-                <p class="text-xs text-slate-500 mb-2">Стек растет сверху вниз (последний вызов внизу).</p>
-                <div class="bg-slate-900 border border-slate-700 rounded-lg p-3 flex-grow overflow-y-auto" id="callStackContainer">
-                    <div class="text-slate-500 italic text-sm text-center py-4" id="emptyStack">Стек пуст</div>
+        <div class="column">
+            <div class="panel panel--stack">
+                <h2 class="panel-caption">Стек вызовов (Call Stack)</h2>
+                <p class="stack-hint">Стек растет сверху вниз (последний вызов внизу).</p>
+                <div class="callstack-panel" id="callStackContainer">
+                    <div class="empty-state" id="emptyStack">Стек пуст</div>
                 </div>
             </div>
         </div>
@@ -404,10 +440,10 @@
             // 4. Вывод в консоль
             const outBox = document.getElementById('outputConsole');
             if (step.output.length === 0) {
-                outBox.innerHTML = '<span class="text-slate-500 italic text-sm">Пусто</span>';
+                outBox.innerHTML = '<span class="empty-message">Пусто</span>';
             } else {
                 outBox.innerHTML = step.output.map(val =>
-                    `<span class="inline-block px-2 py-1 bg-green-900/40 border border-green-700 rounded text-green-300 font-bold">${val}</span>`
+                    `<span class="output-chip">${val}</span>`
                 ).join('');
             }
 
@@ -415,7 +451,7 @@
             const stackBox = document.getElementById('callStackContainer');
             stackBox.innerHTML = '';
             if (step.callStack.length === 0) {
-                stackBox.innerHTML = '<div class="text-slate-500 italic text-sm text-center py-4">Стек пуст</div>';
+                stackBox.innerHTML = '<div class="empty-state">Стек пуст</div>';
             } else {
                 step.callStack.forEach((frame, idx) => {
                     const div = document.createElement('div');
@@ -438,7 +474,7 @@
 
             const logEntry = document.createElement('div');
             logEntry.className = 'log-entry latest';
-            logEntry.innerHTML = `<span class="text-slate-500 mr-2">[Шаг ${index + 1}]</span> ${step.log}`;
+            logEntry.innerHTML = `<span class="log-step">[Шаг ${index + 1}]</span> ${step.log}`;
             logBox.appendChild(logEntry);
 
             // Автоскролл логов вниз
@@ -448,7 +484,6 @@
             const btn = document.getElementById('nextBtn');
             if (step.isFinished) {
                 btn.disabled = true;
-                btn.classList.add('opacity-50', 'cursor-not-allowed');
                 btn.innerText = "Завершено";
             }
         }
@@ -464,7 +499,6 @@
             currentStepIndex = 0;
             const btn = document.getElementById('nextBtn');
             btn.disabled = false;
-            btn.classList.remove('opacity-50', 'cursor-not-allowed');
             btn.innerText = "Следующий шаг";
 
             document.getElementById('logContainer').innerHTML = '';
