@@ -645,7 +645,7 @@ while (!stack.isEmpty()) {
   {
     id: 'transpose', category: 'transform',
     title: 'Транспонирование',
-    desc: 'Новая матрица, где transposed[j][i] = matrix[i][j].',
+    desc: 'Новая матрица, где transposed[j][i] = matrix[i][j]. Для квадратной матрицы.',
     matrix: 'NUM', steps: transpose,
     code: `int n = matrix.length;
 int[][] transposed = new int[n][n];
