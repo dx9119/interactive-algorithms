@@ -8,6 +8,13 @@
   --muted: #94a3b8;
   --accent: #3b82f6;
   --accent-2: #38bdf8;
+  --bg-rgb: 11 14 20;
+  --surface-rgb: 17 22 31;
+  --surface-2-rgb: 22 28 40;
+  --border-rgb: 36 45 61;
+  --text-rgb: 226 232 240;
+  --muted-rgb: 148 163 184;
+  --accent-rgb: 59 130 246;
   --radius: 14px;
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

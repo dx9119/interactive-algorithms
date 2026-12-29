@@ -16,9 +16,9 @@
     <style>
         * { box-sizing: border-box; }
         body {
-            background-color: #0f1117;
-            color: #d4d8e3;
-            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: var(--font-sans);
             overflow-x: hidden;
         }
         #datasetSelect { max-width: 100%; min-width: 0; }
@@ -27,10 +27,10 @@
             #datasetSelect { width: 100%; }
         }
         ::-webkit-scrollbar { width: 7px; height: 7px; }
-        ::-webkit-scrollbar-track { background: #13161f; }
-        ::-webkit-scrollbar-thumb { background: #2b3140; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #3e475c; }
-        .darcula-editor-bg { background-color: #2b2b2b; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+        .darcula-editor-bg { background-color: var(--bg); }
         .tok-kw { color: #cc7832; font-weight: 600; }
         .tok-type { color: #56a8f5; }
         .tok-num { color: #6897bb; }
@@ -44,8 +44,8 @@
             border-left: 3px solid transparent;
         }
         .code-line-active {
-            background: linear-gradient(90deg, rgba(78, 154, 241, 0.22) 0%, rgba(78, 154, 241, 0.06) 100%);
-            border-left-color: #4e9af1;
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.22) 0%, rgba(59, 130, 246, 0.06) 100%);
+            border-left-color: var(--accent);
         }
         .code-line-active-amber {
             background: linear-gradient(90deg, rgba(229, 169, 60, 0.22) 0%, rgba(229, 169, 60, 0.06) 100%);
@@ -64,7 +64,7 @@
         input[type="range"].step-slider::-webkit-slider-runnable-track {
             height: 6px;
             border-radius: 999px;
-            background: #2b3140;
+            background: var(--border);
         }
         input[type="range"].step-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
@@ -72,15 +72,15 @@
             height: 16px;
             width: 16px;
             border-radius: 50%;
-            background: #4e9af1;
-            border: 2px solid #0f1117;
+            background: var(--accent);
+            border: 2px solid var(--bg);
             margin-top: -5px;
-            box-shadow: 0 0 0 2px rgba(78, 154, 241, 0.35);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
             transition: transform 0.15s ease, background-color 0.15s ease;
         }
         input[type="range"].step-slider::-webkit-slider-thumb:hover {
             transform: scale(1.15);
-            background: #6fb0ff;
+            background: var(--accent-2);
         }
         @keyframes frameEnter {
             from { opacity: 0; transform: translateY(-8px) scale(0.985); }
@@ -88,13 +88,13 @@
         }
         .stack-frame-enter { animation: frameEnter 0.22s ease-out; }
         .memo-cell { transition: all 0.2s ease; }
-        .memo-cell-read-miss { box-shadow: inset 0 0 0 2px #4e9af1; background-color: rgba(78, 154, 241, 0.2) !important; }
+        .memo-cell-read-miss { box-shadow: inset 0 0 0 2px var(--accent); background-color: rgba(59, 130, 246, 0.2) !important; }
         .memo-cell-read-hit { box-shadow: inset 0 0 0 2px #e5a93c, 0 0 12px rgba(229, 169, 60, 0.35); background-color: rgba(229, 169, 60, 0.28) !important; color: #ffd584 !important; }
         .memo-cell-write { box-shadow: inset 0 0 0 2px #3fb97c, 0 0 12px rgba(63, 185, 124, 0.35); background-color: rgba(63, 185, 124, 0.28) !important; color: #8cf2be !important; }
         .tree-node-group { cursor: pointer; transition: opacity 0.2s ease; }
         .tree-node-group:hover circle, .tree-node-group:hover rect { filter: brightness(1.2); }
     </style>
-    <link rel="stylesheet" href="assets/css/tailwind-dp.css">
+    <link rel="stylesheet" href="assets/css/dp.css">
 </head>
 <body class="min-h-screen flex flex-col bg-ide-bg text-ide-text antialiased selection:bg-ide-accent/30 selection:text-white">
   <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
@@ -1783,7 +1783,7 @@
             if (v.skip === 'ожидание...') {
                 skipStatusBadge = '<span class="px-1.5 py-0.5 rounded bg-ide-accent/20 text-ide-accent border border-ide-accent/40">Выполняется в стеке</span>';
                 skipCardBorder = 'border-ide-accent bg-ide-accent/[0.07]';
-                skipArrowColor = '#4e9af1';
+                skipArrowColor = 'var(--accent)';
             } else if (typeof v.skip === 'number') {
                 skipStatusBadge = `<span class="px-1.5 py-0.5 rounded bg-ide-emerald/20 text-ide-emerald border border-ide-emerald/40 font-bold">Решена = ${v.skip}</span>`;
                 skipCardBorder = 'border-ide-emerald/50 bg-ide-emerald/[0.05]';
@@ -1803,7 +1803,7 @@
             } else if (v.take === 'ожидание...') {
                 takeStatusBadge = '<span class="px-1.5 py-0.5 rounded bg-ide-accent/20 text-ide-accent border border-ide-accent/40">Выполняется в стеке</span>';
                 takeCardBorder = 'border-ide-accent bg-ide-accent/[0.07]';
-                takeArrowColor = '#4e9af1';
+                takeArrowColor = 'var(--accent)';
             } else if (typeof v.take === 'number') {
                 takeStatusBadge = `<span class="px-1.5 py-0.5 rounded bg-ide-emerald/20 text-ide-emerald border border-ide-emerald/40 font-bold">Решена = ${v.itemPrice} + ${v.subTakeReturn} = ${v.take}</span>`;
                 takeCardBorder = 'border-ide-emerald/50 bg-ide-emerald/[0.05]';
@@ -2050,7 +2050,7 @@
                     if (!target || !source || state.currentStep < target.enterStepIndex) return '';
 
                     const isTake = edge.branchType === 'take';
-                    const strokeColor = isTake ? '#4e9af1' : '#525c75';
+                    const strokeColor = isTake ? 'var(--accent)' : '#525c75';
                     const dashAttr = isTake ? '' : 'stroke-dasharray="3,3"';
                     const midX = (source.x + target.x) / 2;
                     const midY = (source.y + target.y) / 2;
@@ -2060,7 +2060,7 @@
                             <line x1="${source.x}" y1="${source.y}" x2="${target.x}" y2="${target.y}"
                                 stroke="${strokeColor}" stroke-width="1.5" ${dashAttr} />
                             <text x="${midX}" y="${midY - 3}" text-anchor="middle"
-                                fill="${isTake ? '#6fb0ff' : '#858fa3'}"
+                                fill="${isTake ? 'var(--accent-2)' : '#858fa3'}"
                                 font-family="JetBrains Mono, monospace" font-size="9">
                                 ${edge.branchType}
                             </text>
@@ -2079,12 +2079,12 @@
 
                     let fill = '#1e222d';
                     let stroke = '#3d465c';
-                    let textFill = '#d4d8e3';
+                    let textFill = 'var(--text)';
                     let badgeText = '';
 
                     if (isTop) {
                         fill = '#1b3554';
-                        stroke = '#4e9af1';
+                        stroke = 'var(--accent)';
                         textFill = '#ffffff';
                     } else if (isWaiting) {
                         fill = '#281f3d';
@@ -2120,7 +2120,7 @@
                             </text>
                             ${
                                 badgeText
-                                    ? `<rect x="${node.x - 16}" y="${node.y + 16}" width="32" height="13" rx="3" fill="#0f1117" stroke="${stroke}" stroke-width="1" />
+                                    ? `<rect x="${node.x - 16}" y="${node.y + 16}" width="32" height="13" rx="3" fill="var(--bg)" stroke="${stroke}" stroke-width="1" />
                                        <text x="${node.x}" y="${node.y + 25.5}" text-anchor="middle" fill="${textFill}" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700">${badgeText}</text>`
                                     : ''
                             }
