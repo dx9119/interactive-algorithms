@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обход графа: BFS / DFS по матрице смежности + Java-код</title>
+<meta name="description" content="Интерактивный обход графа BFS и DFS по матрице смежности: редактирование графа, пошаговая визуализация, стек, очередь и Java-код.">
+<meta property="og:title" content="Обход графа: BFS / DFS по матрице смежности + Java-код">
+<meta property="og:description" content="Интерактивный обход графа BFS и DFS по матрице смежности: редактирование графа, пошаговая визуализация, стек, очередь и Java-код.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta name="theme-color" content="#0b0e14">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/base.css">
+<style>
+  /* ---------- Базовые стили ---------- */
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 20px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+
+  .app { max-width: 1100px; margin: 0 auto; }
+
+  /* ---------- Шапка ---------- */
+  .topbar h1 { margin: 0 0 4px; font-size: 22px; }
+  .topbar .hint { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+  .topbar code {
+    background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: 12px;
+  }
+
+  /* ---------- Сетка: панель + сцена ---------- */
+  .layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  }
+
+  .panel h2 {
+    margin: 18px 0 8px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+  }
+  .panel h2:first-child { margin-top: 0; }
+
+  /* ---------- Матрица смежности ---------- */
+  .grid { display: grid; gap: 3px; justify-content: start; }
+  .grid .hdr {
+    width: 30px; height: 30px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: var(--muted); font-weight: 600;
+  }
+  .cell {
+    width: 30px; height: 30px;
+    border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg); color: var(--muted);
+    font-size: 13px; font-weight: 600;
+    cursor: pointer; padding: 0;
+    transition: background .12s ease, transform .08s ease;
+  }
+  .cell:hover { transform: scale(1.08); }
+  .cell.one { background: rgba(59, 130, 246, .25); color: #bfdbfe; }
+  .cell.hl-row { background: rgba(59, 130, 246, .1); }
+  .cell.one.hl-row { background: rgba(59, 130, 246, .28); }
+  .cell.hl-check { background: rgba(251, 191, 36, .25); color: #fde68a; }
+  .cell.hl-skip { background: rgba(248, 113, 113, .2); color: #fecaca; }
+  .cell.hl-ok { background: rgba(34, 197, 94, .25); color: #bbf7d0; }
+
+  /* ---------- Кнопки ---------- */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btn-row button {
+    border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text);
+    border-radius: 8px; padding: 6px 12px; font-size: 13px;
+    cursor: pointer;
+    transition: background .12s ease, border-color .12s ease;
+  }
+  .btn-row button:hover { background: var(--border); border-color: var(--accent-2); }
+  .btn-row button.active {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+  }
+  .node-btn { min-width: 34px; font-weight: 700; }
+
+  .speed {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--muted); margin-top: 10px;
+  }
+  .speed input { flex: 1; accent-color: var(--accent); }
+
+  /* ---------- Сцена с графом ---------- */
+  .stage {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  }
+  canvas {
+    width: 100%; height: 460px; display: block;
+    border-radius: 12px;
+    background: radial-gradient(circle at 50% 40%, var(--surface-2) 0%, var(--surface) 70%, var(--bg) 100%);
+  }
+
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px;
+    margin-top: 10px; font-size: 12px; color: var(--muted);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid; display: inline-block;
+  }
+
+  /* ---------- Инфо-панель ---------- */
+  .info {
+    margin-top: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 16px;
+    font-size: 13px;
+    display: grid; gap: 6px;
+  }
+  .info-row { display: flex; gap: 8px; align-items: baseline; }
+  .info-row .lbl {
+    color: var(--muted); min-width: 88px; font-size: 12px;
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  #desc { font-weight: 600; }
+  #order { font-family: var(--font-mono); color: var(--accent-2); }
+  #visited { font-family: var(--font-mono); }
+  #frontier { font-family: var(--font-mono); color: #fbbf24; }
+
+  /* ---------- Секция с Java-кодом ---------- */
+  .code-section {
+    margin-top: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  }
+
+  .code-section h2 {
+    margin: 0 0 12px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+  }
+
+  .code-tabs {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+  }
+  .code-tab {
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text);
+    border-radius: 8px; font-size: 13px;
+    cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s;
+  }
+  .code-tab:hover { background: var(--border); border-color: var(--accent-2); }
+  .code-tab.active {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+  }
+
+  .code-title {
+    font-size: 13px; color: var(--muted);
+    margin-bottom: 8px;
+    font-style: italic;
+  }
+
+  .code-block {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.65;
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 12px 0;
+    overflow-x: auto;
+  }
+
+  .code-line {
+    display: flex;
+    padding: 0 16px 0 13px;
+    border-left: 3px solid transparent;
+    white-space: pre;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .code-line.hl {
+    background: rgba(59, 130, 246, 0.22);
+    border-left-color: var(--accent);
+  }
+
+  .code-line .ln {
+    color: var(--muted);
+    width: 28px;
+    text-align: right;
+    margin-right: 16px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .code-line.hl .ln { color: var(--accent-2); }
+  .code-line .lc { white-space: pre; }
+
+  /* Токены подсветки */
+  .tok-comment { color: var(--muted); font-style: italic; }
+  .tok-keyword { color: #c084fc; }
+  .tok-string  { color: #86efac; }
+  .tok-number  { color: #fdba74; }
+  .tok-type    { color: #7dd3fc; }
+  .tok-method  { color: #fde047; }
+  .tok-ident   { color: var(--text); }
+</style>
+</head>
+<body>
+  <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
+
+<div class="app">
+
+  <header class="topbar">
+    <h1>Обход графа: BFS и DFS</h1>
+    <p class="hint">
+      Матрица смежности <code>matrix[i][j]</code> — 1 означает ребро.
+      Кликай по ячейкам, чтобы менять граф. Под графом — <b>Java-код</b>
+      с подсветкой: на вкладках BFS и DFS активная строка кода
+      подсвечивается синхронно с шагом алгоритма, а «DFS (рекурсия)»
+      и «BFS + путь» — справочные примеры.
+      Теория и другие операции с графами — в
+      <a href="graphs-matrices.html">«Графы: матрицы и алгоритмы»</a>.
+    </p>
+  </header>
+
+  <main class="layout">
+
+    <!-- ========== Левая панель ========== -->
+    <section class="panel">
+      <h2>Матрица смежности</h2>
+      <div id="matrix"></div>
+
+      <h2>Алгоритм</h2>
+      <div class="btn-row" id="algoButtons">
+        <button class="algo-btn active" data-algo="bfs">BFS (очередь)</button>
+        <button class="algo-btn" data-algo="dfs">DFS (стек)</button>
+      </div>
+
+      <h2>Стартовая нода</h2>
+      <div class="btn-row" id="startButtons"></div>
+
+      <h2>Управление</h2>
+      <div class="btn-row">
+        <button id="btnPlay">▶ Пуск</button>
+        <button id="btnStep">Шаг</button>
+        <button id="btnReset">↺ Сброс</button>
+      </div>
+      <label class="speed">
+        Скорость: <input type="range" id="speed" min="100" max="1500" value="600" step="50">
+      </label>
+    </section>
+
+    <!-- ========== Сцена ========== -->
+    <section class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#161c28;border-color:#64748b"></i>не посещена</span>
+        <span><i class="dot" style="background:#4d3800;border-color:#fbbf24"></i>в очереди / стеке</span>
+        <span><i class="dot" style="background:#1e3a8a;border-color:#60a5fa"></i>текущая</span>
+        <span><i class="dot" style="background:#14532d;border-color:#22c55e"></i>посещена</span>
+        <span><i class="dot" style="background:#475569;border-color:#475569"></i>ребро</span>
+        <span><i class="dot" style="background:#22c55e;border-color:#22c55e"></i>ребро-дерево</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========== Инфо ========== -->
+  <footer class="info">
+    <div class="info-row"><span class="lbl">Шаг</span><span id="desc">—</span></div>
+    <div class="info-row"><span class="lbl">Порядок</span><span id="order">—</span></div>
+    <div class="info-row"><span class="lbl">visited[]</span><span id="visited">—</span></div>
+    <div class="info-row"><span class="lbl">Структура</span><span id="frontier">—</span></div>
+  </footer>
+
+  <!-- ========== Java-код ========== -->
+  <section class="code-section">
+    <h2>Java-исходники</h2>
+    <div class="code-tabs" id="codeTabs">
+      <button class="code-tab active" data-code="bfs">BFS (очередь)</button>
+      <button class="code-tab" data-code="dfs">DFS (стек)</button>
+      <button class="code-tab" data-code="dfsRec">DFS (рекурсия)</button>
+      <button class="code-tab" data-code="bfsPath">BFS + путь</button>
+    </div>
+    <div class="code-title" id="codeTitle"></div>
+    <div class="code-block" id="codeContainer"></div>
+  </section>
+</div>
+
+<script>
+/* =====================================================================
+   1. ДАННЫЕ
+   ===================================================================== */
+
+const N = 6;
+
+let matrix = [
+  [0, 1, 1, 0, 0, 0],
+  [1, 0, 0, 1, 1, 0],
+  [1, 0, 0, 0, 1, 0],
+  [0, 1, 0, 0, 1, 1],
+  [0, 1, 1, 1, 0, 0],
+  [0, 0, 0, 1, 0, 0],
+];
+
+const state = {
+  algo: 'bfs',
+  start: 0,
+  speed: 600,
+  steps: [],
+  idx: -1,
+  playing: false,
+  timer: null,
+  codeTab: 'bfs',   // текущая вкладка с Java-кодом
+};
+
+/* =====================================================================
+   2. JAVA-КОД: 4 РЕАЛИЗАЦИИ
+   ---------------------------------------------------------------------
+   Для синхронизации с визуализацией у итеративных версий есть карта
+   `lines` — соответствие типа шага номеру строки Java-кода.
+   Для рекурсивной версии и версии с путём синхронизации нет.
+   ===================================================================== */
+
+const javaExamples = {
+
+  bfs: {
+    title: 'BFS — обход в ширину. Очередь (FIFO). Итеративный вариант',
+    code:
+`import java.util.*;
+
+// BFS — обход в ширину (очередь)
+void bfs(int[][] matrix, int start) {
+    int n = matrix.length;
+    boolean[] visited = new boolean[n];
+    Queue<Integer> queue = new LinkedList<>();
+    List<Integer> order = new ArrayList<>();
+    // стартовая нода
+    visited[start] = true;
+    queue.add(start);
+    // основной цикл
+    while (!queue.isEmpty()) {
+        int v = queue.poll();
+        order.add(v);
+        // перебираем соседей
+        for (int next = 0; next < n; next++) {
+            if (matrix[v][next] == 1 && !visited[next]) {
+                visited[next] = true;
+                queue.add(next);
+            }
+        }
+    }
+}`,
+    lines: { init: 10, visit: 14, check: 18, skip: 18, add: 19 },
+  },
+
+  dfs: {
+    title: 'DFS — обход в глубину. Стек (LIFO). Итеративный вариант',
+    code:
+`import java.util.*;
+
+// DFS — обход в глубину (стек)
+void dfs(int[][] matrix, int start) {
+    int n = matrix.length;
+    boolean[] visited = new boolean[n];
+    Deque<Integer> stack = new ArrayDeque<>();
+    List<Integer> order = new ArrayList<>();
+    // стартовая нода
+    stack.push(start);
+    visited[start] = true;
+    // основной цикл
+    while (!stack.isEmpty()) {
+        int v = stack.pop();
+        order.add(v);
+        // соседи в обратном порядке
+        for (int next = n - 1; next >= 0; next--) {
+            if (matrix[v][next] == 1 && !visited[next]) {
+                visited[next] = true;
+                stack.push(next);
+            }
+        }
+    }
+}`,
+    lines: { init: 10, visit: 14, check: 18, skip: 18, add: 19 },
+  },
+
+  dfsRec: {
+    title: 'DFS — рекурсивный обход в глубину',
+    code:
+`import java.util.*;
+
+// DFS — рекурсивный обход в глубину
+void dfs(int[][] matrix, int current,
+         boolean[] visited, List<Integer> path) {
+    visited[current] = true;
+    path.add(current);   // запоминаем, что прошли через current
+
+    for (int next = 0; next < matrix.length; next++) {
+        if (matrix[current][next] == 1 && !visited[next]) {
+            dfs(matrix, next, visited, path);
+        }
+    }
+}
+
+// Запуск:
+// boolean[] visited = new boolean[matrix.length];
+// List<Integer> path = new ArrayList<>();
+// dfs(matrix, 0, visited, path);`,
+    lines: {},
+  },
+
+  bfsPath: {
+    title: 'BFS + восстановление кратчайшего пути через массив parent[]',
+    code:
+`import java.util.*;
+
+// BFS + восстановление пути через parent[]
+List<Integer> shortestPath(int[][] matrix, int start, int target) {
+    int n = matrix.length;
+    boolean[] visited = new boolean[n];
+    int[] parent = new int[n];
+    Arrays.fill(parent, -1);
+
+    Queue<Integer> queue = new LinkedList<>();
+    queue.add(start);
+    visited[start] = true;
+
+    while (!queue.isEmpty()) {
+        int v = queue.poll();
+        if (v == target) break;
+
+        for (int next = 0; next < n; next++) {
+            if (matrix[v][next] == 1 && !visited[next]) {
+                visited[next] = true;
+                parent[next] = v;    // запомнили, откуда пришли
+                queue.add(next);
+            }
+        }
+    }
+
+    if (!visited[target]) return Collections.emptyList();
+
+    // восстанавливаем путь target -> ... -> start
+    List<Integer> path = new ArrayList<>();
+    for (int v = target; v != -1; v = parent[v]) {
+        path.add(v);
+    }
+    Collections.reverse(path);
+    return path;
+}`,
+    lines: {},
+  },
+};
+
+/* =====================================================================
+   3. ПОДСВЕТЧИК СИНТАКСИСА JAVA (самописный, без библиотек)
+   ---------------------------------------------------------------------
+   Идём по строке символ за символом и раскладываем её на токены:
+   комментарии, строки, числа, ключевые слова, типы, методы, прочее.
+   ===================================================================== */
+
+const JAVA_KEYWORDS = new Set([
+  'public','private','protected','static','final','void','class','interface',
+  'extends','implements','new','return','if','else','for','while','do',
+  'switch','case','default','break','continue','try','catch','finally',
+  'throw','throws','import','package','this','super','null','true','false',
+  'int','long','double','float','boolean','char','byte','short','var',
+  'instanceof','enum','abstract','synchronized','volatile','transient',
+  'native','assert'
+]);
+
+const JAVA_TYPES = new Set([
+  'List','ArrayList','LinkedList','Queue','Deque','Stack','ArrayDeque',
+  'Collections','Arrays','System','String','Object','Integer','Boolean'
+]);
+
+function escapeHtml(s) {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function highlightJavaLine(line) {
+  if (!line) return '';
+  let out = '';
+  let i = 0;
+  const len = line.length;
+
+  while (i < len) {
+    const ch = line[i];
+
+    /* --- Комментарий // до конца строки --- */
+    if (ch === '/' && line[i + 1] === '/') {
+      out += '<span class="tok-comment">' + escapeHtml(line.slice(i)) + '</span>';
+      break;
+    }
+
+    /* --- Строковый литерал --- */
+    if (ch === '"') {
+      let j = i + 1;
+      while (j < len && line[j] !== '"') {
+        if (line[j] === '\\') j++;
+        j++;
+      }
+      if (j < len) j++;
+      out += '<span class="tok-string">' + escapeHtml(line.slice(i, j)) + '</span>';
+      i = j;
+      continue;
+    }
+
+    /* --- Символьный литерал --- */
+    if (ch === "'") {
+      let j = i + 1;
+      while (j < len && line[j] !== "'") {
+        if (line[j] === '\\') j++;
+        j++;
+      }
+      if (j < len) j++;
+      out += '<span class="tok-string">' + escapeHtml(line.slice(i, j)) + '</span>';
+      i = j;
+      continue;
+    }
+
+    /* --- Число --- */
+    if (/[0-9]/.test(ch)) {
+      let j = i;
+      while (j < len && /[0-9.]/.test(line[j])) j++;
+      if (j < len && /[fFdDlL]/.test(line[j])) j++;
+      out += '<span class="tok-number">' + line.slice(i, j) + '</span>';
+      i = j;
+      continue;
+    }
+
+    /* --- Идентификатор / ключевое слово / тип / метод --- */
+    if (/[A-Za-z_$]/.test(ch)) {
+      let j = i;
+      while (j < len && /[A-Za-z0-9_$]/.test(line[j])) j++;
+      const word = line.slice(i, j);
+
+      if (JAVA_KEYWORDS.has(word)) {
+        out += '<span class="tok-keyword">' + word + '</span>';
+      } else if (JAVA_TYPES.has(word)) {
+        out += '<span class="tok-type">' + word + '</span>';
+      } else {
+        // Смотрим вперёд: если после пробелов идёт "(" — это вызов метода
+        let k = j;
+        while (k < len && line[k] === ' ') k++;
+        if (k < len && line[k] === '(') {
+          out += '<span class="tok-method">' + escapeHtml(word) + '</span>';
+        } else {
+          out += '<span class="tok-ident">' + escapeHtml(word) + '</span>';
+        }
+      }
+      i = j;
+      continue;
+    }
+
+    /* --- Пунктуация и пробелы --- */
+    out += escapeHtml(ch);
+    i++;
+  }
+  return out;
+}
+
+/* =====================================================================
+   4. ПОСТРОЕНИЕ ШАГОВ ОБХОДА
+   ===================================================================== */
+
+function buildSteps(algo, start) {
+  const n = N;
+  const steps = [];
+  const visited = new Array(n).fill(false);
+  const order = [];
+  const treeEdges = [];
+  let frontier = [];
+
+  const snap = (type, extra = {}) => ({
+    type,
+    visited: visited.slice(),
+    order: order.slice(),
+    treeEdges: treeEdges.map(e => ({ ...e })),
+    frontier: frontier.slice(),
+    ...extra,
+  });
+
+  if (algo === 'bfs') {
+    visited[start] = true;
+    frontier.push(start);
+    steps.push(snap('init', { node: start }));
+
+    while (frontier.length > 0) {
+      const v = frontier.shift();
+      order.push(v);
+      steps.push(snap('visit', { node: v }));
+
+      for (let j = 0; j < n; j++) {
+        if (!matrix[v][j]) continue;
+        steps.push(snap('check', { node: v, edge: { from: v, to: j, type: 'check' } }));
+        if (visited[j]) {
+          steps.push(snap('skip', { node: v, edge: { from: v, to: j, type: 'skip' } }));
+        } else {
+          visited[j] = true;
+          treeEdges.push({ from: v, to: j });
+          frontier.push(j);
+          steps.push(snap('add', { node: v, edge: { from: v, to: j, type: 'ok' } }));
+        }
+      }
+    }
+  } else {
+    visited[start] = true;
+    frontier.push(start);
+    steps.push(snap('init', { node: start }));
+
+    while (frontier.length > 0) {
+      const v = frontier.pop();
+      order.push(v);
+      steps.push(snap('visit', { node: v }));
+
+      for (let j = n - 1; j >= 0; j--) {
+        if (!matrix[v][j]) continue;
+        steps.push(snap('check', { node: v, edge: { from: v, to: j, type: 'check' } }));
+        if (visited[j]) {
+          steps.push(snap('skip', { node: v, edge: { from: v, to: j, type: 'skip' } }));
+        } else {
+          visited[j] = true;
+          treeEdges.push({ from: v, to: j });
+          frontier.push(j);
+          steps.push(snap('add', { node: v, edge: { from: v, to: j, type: 'ok' } }));
+        }
+      }
+    }
+  }
+  return steps;
+}
+
+/* =====================================================================
+   5. CANVAS
+   ===================================================================== */
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let cssW = 0, cssH = 0;
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  cssW = rect.width;
+  cssH = rect.height;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width  = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw(currentStep());
+}
+
+function layout() {
+  const cx = cssW / 2;
+  const cy = cssH / 2;
+  const r  = Math.min(cssW, cssH) * 0.36;
+  const pts = [];
+  for (let i = 0; i < N; i++) {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / N;
+    pts.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
+  }
+  return pts;
+}
+
+function draw(step) {
+  if (!cssW) return;
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  const pts        = layout();
+  const visited    = step ? step.visited   : new Array(N).fill(false);
+  const frontier   = step ? step.frontier  : [];
+  const current    = step ? step.node      : -1;
+  const treeEdges  = step ? step.treeEdges : [];
+  const edge       = step && step.edge ? step.edge : null;
+
+  /* Рёбра */
+  for (let i = 0; i < N; i++) {
+    for (let j = i + 1; j < N; j++) {
+      if (!matrix[i][j] && !matrix[j][i]) continue;
+
+      let color = '#475569';
+      let width = 2;
+
+      const isTree = treeEdges.some(e =>
+        (e.from === i && e.to === j) || (e.from === j && e.to === i));
+      if (isTree) { color = '#22c55e'; width = 4; }
+
+      if (edge && ((edge.from === i && edge.to === j) ||
+                   (edge.from === j && edge.to === i))) {
+        if (edge.type === 'check')     { color = '#f59e0b'; width = 4; }
+        else if (edge.type === 'skip') { color = '#ef4444'; width = 4; }
+        else if (edge.type === 'ok')   { color = '#22c55e'; width = 4; }
+      }
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pts[i].x, pts[i].y);
+      ctx.lineTo(pts[j].x, pts[j].y);
+      ctx.stroke();
+    }
+  }
+
+  /* Ноды */
+  const R = Math.min(cssW, cssH) * 0.065;
+  for (let i = 0; i < N; i++) {
+    let fill = '#161c28';
+    let stroke = '#64748b';
+    if (visited[i])            { fill = '#14532d'; stroke = '#22c55e'; }
+    if (frontier.includes(i))  { fill = '#4d3800'; stroke = '#fbbf24'; }
+    if (i === current)         { fill = '#1e3a8a'; stroke = '#60a5fa'; }
+
+    ctx.beginPath();
+    ctx.arc(pts[i].x, pts[i].y, R + 2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(pts[i].x, pts[i].y, R, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = `bold ${Math.round(R * 0.9)}px Inter, system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(i), pts[i].x, pts[i].y);
+
+    if (step) {
+      const idx = step.order.indexOf(i);
+      if (idx >= 0) {
+        ctx.fillStyle = '#86efac';
+        ctx.font = `bold ${Math.round(R * 0.55)}px Inter, system-ui, sans-serif`;
+        ctx.fillText(String(idx + 1), pts[i].x + R * 0.85, pts[i].y - R * 0.85);
+      }
+    }
+  }
+}
+
+/* =====================================================================
+   6. МАТРИЦА (UI)
+   ===================================================================== */
+
+let matrixCells = [];
+
+function makeHeader(text) {
+  const d = document.createElement('div');
+  d.className = 'hdr';
+  d.textContent = text;
+  return d;
+}
+
+function renderMatrix() {
+  const container = document.getElementById('matrix');
+  container.innerHTML = '';
+
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  grid.style.gridTemplateColumns = `repeat(${N + 1}, 30px)`;
+
+  grid.appendChild(makeHeader(''));
+  for (let j = 0; j < N; j++) grid.appendChild(makeHeader(String(j)));
+
+  matrixCells = [];
+  for (let i = 0; i < N; i++) {
+    grid.appendChild(makeHeader(String(i)));
+    matrixCells[i] = [];
+    for (let j = 0; j < N; j++) {
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'cell' + (matrix[i][j] ? ' one' : '');
+      c.textContent = matrix[i][j];
+      c.title = `matrix[${i}][${j}]`;
+      c.addEventListener('click', () => {
+        if (i === j) return;
+        const nv = matrix[i][j] ? 0 : 1;
+        matrix[i][j] = nv;
+        matrix[j][i] = nv;
+        resetRun();
+        renderMatrix();
+      });
+      matrixCells[i][j] = c;
+      grid.appendChild(c);
+    }
+  }
+  container.appendChild(grid);
+}
+
+function highlightMatrix(step) {
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < N; j++) {
+      const cell = matrixCells[i] && matrixCells[i][j];
+      if (!cell) continue;
+      cell.classList.remove('hl-row', 'hl-check', 'hl-skip', 'hl-ok');
+      if (step && step.node === i) cell.classList.add('hl-row');
+      if (step && step.edge && step.edge.from === i && step.edge.to === j) {
+        cell.classList.remove('hl-row');
+        cell.classList.add('hl-' + step.edge.type);
+      }
+    }
+  }
+}
+
+/* =====================================================================
+   7. JAVA-КОД: РЕНДЕР И ПОДСВЕТКА АКТИВНОЙ СТРОКИ
+   ===================================================================== */
+
+function renderJavaCode() {
+  const ex = javaExamples[state.codeTab];
+  document.getElementById('codeTitle').textContent = ex.title;
+
+  const container = document.getElementById('codeContainer');
+  const lines = ex.code.split('\n');
+  let html = '';
+  lines.forEach((line, idx) => {
+    const lineNum = idx + 1;
+    html += `<div class="code-line" data-line="${lineNum}">`;
+    html += `<span class="ln">${lineNum}</span>`;
+    html += `<span class="lc">${highlightJavaLine(line)}</span>`;
+    html += `</div>`;
+  });
+  container.innerHTML = html;
+  updateCodeHighlight(currentStep());
+}
+
+/**
+ * Подсветить строку кода, соответствующую текущему шагу.
+ * Работает только для вкладок, синхронизированных с визуализацией
+ * (bfs / dfs — у них есть карта lines).
+ */
+function updateCodeHighlight(step) {
+  // Снимаем прошлую подсветку
+  document.querySelectorAll('.code-line.hl').forEach(el => el.classList.remove('hl'));
+  if (!step) return;
+
+  // Подсвечиваем только если активная вкладка совпадает с алгоритмом
+  if (state.codeTab !== state.algo) return;
+
+  const ex = javaExamples[state.codeTab];
+  const lineNum = ex.lines && ex.lines[step.type];
+  if (!lineNum) return;
+
+  const el = document.querySelector(`.code-line[data-line="${lineNum}"]`);
+  if (el) el.classList.add('hl');
+}
+
+function updateCodeTabsUI() {
+  document.querySelectorAll('.code-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.code === state.codeTab);
+  });
+}
+
+/* =====================================================================
+   8. ПРОИГРЫВАНИЕ
+   ===================================================================== */
+
+function currentStep() {
+  return state.idx >= 0 && state.idx < state.steps.length
+    ? state.steps[state.idx]
+    : null;
+}
+
+function renderStep() {
+  const step = currentStep();
+  draw(step);
+  updateInfo(step);
+  highlightMatrix(step);
+  updateCodeHighlight(step);   // <-- синхронизация с Java-кодом
+}
+
+function updateInfo(step) {
+  const descEl     = document.getElementById('desc');
+  const orderEl    = document.getElementById('order');
+  const visitedEl  = document.getElementById('visited');
+  const frontierEl = document.getElementById('frontier');
+
+  if (!step) {
+    descEl.textContent = 'Нажми «Пуск», чтобы запустить обход.';
+    orderEl.textContent = '—';
+    visitedEl.textContent = '—';
+    frontierEl.textContent = '—';
+    return;
+  }
+
+  descEl.textContent = describe(step);
+  orderEl.textContent = step.order.length ? step.order.join(' → ') : '—';
+  visitedEl.textContent = step.visited.map(v => (v ? '1' : '0')).join(' ');
+  frontierEl.textContent = step.frontier.length ? step.frontier.join(', ') : '—';
+}
+
+function describe(step) {
+  const struct = state.algo === 'bfs' ? 'очередь' : 'стек';
+  switch (step.type) {
+    case 'init':  return `Старт: нода ${step.node} помечена visited = true и добавлена в ${struct}.`;
+    case 'visit': return `Берём из ${struct} ноду ${step.node} и записываем её в порядок обхода.`;
+    case 'check': return `Смотрим ребро ${step.edge.from} → ${step.edge.to}: matrix[${step.edge.from}][${step.edge.to}] = 1.`;
+    case 'skip':  return `Нода ${step.edge.to} уже посещена (visited[${step.edge.to}] = true) — пропускаем.`;
+    case 'add':   return `Нода ${step.edge.to} новая → visited[${step.edge.to}] = true, кладём в ${struct}.`;
+    default:      return '';
+  }
+}
+
+function resetRun() {
+  stop();
+  state.steps = [];
+  state.idx = -1;
+  renderStep();
+}
+
+function prepare() {
+  state.steps = buildSteps(state.algo, state.start);
+  state.idx = -1;
+  renderStep();
+}
+
+function nextStep() {
+  if (state.steps.length === 0) prepare();
+  if (state.idx < state.steps.length - 1) {
+    state.idx++;
+    renderStep();
+  } else {
+    stop();
+  }
+}
+
+function play() {
+  if (state.playing) return;
+  if (state.steps.length === 0) prepare();
+  state.playing = true;
+  updatePlayButton();
+  tick();
+}
+
+function tick() {
+  if (!state.playing) return;
+  if (state.idx >= state.steps.length - 1) { stop(); return; }
+  state.idx++;
+  renderStep();
+  state.timer = setTimeout(tick, state.speed);
+}
+
+function stop() {
+  state.playing = false;
+  if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+  updatePlayButton();
+}
+
+function updatePlayButton() {
+  document.getElementById('btnPlay').textContent =
+    state.playing ? '⏸ Пауза' : '▶ Пуск';
+}
+
+/* =====================================================================
+   9. КНОПКИ
+   ===================================================================== */
+
+function renderStartButtons() {
+  const container = document.getElementById('startButtons');
+  container.innerHTML = '';
+  for (let i = 0; i < N; i++) {
+    const b = document.createElement('button');
+    b.textContent = i;
+    b.className = 'node-btn' + (i === state.start ? ' active' : '');
+    b.addEventListener('click', () => {
+      state.start = i;
+      renderStartButtons();
+      resetRun();
+    });
+    container.appendChild(b);
+  }
+}
+
+document.querySelectorAll('.algo-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.algo-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.algo = btn.dataset.algo;
+
+    // Если открыта «синхронизированная» вкладка — переключаем на нужный алгоритм
+    if (state.codeTab === 'bfs' || state.codeTab === 'dfs') {
+      state.codeTab = state.algo;
+      updateCodeTabsUI();
+      renderJavaCode();
+    }
+    resetRun();
+  });
+});
+
+// Клик по вкладке Java-кода
+document.querySelectorAll('.code-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.codeTab = btn.dataset.code;
+    updateCodeTabsUI();
+    renderJavaCode();          // перерисовать код
+    updateCodeHighlight(currentStep()); // подсветить строку
+  });
+});
+
+document.getElementById('btnPlay').addEventListener('click', () => {
+  if (state.playing) stop(); else play();
+});
+
+document.getElementById('btnStep').addEventListener('click', () => {
+  stop();
+  nextStep();
+});
+
+document.getElementById('btnReset').addEventListener('click', resetRun);
+
+document.getElementById('speed').addEventListener('input', (e) => {
+  state.speed = Number(e.target.value);
+});
+
+/* =====================================================================
+   10. ИНИЦИАЛИЗАЦИЯ
+   ===================================================================== */
+
+if (window.ResizeObserver) {
+  new ResizeObserver(() => resizeCanvas()).observe(canvas);
+} else {
+  window.addEventListener('resize', resizeCanvas);
+}
+
+renderMatrix();
+renderStartButtons();
+updateCodeTabsUI();
+renderJavaCode();      // рисуем Java-код
+resizeCanvas();
+renderStep();
+</script>
+</body>
+</html>
