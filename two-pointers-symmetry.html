@@ -16,9 +16,9 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #1a202c;
-            color: #e2e8f0;
+            font-family: var(--font-sans);
+            background: var(--bg);
+            color: var(--text);
             min-height: 100vh;
             display: flex;
             justify-content: center;
@@ -26,15 +26,15 @@
             padding: 20px;
         }
         .container {
-            background: #2d3748;
+            background: var(--surface);
             border-radius: 16px;
             padding: 30px;
             max-width: 1000px;
             width: 100%;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
         }
-        h1 { text-align: center; color: #f7fafc; margin-bottom: 5px; font-size: 26px; }
-        .subtitle { text-align: center; color: #a0aec0; margin-bottom: 25px; font-size: 15px; }
+        h1 { text-align: center; color: var(--text); margin-bottom: 5px; font-size: 26px; }
+        .subtitle { text-align: center; color: var(--muted); margin-bottom: 25px; font-size: 15px; }
 
         .array-container {
             display: flex;
@@ -42,28 +42,28 @@
             gap: 15px;
             margin: 35px 0 25px 0;
             padding: 35px 25px 25px 25px;
-            background: #1a202c;
+            background: var(--bg);
             border-radius: 12px;
             position: relative;
         }
         .array-item {
             width: 65px; height: 65px;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            background: #4a5568;
-            border: 2px solid #718096;
+            background: var(--surface-2);
+            border: 2px solid var(--border);
             border-radius: 8px;
-            font-size: 22px; font-weight: bold; color: #f7fafc;
+            font-size: 22px; font-weight: bold; color: var(--text);
             transition: all 0.2s ease;
             position: relative;
         }
         .array-index {
-            position: absolute; bottom: -25px; font-size: 13px; color: #a0aec0; font-family: monospace;
+            position: absolute; bottom: -25px; font-size: 13px; color: var(--muted); font-family: var(--font-mono);
         }
 
         /* Состояния указателей */
         .array-item.left-ptr {
-            border-color: #63b3ed; background: #2b6cb0; transform: translateY(-5px);
-            box-shadow: 0 10px 15px -3px rgba(99, 179, 237, 0.3);
+            border-color: var(--accent-2); background: var(--accent); transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(56, 189, 248, 0.3);
         }
         .array-item.right-ptr {
             border-color: #ed8936; background: #c05621; transform: translateY(-5px);
@@ -84,8 +84,8 @@
             position: absolute; top: -35px; font-size: 13px; font-weight: bold;
             padding: 3px 8px; border-radius: 4px; white-space: nowrap;
         }
-        .left-label { background: #63b3ed; color: #1a202c; left: 50%; transform: translateX(-100%); margin-left: -2px; }
-        .right-label { background: #ed8936; color: #1a202c; left: 50%; transform: translateX(0); margin-left: 2px; }
+        .left-label { background: var(--accent-2); color: var(--bg); left: 50%; transform: translateX(-100%); margin-left: -2px; }
+        .right-label { background: #ed8936; color: var(--bg); left: 50%; transform: translateX(0); margin-left: 2px; }
 
         @keyframes shake {
             0%, 100% { transform: translateX(0) translateY(-5px); }
@@ -97,34 +97,34 @@
             display: flex; gap: 10px; justify-content: center; margin-bottom: 15px; flex-wrap: wrap;
         }
         .mode-btn {
-            padding: 10px 18px; border: 1px solid #4a5568; border-radius: 8px;
-            background: #2d3748; color: #e2e8f0; cursor: pointer; transition: all 0.2s; font-size: 14px;
+            padding: 10px 18px; border: 1px solid var(--surface-2); border-radius: 8px;
+            background: var(--surface); color: var(--text); cursor: pointer; transition: all 0.2s; font-size: 14px;
         }
-        .mode-btn.active { background: #4a5568; border-color: #63b3ed; font-weight: bold; color: #63b3ed; }
-        .mode-btn:hover { background: #4a5568; }
+        .mode-btn.active { background: var(--surface-2); border-color: var(--accent-2); font-weight: bold; color: var(--accent-2); }
+        .mode-btn:hover { background: var(--surface-2); }
 
         .controls { display: flex; justify-content: center; gap: 12px; margin: 20px 0; }
         button.ctrl {
             padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;
-            background: #4a5568; color: white; transition: 0.2s;
+            background: var(--surface-2); color: white; transition: 0.2s;
         }
-        button.ctrl:hover { background: #718096; }
-        button.ctrl.primary { background: #3182ce; }
-        button.ctrl.primary:hover { background: #2b6cb0; }
+        button.ctrl:hover { background: var(--border); }
+        button.ctrl.primary { background: var(--accent); }
+        button.ctrl.primary:hover { background: var(--accent-2); color: var(--bg); }
 
         .info-grid {
             display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;
         }
         .info-item {
-            background: #1a202c; padding: 15px; border-radius: 10px; border-left: 4px solid #63b3ed;
+            background: var(--bg); padding: 15px; border-radius: 10px; border-left: 4px solid var(--accent-2);
         }
-        .info-item .label { font-size: 12px; color: #a0aec0; text-transform: uppercase; font-weight: bold; margin-bottom: 5px; }
-        .info-item .value { font-size: 16px; font-family: monospace; color: #f7fafc; }
+        .info-item .label { font-size: 12px; color: var(--muted); text-transform: uppercase; font-weight: bold; margin-bottom: 5px; }
+        .info-item .value { font-size: 16px; font-family: var(--font-mono); color: var(--text); }
 
         .code-block {
-            background: #000; color: #e2e8f0; padding: 20px; border-radius: 10px;
-            font-family: 'Consolas', 'Courier New', monospace; font-size: 15px; line-height: 1.5;
-            margin-top: 15px; border: 1px solid #4a5568;
+            background: var(--bg); color: var(--text); padding: 20px; border-radius: 10px;
+            font-family: var(--font-mono); font-size: 15px; line-height: 1.5;
+            margin-top: 15px; border: 1px solid var(--surface-2);
             overflow-x: auto;
             white-space: pre-wrap;
         }
@@ -134,7 +134,7 @@
         .k-comment { color: #808080; font-style: italic; }
         .k-num { color: #6897bb; }
         .k-func { color: #ffc66d; }
-        .runtime-log { color: #f6e05e; font-weight: normal; }
+        .runtime-log { color: var(--accent-2); font-weight: normal; }
 
         @media (max-width: 700px) {
             body { padding: 10px; align-items: flex-start; }
@@ -168,7 +168,7 @@
         </div>
 
         <div class="info-grid">
-            <div class="info-item" style="border-left-color: #63b3ed;">
+            <div class="info-item" style="border-left-color: var(--accent-2);">
                 <div class="label">Левый указатель (i)</div>
                 <div class="value" id="val-left">-</div>
             </div>

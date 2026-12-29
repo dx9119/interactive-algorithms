@@ -16,9 +16,9 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-    background: #0b1120;
-    color: #e2e8f0;
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--text);
     min-height: 100vh;
     padding: 24px 16px;
     display: flex;
@@ -26,15 +26,15 @@
   }
   .app { width: 100%; max-width: 1000px; }
 
-  h1 { font-size: 22px; font-weight: 700; color: #f1f5f9; margin-bottom: 4px; }
-  .subtitle { font-size: 14px; color: #94a3b8; margin-bottom: 18px; }
+  h1 { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .subtitle { font-size: 14px; color: var(--muted); margin-bottom: 18px; }
 
   .panel {
-    background: #1e293b;
+    background: var(--surface);
     border-radius: 16px;
     padding: 18px 20px;
     margin-bottom: 14px;
-    border: 1px solid #334155;
+    border: 1px solid var(--border);
   }
 
   /* ---------- CHART ---------- */
@@ -67,7 +67,7 @@
 
   .bar {
     width: 100%;
-    background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+    background: linear-gradient(180deg, var(--muted) 0%, var(--surface-2) 100%);
     border-radius: 6px 6px 0 0;
     position: relative;
     transition: height 0.45s cubic-bezier(0.4, 0, 0.2, 1),
@@ -84,7 +84,7 @@
     text-align: center;
     font-size: 12px;
     font-weight: 700;
-    color: #e2e8f0;
+    color: var(--text);
     pointer-events: none;
   }
 
@@ -108,7 +108,7 @@
     text-align: center;
     font-size: 11px;
     font-weight: 700;
-    color: #e0f2fe;
+    color: var(--text);
     pointer-events: none;
   }
 
@@ -164,7 +164,7 @@
     flex: 1;
     text-align: center;
     font-size: 12px;
-    color: #94a3b8;
+    color: var(--muted);
     padding: 5px 0;
     border-radius: 5px;
     transition: all 0.2s;
@@ -186,7 +186,7 @@
     background: linear-gradient(90deg, #14532d 50%, #7f1d1d 50%);
     color: #fff;
     font-weight: 700;
-    border-color: #94a3b8;
+    border-color: var(--muted);
   }
   .index-label.active {
     box-shadow: 0 0 0 2px #fbbf24;
@@ -199,11 +199,11 @@
     gap: 14px;
     margin-top: 14px;
     font-size: 12px;
-    color: #94a3b8;
+    color: var(--muted);
   }
   .legend-item { display: flex; align-items: center; gap: 6px; }
   .swatch { width: 14px; height: 14px; border-radius: 3px; }
-  .swatch.bar { background: linear-gradient(180deg, #64748b, #475569); }
+  .swatch.bar { background: linear-gradient(180deg, var(--muted), var(--surface-2)); }
   .swatch.water { background: linear-gradient(180deg, rgba(56,189,248,0.75), rgba(14,165,233,0.85)); }
   .swatch.lmax { background: repeating-linear-gradient(90deg, #22c55e 0 4px, transparent 4px 7px); }
   .swatch.rmax { background: repeating-linear-gradient(90deg, #ef4444 0 4px, transparent 4px 7px); }
@@ -217,10 +217,10 @@
     margin-bottom: 12px;
   }
   .state-item {
-    background: #0f172a;
+    background: var(--bg);
     border-radius: 10px;
     padding: 10px 12px;
-    border: 1px solid #334155;
+    border: 1px solid var(--border);
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -229,25 +229,25 @@
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #64748b;
+    color: var(--muted);
     font-weight: 600;
   }
   .state-item .value {
     font-size: 22px;
     font-weight: 800;
-    color: #f1f5f9;
+    color: var(--text);
     font-variant-numeric: tabular-nums;
   }
-  .state-item.water-state .value { color: #38bdf8; }
+  .state-item.water-state .value { color: var(--accent-2); }
 
   .note {
-    background: #0f172a;
-    border-left: 3px solid #38bdf8;
+    background: var(--bg);
+    border-left: 3px solid var(--accent-2);
     border-radius: 0 8px 8px 0;
     padding: 10px 14px;
     font-size: 13px;
     line-height: 1.5;
-    color: #cbd5e1;
+    color: var(--text);
     min-height: 44px;
     transition: all 0.3s;
   }
@@ -266,9 +266,9 @@
     gap: 8px;
   }
   button {
-    background: #334155;
-    color: #e2e8f0;
-    border: 1px solid #475569;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
     border-radius: 8px;
     padding: 8px 16px;
     font-size: 14px;
@@ -278,20 +278,21 @@
     font-family: inherit;
   }
   button:hover:not(:disabled) {
-    background: #475569;
-    border-color: #64748b;
+    background: var(--border);
+    border-color: var(--muted);
   }
   button:disabled {
     opacity: 0.35;
     cursor: not-allowed;
   }
   button.primary {
-    background: #0369a1;
-    border-color: #0284c7;
-    color: #e0f2fe;
+    background: var(--accent);
+    border-color: var(--accent-2);
+    color: var(--text);
   }
   button.primary:hover:not(:disabled) {
-    background: #0284c7;
+    background: var(--accent-2);
+    color: var(--bg);
   }
   button.playing {
     background: #b45309;
@@ -303,21 +304,21 @@
     flex: 1;
     min-width: 120px;
     height: 8px;
-    background: #0f172a;
+    background: var(--bg);
     border-radius: 4px;
     overflow: hidden;
-    border: 1px solid #334155;
+    border: 1px solid var(--border);
   }
   .progress-bar {
     height: 100%;
     width: 0%;
-    background: linear-gradient(90deg, #38bdf8, #22c55e);
+    background: linear-gradient(90deg, var(--accent-2), #22c55e);
     border-radius: 4px;
     transition: width 0.3s;
   }
   .step-counter {
     font-size: 13px;
-    color: #94a3b8;
+    color: var(--muted);
     font-variant-numeric: tabular-nums;
     min-width: 64px;
     text-align: right;
@@ -332,17 +333,17 @@
   .custom-input input {
     flex: 1;
     min-width: 200px;
-    background: #0f172a;
-    border: 1px solid #334155;
+    background: var(--bg);
+    border: 1px solid var(--border);
     border-radius: 8px;
     padding: 8px 12px;
-    color: #e2e8f0;
-    font-family: ui-monospace, 'SF Mono', monospace;
+    color: var(--text);
+    font-family: var(--font-mono);
     font-size: 13px;
   }
   .custom-input input:focus {
     outline: none;
-    border-color: #38bdf8;
+    border-color: var(--accent-2);
   }
 
   @media (max-width: 640px) {

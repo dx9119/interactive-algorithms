@@ -15,13 +15,8 @@
     <link rel="stylesheet" href="assets/css/base.css">
     <style>
         :root {
-            --bg: #1e1f22;
-            --panel: #2b2d30;
-            --border: #43454a;
-            --text: #bcbec4;
-            --muted: #868a91;
-            --accent: #3574f0;
-            --guard: #232528;
+            --panel: var(--surface);
+            --guard: var(--surface-2);
 
             /* Разделенные семантические цвета */
             --col-current: #ffb86c;   /* Оранжевый: текущая ячейка / чтение символов */
@@ -48,7 +43,7 @@
         body {
             margin: 0;
             padding: 16px;
-            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            font-family: var(--font-sans);
             background-color: var(--bg);
             color: var(--text);
             line-height: 1.45;
@@ -63,7 +58,7 @@
             margin: 0 0 12px 0;
             font-size: 20px;
             font-weight: 600;
-            color: #f8f8f2;
+            color: var(--text);
         }
 
         .controls-bar {
@@ -92,10 +87,10 @@
         .input-group input {
             background: var(--bg);
             border: 1px solid var(--border);
-            color: #f8f8f2;
+            color: var(--text);
             padding: 7px 10px;
             border-radius: 4px;
-            font-family: monospace;
+            font-family: var(--font-mono);
             font-size: 14px;
             width: 150px;
         }
@@ -108,7 +103,7 @@
 
         button {
             background: var(--accent);
-            color: #ffffff;
+            color: var(--text);
             border: none;
             padding: 8px 14px;
             border-radius: 4px;
@@ -164,7 +159,7 @@
             border: 1px solid var(--border);
             border-radius: 6px;
             padding: 8px 0;
-            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+            font-family: var(--font-mono);
             font-size: 12px;
             line-height: 1.42;
             overflow-x: auto;
@@ -216,7 +211,7 @@
             min-width: 34px;
             text-align: right;
             padding-right: 10px;
-            color: #4e5157;
+            color: var(--muted);
             user-select: none;
         }
 
@@ -251,7 +246,7 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            font-family: monospace;
+            font-family: var(--font-mono);
             font-size: 13px;
         }
 
@@ -279,7 +274,7 @@
             background: var(--panel);
             font-weight: 600;
             font-size: 14px;
-            color: #f8f8f2;
+            color: var(--text);
         }
 
         .char-box span.c-idx {
@@ -309,7 +304,7 @@
         table {
             border-collapse: collapse;
             margin: 0 auto;
-            font-family: monospace;
+            font-family: var(--font-mono);
         }
 
         th, td {
@@ -325,7 +320,7 @@
             background: var(--bg);
             font-weight: 600;
             font-size: 14px;
-            color: #f8f8f2;
+            color: var(--text);
         }
 
         th.header-comparing {
@@ -357,7 +352,7 @@
         }
 
         td.filled-cell {
-            color: #f8f8f2;
+            color: var(--text);
             font-size: 16px;
             font-weight: 600;
         }
@@ -428,7 +423,7 @@
         .info-block {
             margin-bottom: 10px;
             font-size: 13.5px;
-            color: #f8f8f2;
+            color: var(--text);
         }
 
         .formula-box {
@@ -436,10 +431,10 @@
             border: 1px solid var(--border);
             border-radius: 6px;
             padding: 10px 12px;
-            font-family: monospace;
+            font-family: var(--font-mono);
             font-size: 12.5px;
             white-space: pre-wrap;
-            color: #f8f8f2;
+            color: var(--text);
         }
 
         .badge {
@@ -448,7 +443,7 @@
             border-radius: 4px;
             font-size: 12px;
             font-weight: 600;
-            font-family: monospace;
+            font-family: var(--font-mono);
         }
 
         .badge-match {

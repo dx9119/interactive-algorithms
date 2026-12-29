@@ -15,16 +15,16 @@
     <link rel="stylesheet" href="assets/css/base.css">
     <style>
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: var(--font-sans);
             margin: 0;
             padding: 20px;
-            color: #d4d4d4;
-            background: #1e1e1e;
+            color: var(--text);
+            background: var(--bg);
         }
         h1 {
             font-size: 20px;
             margin-bottom: 20px;
-            color: #ffffff;
+            color: var(--text);
         }
         .container {
             display: grid;
@@ -34,8 +34,8 @@
             margin: 0 auto;
         }
         .panel {
-            background: #252526;
-            border: 1px solid #3c3c3c;
+            background: var(--surface);
+            border: 1px solid var(--border);
             border-radius: 6px;
             padding: 15px;
             box-shadow: 0 4px 6px rgba(0,0,0,0.2);
@@ -46,16 +46,16 @@
             font-weight: bold;
             margin-bottom: 15px;
             padding-bottom: 10px;
-            border-bottom: 1px solid #3c3c3c;
+            border-bottom: 1px solid var(--border);
             font-size: 16px;
-            color: #e7e7e7;
+            color: var(--text);
         }
 
         svg {
             width: 100%;
             height: 300px;
         }
-        .edge { stroke: #666; stroke-width: 2; }
+        .edge { stroke: var(--muted); stroke-width: 2; }
         .temp-edge {
             stroke: #f14c4c;
             stroke-width: 2;
@@ -63,8 +63,8 @@
             fill: none;
         }
         .node circle {
-            fill: #2d2d30;
-            stroke: #888;
+            fill: var(--surface-2);
+            stroke: var(--muted);
             stroke-width: 2;
             transition: all 0.2s;
         }
@@ -73,19 +73,19 @@
             font-weight: bold;
             text-anchor: middle;
             alignment-baseline: central;
-            fill: #d4d4d4;
+            fill: var(--text);
         }
         .node.done circle { fill: #1e3a1e; stroke: #4caf50; }
-        .node.active circle { fill: #062f4f; stroke: #007acc; stroke-width: 3; }
+        .node.active circle { fill: #062f4f; stroke: var(--accent); stroke-width: 3; }
         .node.pred circle { fill: #4d3800; stroke: #cca700; stroke-width: 3; }
 
         pre {
             margin: 0;
-            font-family: Consolas, 'Courier New', monospace;
+            font-family: var(--font-mono);
             font-size: 13.5px;
             line-height: 1.5;
             overflow-x: auto;
-            color: #d4d4d4;
+            color: var(--text);
             counter-reset: line-number;
         }
         .line {
@@ -100,30 +100,30 @@
             width: 25px;
             padding-right: 10px;
             margin-right: 10px;
-            color: #606060;
+            color: var(--muted);
             text-align: right;
-            border-right: 1px solid #3c3c3c;
+            border-right: 1px solid var(--border);
             user-select: none;
         }
         .line.active {
-            background-color: #2c313a;
-            border-left: 3px solid #007acc;
+            background-color: var(--surface-2);
+            border-left: 3px solid var(--accent);
         }
         .line.active::before {
-            color: #d4d4d4;
+            color: var(--text);
         }
 
         .kw { color: #569cd6; }
         .type { color: #4ec9b0; }
         .func { color: #dcdcaa; }
         .prop { color: #9cdcfe; }
-        .op { color: #d4d4d4; }
+        .op { color: var(--text); }
 
-        .step-counter { font-size: 14px; color: #999; margin-bottom: 10px; font-weight: bold; }
+        .step-counter { font-size: 14px; color: var(--muted); margin-bottom: 10px; font-weight: bold; }
         .description {
             font-size: 14.5px;
             line-height: 1.6;
-            color: #cccccc;
+            color: var(--text);
             flex-grow: 1;
             overflow-y: auto;
         }
@@ -135,14 +135,14 @@
         .description li {
             margin-bottom: 8px;
         }
-        .description b { color: #ffffff; }
+        .description b { color: var(--text); }
         .description .note {
             margin-top: 10px;
             padding: 8px 12px;
-            background: #2d2d2d;
+            background: var(--surface-2);
             border-left: 3px solid #cca700;
             font-size: 13.5px;
-            color: #bbb;
+            color: var(--muted);
         }
 
         .controls {
@@ -153,23 +153,23 @@
         button {
             padding: 8px 16px;
             cursor: pointer;
-            background: #0e639c;
-            color: #fff;
+            background: var(--accent);
+            color: var(--text);
             border: none;
             border-radius: 3px;
             font-size: 14px;
             transition: background 0.1s;
         }
-        button:hover:not(:disabled) { background: #1177bb; }
-        button:disabled { background: #4d4d4d; color: #888; cursor: not-allowed; }
+        button:hover:not(:disabled) { background: var(--accent-2); color: var(--bg); }
+        button:disabled { background: var(--surface-2); color: var(--muted); cursor: not-allowed; }
 
         .output-box {
             margin-bottom: 20px;
             padding: 10px;
-            background: #1e1e1e;
-            border: 1px solid #444;
+            background: var(--bg);
+            border: 1px solid var(--border);
             border-radius: 4px;
-            font-family: Consolas, monospace;
+            font-family: var(--font-mono);
             font-size: 14px;
         }
         #output-text { color: #4caf50; font-weight: bold; }
@@ -180,19 +180,19 @@
             display: flex;
             gap: 15px;
             flex-wrap: wrap;
-            color: #bbb;
+            color: var(--muted);
         }
         .legend-item { display: flex; align-items: center; gap: 6px; }
-        .color-box { width: 12px; height: 12px; border: 1px solid #555; border-radius: 2px; }
-    .blk{margin:0 0 10px;padding:7px 10px;border-left:3px solid #555;background:#2a2a2b;border-radius:0 4px 4px 0}
+        .color-box { width: 12px; height: 12px; border: 1px solid var(--border); border-radius: 2px; }
+    .blk{margin:0 0 10px;padding:7px 10px;border-left:3px solid var(--border);background:var(--surface-2);border-radius:0 4px 4px 0}
         .blk b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
-        .blk.w{border-color:#007acc}.blk.w b{color:#4fb3f0}.blk.h{border-color:#b180d7}.blk.h b{color:#c9a0e8}
+        .blk.w{border-color:var(--accent)}.blk.w b{color:#4fb3f0}.blk.h{border-color:#b180d7}.blk.h b{color:#c9a0e8}
         .blk.y{border-color:#cca700}.blk.y b{color:#e6c34a}.blk.e{border-color:#4caf50}.blk.e b{color:#7fd081}
-        .description code{background:#1e1e1e;padding:1px 5px;border-radius:3px;font-family:Consolas,monospace;font-size:13px;color:#ce9178}
-        .intro{max-width:1600px;margin:0 auto 20px;padding:12px 16px;background:#252526;border:1px solid #3c3c3c;border-left:3px solid #007acc;border-radius:6px;font-size:14px;line-height:1.6}
+        .description code{background:var(--bg);padding:1px 5px;border-radius:3px;font-family: var(--font-mono);font-size:13px;color:#ce9178}
+        .intro{max-width:1600px;margin:0 auto 20px;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px;font-size:14px;line-height:1.6}
         .state{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;font-size:12.5px}
-        .state span{padding:3px 8px;border-radius:10px;background:#1e1e1e;border:1px solid #444;font-family:Consolas,monospace}
-        .state .ph{background:#0e639c;border-color:#0e639c;color:#fff;font-family:inherit;font-weight:bold}
+        .state span{padding:3px 8px;border-radius:10px;background:var(--bg);border:1px solid var(--border);font-family: var(--font-mono)}
+        .state .ph{background:var(--accent);border-color:var(--accent);color:var(--text);font-family:inherit;font-weight:bold}
         @media(max-width:1100px){.container{grid-template-columns:1fr}}
     </style>
 </head>
@@ -212,7 +212,7 @@
             <g id="nodes"></g>
         </svg>
         <div class="legend">
-            <div class="legend-item"><div class="color-box" style="background:#062f4f; border-color:#007acc;"></div> current</div>
+            <div class="legend-item"><div class="color-box" style="background:#062f4f; border-color:var(--accent);"></div> current</div>
             <div class="legend-item"><div class="color-box" style="background:#4d3800; border-color:#cca700;"></div> predecessor</div>
             <div class="legend-item"><div class="color-box" style="background:#1e3a1e; border-color:#4caf50;"></div> напечатан</div>
             <div class="legend-item"><div style="width:20px; height:2px; border-top:2px dashed #f14c4c;"></div> временная связь</div>

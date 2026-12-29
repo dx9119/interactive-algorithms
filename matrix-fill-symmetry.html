@@ -16,9 +16,9 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #1a202c;
-            color: #e2e8f0;
+            font-family: var(--font-sans);
+            background: var(--bg);
+            color: var(--text);
             min-height: 100vh;
             display: flex;
             justify-content: center;
@@ -26,15 +26,15 @@
             padding: 20px;
         }
         .container {
-            background: #2d3748;
+            background: var(--surface);
             border-radius: 16px;
             padding: 30px;
             max-width: 1100px;
             width: 100%;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
         }
-        h1 { text-align: center; color: #f7fafc; margin-bottom: 5px; font-size: 26px; }
-        .subtitle { text-align: center; color: #a0aec0; margin-bottom: 25px; font-size: 15px; }
+        h1 { text-align: center; color: var(--text); margin-bottom: 5px; font-size: 26px; }
+        .subtitle { text-align: center; color: var(--muted); margin-bottom: 25px; font-size: 15px; }
 
         .layout {
             display: grid;
@@ -50,7 +50,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            background: #1a202c;
+            background: var(--bg);
             border-radius: 12px;
             padding: 20px;
         }
@@ -64,17 +64,17 @@
         .cell {
             width: 60px; height: 60px;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            background: #4a5568;
-            border: 2px solid #718096;
+            background: var(--surface-2);
+            border: 2px solid var(--border);
             border-radius: 8px;
-            font-size: 20px; font-weight: bold; color: #4a5568;
+            font-size: 20px; font-weight: bold; color: var(--surface-2);
             transition: all 0.2s ease;
             position: relative;
         }
-        .cell.filled { color: #f7fafc; }
+        .cell.filled { color: var(--text); }
 
         .cell-coord {
-            position: absolute; bottom: 2px; right: 4px; font-size: 10px; color: #a0aec0; font-family: monospace;
+            position: absolute; bottom: 2px; right: 4px; font-size: 10px; color: var(--muted); font-family: var(--font-mono);
         }
 
         /* Подсветки */
@@ -105,38 +105,38 @@
             display: flex; gap: 10px; justify-content: center; margin-bottom: 20px;
         }
         .mode-btn {
-            padding: 8px 16px; border: 1px solid #4a5568; border-radius: 8px;
-            background: #2d3748; color: #e2e8f0; cursor: pointer; transition: 0.2s; font-size: 14px;
+            padding: 8px 16px; border: 1px solid var(--surface-2); border-radius: 8px;
+            background: var(--surface); color: var(--text); cursor: pointer; transition: 0.2s; font-size: 14px;
         }
-        .mode-btn.active { background: #4a5568; border-color: #f6e05e; font-weight: bold; color: #f6e05e; }
+        .mode-btn.active { background: var(--surface-2); border-color: var(--accent-2); font-weight: bold; color: var(--accent-2); }
 
         .controls { display: flex; justify-content: center; gap: 12px; margin: 15px 0; }
         button.ctrl {
             padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;
-            background: #4a5568; color: white; transition: 0.2s;
+            background: var(--surface-2); color: white; transition: 0.2s;
         }
-        button.ctrl:hover { background: #718096; }
-        button.ctrl.primary { background: #3182ce; }
-        button.ctrl.primary:hover { background: #2b6cb0; }
+        button.ctrl:hover { background: var(--border); }
+        button.ctrl.primary { background: var(--accent); }
+        button.ctrl.primary:hover { background: var(--accent-2); color: var(--bg); }
 
         .dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
-        .stat-box { background: #1a202c; padding: 10px; border-radius: 8px; text-align: center; border-bottom: 3px solid #718096; }
+        .stat-box { background: var(--bg); padding: 10px; border-radius: 8px; text-align: center; border-bottom: 3px solid var(--border); }
         .stat-box.err-row { border-color: #fc8181; }
         .stat-box.err-col { border-color: #f6ad55; }
-        .stat-val { font-size: 20px; font-weight: bold; font-family: monospace; }
-        .stat-label { font-size: 11px; color: #a0aec0; text-transform: uppercase; }
+        .stat-val { font-size: 20px; font-weight: bold; font-family: var(--font-mono); }
+        .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
 
         .code-block {
-            background: #000; color: #e2e8f0; padding: 15px; border-radius: 10px;
-            font-family: 'Consolas', 'Courier New', monospace; font-size: 14px; line-height: 1.4;
-            border: 1px solid #4a5568; overflow-x: auto; white-space: pre-wrap;
+            background: var(--bg); color: var(--text); padding: 15px; border-radius: 10px;
+            font-family: var(--font-mono); font-size: 14px; line-height: 1.4;
+            border: 1px solid var(--surface-2); overflow-x: auto; white-space: pre-wrap;
             height: 100%;
         }
         .k-type { color: #cc7832; font-weight: bold; }
         .k-str { color: #6a8759; }
         .k-num { color: #6897bb; }
         .k-comment { color: #808080; font-style: italic; }
-        .runtime-log { color: #f6e05e; }
+        .runtime-log { color: var(--accent-2); }
     </style>
 </head>
 <body>

@@ -15,15 +15,15 @@
 <link rel="stylesheet" href="assets/css/base.css">
 <style>
   :root {
-    --bg: #0f172a; --bg2: #1e293b; --bg3: #334155;
-    --text: #e2e8f0; --text2: #94a3b8;
-    --accent: #6366f1; --accent2: #38bdf8; --green: #10b981;
-    --border: #334155; --code-bg: #0b1220;
+    --bg2: var(--surface); --bg3: var(--surface-2);
+    --text2: var(--muted);
+    --accent2: var(--accent-2); --green: #10b981;
+    --code-bg: var(--surface-2);
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-sans);
     background: var(--bg); color: var(--text);
     display: flex; min-height: 100vh;
   }
@@ -71,7 +71,7 @@
     width: 44px; height: 44px;
     display: flex; align-items: center; justify-content: center;
     background: var(--bg); border-radius: 4px;
-    font-family: "Courier New", monospace; font-size: 14px;
+    font-family: var(--font-mono); font-size: 14px;
     color: var(--text2);
     transition: background 0.15s, transform 0.15s, color 0.15s;
     border: 1px solid var(--border);
@@ -83,7 +83,7 @@
     border-color: var(--accent);
   }
   .cell.active.node { background: var(--green); box-shadow: 0 0 14px var(--green); border-color: var(--green); }
-  .cell.done { background: #1e3a5f; color: #64748b; border-color: #1e3a5f; }
+  .cell.done { background: #1e3a5f; color: var(--muted); border-color: #1e3a5f; }
   .demo-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .demo-bar button {
     background: var(--accent); color: white; border: none;
@@ -91,16 +91,16 @@
     font-size: 13px; font-weight: 500; transition: background 0.15s;
   }
   .demo-bar button:hover { background: #4f52d8; }
-  .demo-bar .info { font-size: 13px; color: var(--accent2); font-family: monospace; }
+  .demo-bar .info { font-size: 13px; color: var(--accent2); font-family: var(--font-mono); }
   .code {
     background: var(--code-bg); border: 1px solid var(--border);
     border-radius: 8px; padding: 16px; overflow-x: auto;
     margin: 0; font-size: 13px; line-height: 1.5;
   }
-  .code code { font-family: "JetBrains Mono", "Courier New", monospace; }
+  .code code { font-family: var(--font-mono); }
   .kw { color: #c084fc; }
   .num { color: #fbbf24; }
-  .cmt { color: #64748b; font-style: italic; }
+  .cmt { color: var(--muted); font-style: italic; }
   .str { color: #34d399; }
   @media (max-width: 768px) {
     body { flex-direction: column; }

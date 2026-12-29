@@ -15,21 +15,21 @@
     <link rel="stylesheet" href="assets/css/base.css">
     <style>
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: var(--font-sans);
             margin: 20px;
-            background-color: #121212;
-            color: #e0e0e0;
+            background-color: var(--bg);
+            color: var(--text);
             line-height: 1.6;
         }
         h2, h3 {
-            color: #ffffff;
-            border-bottom: 1px solid #333;
+            color: var(--text);
+            border-bottom: 1px solid var(--border);
             padding-bottom: 5px;
             margin-top: 25px;
         }
         .theory-block {
-            background-color: #1e1e1e;
-            border-left: 4px solid #9c27b0;
+            background-color: var(--surface);
+            border-left: 4px solid var(--accent);
             padding: 15px;
             margin-bottom: 20px;
         }
@@ -50,17 +50,17 @@
         table {
             border-collapse: collapse;
             width: 100%;
-            background-color: #1e1e1e;
+            background-color: var(--surface);
             font-size: 14px;
         }
         th, td {
-            border: 1px solid #333;
+            border: 1px solid var(--border);
             padding: 10px;
             text-align: left;
         }
         th {
-            background-color: #2c2c2c;
-            color: #ffffff;
+            background-color: var(--surface-2);
+            color: var(--text);
         }
         .init-phase { background-color: rgba(13, 202, 253, 0.1); }
         .call-phase { background-color: rgba(255, 193, 7, 0.1); }
@@ -69,8 +69,8 @@
 
         /* Stack Visualizer Styles */
         .stack-panel {
-            background-color: #1a1a1a;
-            border: 1px solid #333;
+            background-color: var(--surface);
+            border: 1px solid var(--border);
             border-radius: 4px;
             padding: 15px;
             display: flex;
@@ -82,38 +82,38 @@
             flex-direction: column-reverse; /* Новые элементы добавляются наверх */
             gap: 10px;
             min-height: 400px;
-            border-left: 2px dashed #444;
-            border-right: 2px dashed #444;
-            border-bottom: 4px solid #666;
+            border-left: 2px dashed var(--border);
+            border-right: 2px dashed var(--border);
+            border-bottom: 4px solid var(--border);
             padding: 10px;
-            background-color: #121212;
+            background-color: var(--bg);
         }
         .stack-frame {
-            border: 1px solid #444;
+            border: 1px solid var(--border);
             padding: 10px;
             border-radius: 4px;
             transition: all 0.3s;
-            background-color: #2c2c2c;
+            background-color: var(--surface-2);
         }
         .stack-frame.active {
-            border-color: #0d6efd;
-            background-color: rgba(13, 110, 253, 0.2);
-            box-shadow: 0 0 10px rgba(13, 110, 253, 0.5);
+            border-color: var(--accent);
+            background-color: rgba(59, 130, 246, 0.2);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
         }
         .stack-frame.paused {
-            border-color: #555;
-            background-color: #1e1e1e;
+            border-color: var(--border);
+            background-color: var(--surface);
             opacity: 0.7;
         }
         .frame-title {
             font-weight: bold;
-            font-family: monospace;
+            font-family: var(--font-mono);
             font-size: 15px;
-            color: #fff;
+            color: var(--text);
         }
         .frame-vars {
             font-size: 13px;
-            color: #b3b3b3;
+            color: var(--muted);
             margin-top: 5px;
         }
         .frame-status {
@@ -128,7 +128,7 @@
         button {
             padding: 12px 24px;
             font-size: 16px;
-            background-color: #0d6efd;
+            background-color: var(--accent);
             color: white;
             border: none;
             border-radius: 4px;
@@ -136,15 +136,15 @@
             margin-bottom: 20px;
             width: 100%;
         }
-        button:hover { background-color: #0b5ed7; }
-        button:disabled { background-color: #495057; cursor: not-allowed; }
+        button:hover { background-color: var(--accent-2); color: var(--bg); }
+        button:disabled { background-color: var(--surface-2); color: var(--muted); cursor: not-allowed; }
 
         .code-container {
-            background-color: #1e1e1e;
-            border: 1px solid #333;
+            background-color: var(--surface);
+            border: 1px solid var(--border);
             border-radius: 4px;
             padding: 10px 0;
-            font-family: Consolas, Monaco, monospace;
+            font-family: var(--font-mono);
             font-size: 14px;
             margin-bottom: 20px;
         }
@@ -154,12 +154,12 @@
             white-space: pre;
         }
         @keyframes flashHighlight {
-            0% { background-color: rgba(13, 110, 253, 0.6); }
-            100% { background-color: rgba(13, 110, 253, 0.25); }
+            0% { background-color: rgba(59, 130, 246, 0.6); }
+            100% { background-color: rgba(59, 130, 246, 0.25); }
         }
         .active-line {
-            background-color: rgba(13, 110, 253, 0.25);
-            border-left: 4px solid #0d6efd;
+            background-color: rgba(59, 130, 246, 0.25);
+            border-left: 4px solid var(--accent);
             animation: flashHighlight 0.4s ease-out;
         }
         .kw { color: #cc7832; font-weight: bold; }
@@ -313,7 +313,7 @@
                 // 1. Обновление таблицы Data Flow
                 const row = document.createElement('tr');
                 row.className = s.phase;
-                row.innerHTML = `<td>${s.step}</td><td><strong>${s.call}</strong></td><td>${s.n}</td><td style="font-family: monospace;">${s.action}</td>`;
+                row.innerHTML = `<td>${s.step}</td><td><strong>${s.call}</strong></td><td>${s.n}</td><td style="font-family: var(--font-mono);">${s.action}</td>`;
                 tableBody.appendChild(row);
 
                 // 2. Подсветка кода
