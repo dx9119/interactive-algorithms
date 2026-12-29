@@ -452,8 +452,8 @@
 <span class="line-number">07</span>
 <span class="line-number">08</span>  <span class="kw">public void</span> <span class="fn">addEdge</span>(<span class="kw">int</span> v1, <span class="kw">int</span> v2) {
 <span class="line-number">09</span>    <span class="cm">// Двусторонняя связь для неориентированного графа</span>
-<span class="line-number">10</span>    adjList.<span class="fn">get</span>(v1).<span class="fn">add</span>(v2);
-<span class="line-number">11</span>    adjList.<span class="fn">get</span>(v2).<span class="fn">add</span>(v1);
+<span class="line-number">10</span>    adjList.<span class="fn">computeIfAbsent</span>(v1, k <span class="op">-></span> <span class="kw">new</span> <span class="tp">ArrayList</span><<span class="tp">Integer</span>>()).<span class="fn">add</span>(v2);
+<span class="line-number">11</span>    adjList.<span class="fn">computeIfAbsent</span>(v2, k <span class="op">-></span> <span class="kw">new</span> <span class="tp">ArrayList</span><<span class="tp">Integer</span>>()).<span class="fn">add</span>(v1);
 <span class="line-number">12</span>  }
 <span class="line-number">13</span>}
                 `,

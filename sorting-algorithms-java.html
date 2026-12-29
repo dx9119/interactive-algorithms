@@ -749,16 +749,16 @@
             id: 'quick_iter',
             title: '3. Итеративная со стеком (QuickSortIterative)',
             methodSignature: 'QuickSortIterative.quickSort(int[] arr)',
-            authorNote: 'Устранение рекурсии: вместо системного стека вызовов заводим явный Stack<Integer>, куда кладём границы (low, high). Цикл while(!stack.isEmpty()) заменяет базовый случай рекурсии, а partition остаётся абсолютно тем же!',
+            authorNote: 'Устранение рекурсии: вместо системного стека вызовов заводим явный ArrayDeque<Integer>, куда кладём границы (low, high). Цикл while(!stack.isEmpty()) заменяет базовый случай рекурсии, а partition остаётся абсолютно тем же!',
             components: [
-              { id: 'c2', name: 'Компонент 1: Инициализация Stack<Integer>', cls: 'comp-c2', badgeCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
+              { id: 'c2', name: 'Компонент 1: Инициализация ArrayDeque<Integer>', cls: 'comp-c2', badgeCls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
               { id: 'c1', name: 'Компонент 2: Цикл пока стек не пуст + pop границ', cls: 'comp-c1', badgeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
               { id: 'c3', name: 'Компонент 3: Вызов partition(arr, low, high)', cls: 'comp-c3', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
               { id: 'c5', name: 'Компонент 4: Push новых подмассивов в стек', cls: 'comp-c5', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' }
             ],
             code: [
               { ln: 1, text: 'public static void quickSort(int[] arr) {', comp: null },
-              { ln: 2, text: '  Stack<Integer> stack = new Stack<>();', comp: 'c2', compLabel: '(1) Создание ручного стека границ' },
+              { ln: 2, text: '  ArrayDeque<Integer> stack = new ArrayDeque<>();', comp: 'c2', compLabel: '(1) Создание ручного стека границ' },
               { ln: 3, text: '  int low = 0, high = arr.length - 1;', comp: 'c2' },
               { ln: 4, text: '  stack.push(low); stack.push(high);', comp: 'c2', cmt: '// кладём начальный диапазон [0..n-1]' },
               { ln: 5, text: '  while (!stack.isEmpty()) {', comp: 'c1', compLabel: '(2) Базовый кейс: !stack.isEmpty()', cmt: '// пока есть задачи в стеке' },
@@ -1460,7 +1460,7 @@
       const fixedPositions = new Set();
 
       if (isIter) {
-        // Итеративная версия с явным Stack<Integer>
+        // Итеративная версия с явным ArrayDeque<Integer>
         const stack = [];
         let low = 0;
         let high = arr.length - 1;
@@ -1470,9 +1470,9 @@
           line: 4,
           phase: 'Инициализация стека',
           title: `Старт QuickSortIterative: push(0), push(${high})`,
-          compName: 'Компонент 1: Инициализация Stack<Integer>',
+          compName: 'Компонент 1: Инициализация ArrayDeque<Integer>',
           what: `Создаём стек и помещаем в него границы всего массива: low = 0, high = ${high}.`,
-          why: 'Устранение рекурсии — это замена системного стека вызовов на ручной Stack<Integer>, который хранит параметры (low, high) ожидающих сортировки подмассивов.',
+          why: 'Устранение рекурсии — это замена системного стека вызовов на ручной ArrayDeque<Integer>, который хранит параметры (low, high) ожидающих сортировки подмассивов.',
           impact: `В стеке лежит пара границ [0, ${high}].`,
           how: 'stack.push(low); stack.push(high);',
           arr,

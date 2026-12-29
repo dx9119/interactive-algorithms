@@ -621,12 +621,12 @@ int n = matrix.length;
 boolean[] visited = new boolean[n];
 Deque<Integer> stack = new ArrayDeque<>();
 stack.push(start);
-visited[start] = true;
 while (!stack.isEmpty()) {
     int v = stack.pop();
-    for (int u = 0; u < n; u++) {
+    if (visited[v]) continue;
+    visited[v] = true;
+    for (int u = n - 1; u >= 0; u--) {
         if (matrix[v][u] == 1 && !visited[u]) {
-            visited[u] = true;
             stack.push(u);
         }
     }

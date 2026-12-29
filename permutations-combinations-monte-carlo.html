@@ -378,7 +378,7 @@
   <p>Никакой магии: просто перемножаем количество вариантов на каждом шаге.</p>
 </div>
 
-<h3>Пример: сколько существует двузначных чисел (включая 00)?</h3>
+<h3>Пример: сколько существует двухзначных кодов (включая 00)?</h3>
 
 <p>На первой позиции — 10 вариантов (цифры 0–9). На второй позиции — тоже 10 вариантов. Перемножаем: <code class="inline">10 · 10 = 100</code>. Ответ — 100.</p>
 
@@ -454,9 +454,9 @@
 <p>Итого: <code class="inline">3 · 2 · 1 = 6</code> способов. Это и есть <code class="inline">3! = 6</code>.</p>
 
 <div class="tree">
-<span class="root">C</span>AT   <span class="arrow">→</span>  <span class="leaf">CTA</span>
-<span class="root">A</span>CT   <span class="arrow">→</span>  <span class="leaf">ATC</span>
-<span class="root">T</span>CA   <span class="arrow">→</span>  <span class="leaf">TAC</span>
+<span class="root">C</span>AT   <span class="arrow">→</span>  <span class="leaf">CAT</span>, <span class="leaf">CTA</span><br>
+<span class="root">A</span>CT   <span class="arrow">→</span>  <span class="leaf">ACT</span>, <span class="leaf">ATC</span><br>
+<span class="root">T</span>CA   <span class="arrow">→</span>  <span class="leaf">TCA</span>, <span class="leaf">TAC</span>
 </div>
 
 <div class="callout ok">
@@ -769,7 +769,10 @@
   </div>
 </div>
 
-<pre><code><span class="kw">public class</span> SimpleMonteCarlo {
+<pre><code><span class="kw">import</span> java.util.Random;
+<span class="kw">import static</span> java.lang.System.out;
+
+<span class="kw">public class</span> SimpleMonteCarlo {
   <span class="kw">public static void</span> main(String[] args) {
     <span class="kw">var</span> random = <span class="kw">new</span> Random();
     <span class="kw">int</span> totalThrows = <span class="num">1_000_000</span>;

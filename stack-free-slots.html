@@ -355,6 +355,8 @@
         return null;
     }
     
+    const CLOSING = { '(': ')', '[': ']', '{': '}' };
+    
     function isOpening(char) { return char === '(' || char === '[' || char === '{'; }
 
     // ШАГ 1: ИНИЦИАЛИЗАЦИЯ
@@ -392,6 +394,14 @@
         renderStack();
         renderSlots();
         
+        // Проверка: для каждой открывающей в стеке есть парная закрывающая в w
+        const badOpening = stack.find(ch => !w.includes(CLOSING[ch]));
+        if (badOpening) {
+            log(`ОШИБКА: в алфавите w нет закрывающей для '${badOpening}'.`, 'log-error');
+            btnNext.disabled = true;
+            return;
+        }
+        
         let spacesLeft = n - currentSlotIndex;
         
         if (spacesLeft < 0) {
@@ -421,6 +431,12 @@
 
             if (isOpening(c)) {
                 // ПРАВИЛО ОТКРЫВАЮЩЕЙ (Проверка ресурса и долга)
+                const closing = CLOSING[c];
+                if (!w.includes(closing)) {
+                    log(`— <span class="log-error">Пропускаем '${c}': в алфавите w нет парной '${closing}'.</span>`);
+                    continue;
+                }
+                
                 let futureDebt = stack.length + 1; 
                 let futureResource = spacesLeft - 1;
                 
