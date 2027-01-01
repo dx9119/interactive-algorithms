@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>java.util.HashMap (Java 8+ / 25 / 26) — сюжет и интерактивная песочница</title>
-  <meta name="description" content="Сюжет и интерактивная песочница java.util.HashMap: контракт Map, table[], hash, коллизии, treeify/untreeify, resize и Java-код.">
+  <meta name="description" content="Сюжет и интерактивная песочница java.util.HashMap: идея, контракт Map, table[], hash, коллизии, treeify/untreeify, resize и Java-код.">
   <meta property="og:title" content="java.util.HashMap (Java 8+ / 25 / 26) — сюжет и интерактивная песочница">
-  <meta property="og:description" content="Сюжет и интерактивная песочница java.util.HashMap: контракт Map, table[], hash, коллизии, treeify/untreeify, resize и Java-код.">
+  <meta property="og:description" content="Сюжет и интерактивная песочница java.util.HashMap: идея, контракт Map, table[], hash, коллизии, treeify/untreeify, resize и Java-код.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
   <meta name="theme-color" content="#0b0e14">
@@ -879,6 +879,39 @@
     .sources li { margin-bottom: 8px; color: var(--text-muted); font-size: 0.82rem; line-height: 1.55; }
     .sources code.inline { white-space: normal; word-break: break-all; }
 
+    .learning {
+      margin-top: 18px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-elev);
+      scroll-margin-top: 78px;
+    }
+    .learning summary {
+      cursor: pointer;
+      color: var(--accent-blue);
+      font-weight: 600;
+    }
+    .learning[open] summary { margin-bottom: 12px; }
+    .learning-intro {
+      margin: 0 0 8px;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      line-height: 1.6;
+    }
+    .learning ul {
+      margin: 0 0 10px;
+      padding-left: 20px;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+    .learning li { margin-bottom: 4px; }
+    .learning .code-grid {
+      grid-template-columns: 1fr;
+      margin-top: 12px;
+    }
+
     @media (max-width: 640px) {
       .story { padding: 14px; }
       .story-head { flex-direction: column; gap: 8px; }
@@ -923,19 +956,19 @@
           <div class="story-kicker">Сюжет</div>
           <h2 id="story-title">HashMap по шагам</h2>
           <p class="story-lead">
-            Сначала — контракт и общая картина, затем — шаги по внутренностям OpenJDK,
+            Сначала — идея и контракт, затем — шаги по внутренностям OpenJDK,
             в конце — версии Java и примеры. Кнопки в карточке запускают нужный сценарий
             в песочнице ниже (некоторые сценарии сбрасывают её состояние).
             Пороги и поля — детали реализации, а не гарантии API.
           </p>
         </div>
-        <span class="story-progress" id="storyProgress">1 / 10</span>
+        <span class="story-progress" id="storyProgress">1 / 11</span>
       </div>
       <nav class="story-nav" id="storyNav" aria-label="Шаги сюжета"></nav>
       <article class="story-card" id="storyCard" aria-live="polite">
         <div class="story-card-head">
           <span class="story-step-label" id="storyStepLabel">Шаг 1</span>
-          <h3 id="storyTitle">Контракт: что обещает HashMap</h3>
+          <h3 id="storyTitle">Хеш-таблица: маппинг → хеш → дерево</h3>
         </div>
         <div class="story-body" id="storyBody"></div>
         <div class="story-actions" id="storyActions"></div>
@@ -1120,6 +1153,7 @@
         <ul>
           <li>При совпадении индексов узлы связываются в односвязный список через <code class="inline">next</code>.</li>
           <li><strong>TREEIFY_THRESHOLD = 8</strong>: в OpenJDK дерево появляется, когда в бин с 8 узлами добавляется следующий, 9-й узел. Если <code class="inline">table.length &lt; 64</code>, сначала выполняется <code class="inline">resize()</code>; если <code class="inline">table.length &ge; 64</code> — бин перестраивается в красно-чёрное дерево (<code class="inline">TreeNode</code>, <code class="inline">O(log n)</code>).</li>
+          <li><code class="inline">treeifyBin</code> превращает узлы бина в <code class="inline">TreeNode</code> и вызывает <code class="inline">hd.treeify(tab)</code> для построения дерева.</li>
           <li><strong>UNTREEIFY_THRESHOLD = 6</strong> используется при split дерева во время <code class="inline">resize()</code>. При <code class="inline">remove()</code> OpenJDK может выполнить untreeify по форме дерева — в диапазоне 2–6 узлов; это не строгое проверяемое на каждом удалении условие «&le; 6».</li>
         </ul>
       </article>
@@ -1127,6 +1161,7 @@
       <article class="theory-card">
         <h3>4. Расширение resize() и отсутствие сжатия</h3>
         <p>Когда <code class="inline">size &gt; threshold</code>, создается новый массив вдвое больше (<code class="inline">capacity &lt;&lt; 1</code>), а узлы перераспределяются между индексом <code class="inline">i</code> и <code class="inline">i + oldCapacity</code>.</p>
+        <p>При capacity 16 и loadFactor 0.75 threshold равен 12; 13-я вставка даёт <code class="inline">size = 13 &gt; 12</code> и запускает resize до 32 с threshold 24.</p>
         <p>Автоматического сжатия массива <code class="inline">table</code> при удалении элементов в <code class="inline">HashMap</code> нет.</p>
       </article>
 
@@ -1136,6 +1171,7 @@
           <li><strong>Контракт (Javadoc Java SE 8/25/26):</strong> допускаются <code class="inline">null</code>-ключ и <code class="inline">null</code>-значения; нет синхронизации; нет гарантий порядка; <code class="inline">get</code>/<code class="inline">put</code> — expected <code class="inline">O(1)</code> при хорошем распределении хэшей; обход — <code class="inline">O(capacity + size)</code>; итераторы fail-fast (best-effort); при сравнимых ключах <code class="inline">Comparable</code> может использоваться для разрешения коллизий.</li>
           <li><strong>Детали OpenJDK:</strong> поля <code class="inline">table[]</code>, узлы <code class="inline">Node</code>/<code class="inline">TreeNode</code>, константы <code class="inline">TREEIFY_THRESHOLD = 8</code>, <code class="inline">UNTREEIFY_THRESHOLD = 6</code>, <code class="inline">MIN_TREEIFY_CAPACITY = 64</code> и конкретный алгоритм дерева не являются гарантией <code class="inline">Map</code>/<code class="inline">HashMap</code> и могут отличаться в других реализациях JVM.</li>
           <li><strong>Версии:</strong> контракт API для Java 8, 25 и 26 согласован; <code class="inline">HashMap.newHashMap(int)</code> появился в Java 19 (<code class="inline">@since 19</code>).</li>
+          <li><strong>Сложность:</strong> классическая цепочная хеш-таблица — среднее <code class="inline">O(1)</code>, худшее <code class="inline">O(n)</code>; в OpenJDK поиск в tree-бине — <code class="inline">O(log n)</code> (деталь реализации), а полный обход — <code class="inline">O(n)</code>.</li>
         </ul>
       </article>
     </section>
@@ -1143,6 +1179,27 @@
     <!-- Примеры кода с локальной подсветкой -->
     <h2 class="section-title">Примеры использования на Java</h2>
     <section class="code-grid" id="codeGrid"></section>
+
+    <details class="learning" id="learning">
+      <summary>Учебные реализации: наивная хеш-таблица и вариант на ArrayList</summary>
+      <p class="learning-intro">
+        Две учебные версии показывают, откуда растёт HashMap. Это не реализации
+        <code class="inline">Map</code>: фиксированный размер, без resize, treeify и null-ключа.
+        В примерах исправлены типичные ошибки черновика: пропуск последнего узла
+        в <code class="inline">put</code>, обновление существующего ключа, возврат
+        <code class="inline">null</code> вместо исключения и отрицательный индекс
+        (<code class="inline">Math.floorMod</code>). Во второй версии
+        <code class="inline">record</code> заменён на <code class="inline">class</code>,
+        чтобы пример оставался Java 8+.
+      </p>
+      <ul>
+        <li><strong>put:</strong> вычислить хеш → найти бакет → вставить в список/дерево → при необходимости resize.</li>
+        <li><strong>get:</strong> вычислить хеш → найти бакет → сравнить ключи через <code class="inline">equals</code>; <code class="inline">containsKey</code> идёт тем же путём без возврата значения.</li>
+        <li><strong>resize:</strong> автоматически при <code class="inline">size &gt; threshold</code>; capacity удваивается, элементы перераспределяются.</li>
+        <li><strong>treeifyBin:</strong> при <code class="inline">capacity &lt; 64</code> сначала вызывает resize; иначе превращает узлы в <code class="inline">TreeNode</code> и вызывает <code class="inline">hd.treeify(tab)</code>.</li>
+      </ul>
+      <div class="code-grid" id="learningGrid"></div>
+    </details>
 
     <section class="sources" id="sources" aria-labelledby="sources-title">
       <h2 class="section-title" id="sources-title">Первоисточники и оговорки</h2>
@@ -1764,6 +1821,9 @@ public class BasicExample {
 
         Integer bob = scores.get("Bob"); // 82
         scores.remove("Bob");            // capacity таблицы не уменьшается
+        if (scores.containsKey("Alice")) {
+            System.out.println("Alice: " + scores.get("Alice"));
+        }
         System.out.println(bob + ", size=" + scores.size());
     }
 }`
@@ -1801,7 +1861,8 @@ public final class UserKey {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof UserKey other)) return false;
+        if (!(o instanceof UserKey)) return false;
+        UserKey other = (UserKey) o;
         return id == other.id && Objects.equals(role, other.role);
     }
 
@@ -1827,7 +1888,165 @@ public final class UserKey {
 
     @Override
     public boolean equals(Object o) {
-        return o instanceof BadKey other && this.name.equals(other.name);
+        if (!(o instanceof BadKey)) return false;
+        BadKey other = (BadKey) o;
+        return this.name.equals(other.name);
+    }
+}`
+        },
+        {
+          title: '5. Частотность слов: ключ — слово, значение — счётчик',
+          code: `import java.util.HashMap;
+import java.util.Map;
+
+public class WordFrequency {
+    public static void main(String[] args) {
+        String text = "java hash map java";
+        Map<String, Integer> freq = new HashMap<>();
+
+        for (String word : text.split(" ")) {
+            freq.merge(word.toLowerCase(), 1, Integer::sum);
+        }
+
+        for (Map.Entry<String, Integer> entry : freq.entrySet()) {
+            System.out.println(entry.getKey() + ": " + entry.getValue());
+        }
+    }
+}`
+        }
+      ];
+
+      const LEARNING_EXAMPLES = [
+        {
+          title: 'Учебная реализация 1: цепочки на узлах (SIZE = 10)',
+          code: `import java.util.Objects;
+
+public class SimpleHashTable {
+    private static final int SIZE = 10;
+    private final Entry[] table = new Entry[SIZE];
+    private int size;
+
+    static final class Entry {
+        final String key;
+        int value;
+        Entry next;
+
+        Entry(String key, int value) {
+            this.key = key;
+            this.value = value;
+        }
+    }
+
+    private int hash(String key) {
+        // Math.floorMod корректно обрабатывает отрицательный hashCode.
+        return Math.floorMod(key.hashCode(), SIZE);
+    }
+
+    public void put(String key, int value) {
+        int index = hash(key);
+        Entry current = table[index];
+
+        while (current != null) {
+            if (Objects.equals(current.key, key)) {
+                current.value = value;
+                return;
+            }
+            if (current.next == null) {
+                current.next = new Entry(key, value);
+                size++;
+                return;
+            }
+            current = current.next;
+        }
+
+        table[index] = new Entry(key, value);
+        size++;
+    }
+
+    public Integer get(String key) {
+        Entry current = table[hash(key)];
+        while (current != null) {
+            if (Objects.equals(current.key, key)) {
+                return current.value;
+            }
+            current = current.next;
+        }
+        return null;
+    }
+
+    public int size() {
+        return size;
+    }
+}`
+        },
+        {
+          title: 'Учебная реализация 2: бакеты на ArrayList',
+          code: `import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+public class SimpleHashMap {
+    private static final int BUCKET_COUNT = 10;
+
+    static final class KeyValue {
+        final String key;
+        final Integer value;
+
+        KeyValue(String key, Integer value) {
+            this.key = key;
+            this.value = value;
+        }
+
+        @Override
+        public String toString() {
+            return key + "=" + value;
+        }
+    }
+
+    private final List<List<KeyValue>> buckets = new ArrayList<>();
+
+    public SimpleHashMap() {
+        for (int i = 0; i < BUCKET_COUNT; i++) {
+            buckets.add(new ArrayList<>());
+        }
+    }
+
+    public int calculateHash(String key) {
+        int hash = 0;
+        for (char c : key.toCharArray()) {
+            hash += c;
+        }
+        return hash % buckets.size();
+    }
+
+    public void put(String key, Integer value) {
+        List<KeyValue> bucket = buckets.get(calculateHash(key));
+        for (int i = 0; i < bucket.size(); i++) {
+            if (Objects.equals(bucket.get(i).key, key)) {
+                bucket.set(i, new KeyValue(key, value));
+                return;
+            }
+        }
+        bucket.add(new KeyValue(key, value));
+    }
+
+    public Integer get(String key) {
+        List<KeyValue> bucket = buckets.get(calculateHash(key));
+        for (KeyValue item : bucket) {
+            if (Objects.equals(item.key, key)) {
+                return item.value;
+            }
+        }
+        return null;
+    }
+
+    public void debugPrint() {
+        System.out.println("Debug info:");
+        for (int i = 0; i < buckets.size(); i++) {
+            if (!buckets.get(i).isEmpty()) {
+                System.out.println("Index " + i + ": " + buckets.get(i));
+            }
+        }
     }
 }`
         }
@@ -1835,17 +2054,26 @@ public final class UserKey {
 
       function highlightJava(code) {
         const keywords = /\b(public|private|protected|static|final|class|interface|return|if|else|for|new|import|void|instanceof|true|false|null|int|long|boolean)\b/g;
-        const types = /\b(String|Integer|Object|Map|HashMap|Entry|Objects|UserKey|BadKey|BasicExample)\b/g;
-        const tokens = [];
+        const types = /\b(String|Integer|Object|Map|HashMap|Entry|Objects|List|ArrayList|KeyValue|SimpleHashTable|SimpleHashMap|WordFrequency|StringBuilder|UserKey|BadKey|BasicExample)\b/g;
+        const tokenStore = [];
+        const token = html => {
+          const id = tokenStore.length;
+          tokenStore.push(html);
+          return '\uE000' + String.fromCharCode(0xE000 + id) + '\uE001';
+        };
 
-        let out = escapeHtml(code);
-        out = out.replace(/(\/\/[^\n]*)/g, m => { tokens.push(`<span class="tok-cmt">${m}</span>`); return `\u0000${tokens.length - 1}\u0000`; });
-        out = out.replace(/(&quot;[^&]*&quot;|"[^"]*")/g, m => { tokens.push(`<span class="tok-str">${m}</span>`); return `\u0000${tokens.length - 1}\u0000`; });
-        out = out.replace(/(@[A-Za-z_][A-Za-z0-9_]*)/g, '<span class="tok-ann">$1</span>');
-        out = out.replace(keywords, '<span class="tok-kw">$1</span>');
-        out = out.replace(types, '<span class="tok-type">$1</span>');
-        out = out.replace(/\b(\d+)\b/g, '<span class="tok-num">$1</span>');
-        out = out.replace(/\u0000(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
+        // Сначала прячем строки и комментарии, чтобы подсветка не трогала их содержимое.
+        let out = code.replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, m => {
+          const cls = m.startsWith('"') ? 'tok-str' : 'tok-cmt';
+          return token(`<span class="${cls}">${escapeHtml(m)}</span>`);
+        });
+
+        out = escapeHtml(out);
+        out = out.replace(/@[A-Za-z_][A-Za-z0-9_]*/g, m => token(`<span class="tok-ann">${m}</span>`));
+        out = out.replace(keywords, m => token(`<span class="tok-kw">${m}</span>`));
+        out = out.replace(types, m => token(`<span class="tok-type">${m}</span>`));
+        out = out.replace(/\b\d+\b/g, m => token(`<span class="tok-num">${m}</span>`));
+        out = out.replace(/\uE000([\uE000-\uF8FF])\uE001/g, (_, ch) => tokenStore[ch.charCodeAt(0) - 0xE000]);
         return out;
       }
 
@@ -1865,6 +2093,41 @@ public final class UserKey {
           btn.addEventListener('click', () => {
             const idx = Number(btn.getAttribute('data-copy-idx'));
             const text = CODE_EXAMPLES[idx].code;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              document.execCommand('copy');
+              const orig = btn.textContent;
+              btn.textContent = 'Скопировано!';
+              setTimeout(() => btn.textContent = orig, 1400);
+            } finally {
+              document.body.removeChild(ta);
+            }
+          });
+        });
+      }
+
+      function renderLearningExamples() {
+        const grid = document.getElementById('learningGrid');
+        if (!grid) return;
+        grid.innerHTML = LEARNING_EXAMPLES.map((ex, i) => `
+          <div class="code-card">
+            <div class="code-head">
+              <span>${escapeHtml(ex.title)}</span>
+              <button class="copy-btn" data-learning-idx="${i}">Копировать</button>
+            </div>
+            <pre class="java-code">${highlightJava(ex.code)}</pre>
+          </div>
+        `).join('');
+
+        grid.querySelectorAll('.copy-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-learning-idx'));
+            const text = LEARNING_EXAMPLES[idx].code;
             const ta = document.createElement('textarea');
             ta.value = text;
             ta.style.position = 'fixed';
@@ -1944,16 +2207,30 @@ public final class UserKey {
 
       // Инициализация
       renderCodeExamples();
+      renderLearningExamples();
       newEmptyMap(false);
 
       // Сюжет: пошаговое введение в HashMap
       const STORY_POINTS = [
+        {
+          nav: 'Идея',
+          title: 'Хеш-таблица: маппинг → хеш → дерево',
+          body: `
+            <p>Хеш-таблица — это реализация ассоциативного массива: доступ к значению по ключу. В Java эту идею задаёт <code class="inline">Map</code>, а <code class="inline">HashMap</code> — одна из реализаций. Классическая хеш-таблица не сохраняет порядок и даёт среднее <code class="inline">O(1)</code>; при массовых коллизиях классическая цепочная версия деградирует до <code class="inline">O(n)</code>.</p>
+            <p>Три уровня решения: <strong>маппинг</strong> (массив и индекс), <strong>хеширование</strong> (много ключей в ограниченный массив бакетов) и <strong>деревья</strong> (порядок внутри переполненного бакета). Массивы в Java индексируются числами, поэтому хеш-функция превращает ключ в число; она должна распределять ключи по бакетам равномерно, иначе коллизии съедают выигрыш. В OpenJDK 8+ бин при разрастании превращается в дерево, поэтому поиск в таком бине — <code class="inline">O(log n)</code>; это деталь реализации, а не гарантия Javadoc.</p>
+            <div class="story-note"><strong>Аналогия с чаем.</strong> Продавец не перебирает весь магазин, а идёт к нужному ящику. Если ящиков меньше, чем сортов, несколько сортов попадают в один ящик — это коллизия. Внутри ящика нужен порядок: список или дерево. Без хеширования пришлось бы держать отдельный ящик под каждый возможный сорт — огромный массив с пустыми ячейками.</div>
+            <div class="story-note"><strong>Частая путаница.</strong> <code class="inline">O(log n)</code> — это стоимость поиска в дереве; полный обход дерева всё ещё <code class="inline">O(n)</code>. Массив в <code class="inline">HashMap</code> быстр по индексу, но для перечисления ключей нужен обход таблицы / <code class="inline">entrySet</code>.</div>
+            <p>Типичные задачи: быстрый доступ и проверка наличия (<code class="inline">get</code>, <code class="inline">containsKey</code>) и накопление статистики по ключу — например, частотность слов в тексте.</p>
+          `,
+          action: { label: 'К песочнице', focus: '#sandbox' }
+        },
         {
           nav: 'Контракт',
           title: 'Контракт: что обещает HashMap',
           body: `
             <p><code class="inline">HashMap</code> — реализация <code class="inline">Map</code>. Javadoc Java SE 8/25/26 гарантирует: допускаются <code class="inline">null</code>-ключ и <code class="inline">null</code>-значения; синхронизации нет; порядок не гарантируется; <code class="inline">get</code>/<code class="inline">put</code> — expected <code class="inline">O(1)</code> при хорошем распределении хэшей; обход — <code class="inline">O(capacity + size)</code>; итераторы fail-fast.</p>
             <p>Конструкторы по умолчанию используют initial capacity 16 и load factor 0.75. Когда число записей превышает <code class="inline">capacity * loadFactor</code>, выполняется rehash.</p>
+            <p><code class="inline">containsKey</code> идёт тем же путём, что и <code class="inline">get</code>, но не возвращает значение.</p>
             <div class="story-note">Всё, что ниже про <code class="inline">table[]</code>, <code class="inline">Node</code>/<code class="inline">TreeNode</code>, пороги 8/6/64 и красно-чёрное дерево, — детали реализации OpenJDK. Это не часть Javadoc-контракта.</div>
           `,
           action: { label: 'К песочнице', focus: '#sandbox' }
@@ -2006,7 +2283,7 @@ public final class UserKey {
           nav: 'Treeify',
           title: 'Treeify: список → красно-чёрное дерево',
           body: `
-            <p>Порог <code class="inline">TREEIFY_THRESHOLD = 8</code> означает: когда в бине уже 8 узлов и добавляется следующий, 9-й, OpenJDK вызывает <code class="inline">treeifyBin</code>. Если <code class="inline">table.length &lt; 64</code> (<code class="inline">MIN_TREEIFY_CAPACITY</code>), сначала выполняется resize; если capacity ≥ 64, бин становится красно-чёрным деревом <code class="inline">TreeNode</code>.</p>
+            <p>Порог <code class="inline">TREEIFY_THRESHOLD = 8</code> означает: когда в бине уже 8 узлов и добавляется следующий, 9-й, OpenJDK вызывает <code class="inline">treeifyBin</code>. Если <code class="inline">table.length &lt; 64</code> (<code class="inline">MIN_TREEIFY_CAPACITY</code>), сначала выполняется resize; если capacity ≥ 64, <code class="inline">treeifyBin</code> превращает узлы в <code class="inline">TreeNode</code> и вызывает <code class="inline">hd.treeify(tab)</code>.</p>
             <p>Это деталь OpenJDK, а не гарантия <code class="inline">Map</code>.</p>
           `,
           action: {
@@ -2032,7 +2309,7 @@ public final class UserKey {
           nav: 'Resize',
           title: 'Resize: capacity, threshold и rehash',
           body: `
-            <p>Javadoc: когда количество записей превышает <code class="inline">capacity * loadFactor</code>, таблица перестраивается примерно с удвоением capacity. В OpenJDK <code class="inline">capacity &lt;&lt;= 1</code>, <code class="inline">threshold = capacity * 0.75</code>, узлы перераспределяются. Автоматического сжатия при удалении нет.</p>
+            <p>Javadoc: когда количество записей превышает <code class="inline">capacity * loadFactor</code>, таблица перестраивается примерно с удвоением capacity. В OpenJDK это происходит автоматически: <code class="inline">capacity &lt;&lt;= 1</code>, <code class="inline">threshold = capacity * 0.75</code>, узлы перераспределяются. Например, при capacity 16 и loadFactor 0.75 threshold равен 12; 13-я вставка делает <code class="inline">size = 13 &gt; 12</code> и запускает resize до 32 с threshold 24. Автоматического сжатия при удалении нет.</p>
             <p>Метод <code class="inline">HashMap.newHashMap(int)</code> (Java 19+) помогает заранее рассчитать ёмкость.</p>
           `,
           action: {
@@ -2061,10 +2338,10 @@ public final class UserKey {
         },
         {
           nav: 'Java-код',
-          title: 'Java-примеры',
+          title: 'Java-примеры и учебные реализации',
           body: `
-            <p>В конце — четыре Java-примера: базовые операции и ленивая аллокация, <code class="inline">newHashMap</code> (Java 19+), корректный ключ с <code class="inline">equals/hashCode</code> и искусственная коллизия.</p>
-            <p>Код можно копировать; подсветка локальная.</p>
+            <p>В конце — пять Java-примеров: базовые операции и ленивая аллокация, <code class="inline">newHashMap</code> (Java 19+), корректный ключ с <code class="inline">equals/hashCode</code>, искусственная коллизия и частотность слов.</p>
+            <p>Ниже, в свёрнутом блоке, — две учебные реализации наивной хеш-таблицы. Код можно копировать; подсветка локальная.</p>
           `,
           action: { label: 'Открыть Java-примеры', focus: '#codeGrid' }
         }
