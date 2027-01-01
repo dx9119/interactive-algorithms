@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>java.util.HashMap (Java 8+ / 25 / 26) — Интерактивная визуализация</title>
+  <meta name="description" content="Интерактивная визуализация java.util.HashMap: бакеты table[], коллизии, treeify/untreeify, resize, null-ключ и Java-код.">
+  <meta property="og:title" content="java.util.HashMap (Java 8+ / 25 / 26) — Интерактивная визуализация">
+  <meta property="og:description" content="Интерактивная визуализация java.util.HashMap: бакеты table[], коллизии, treeify/untreeify, resize, null-ключ и Java-код.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta name="theme-color" content="#0b0e14">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/fonts.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <style>
+    :root {
+      --bg-elev: var(--surface);
+      --bg-card: var(--surface-2);
+      --bg-input: var(--bg);
+      --border-strong: var(--border);
+      --text-muted: var(--muted);
+      --text-dim: color-mix(in srgb, var(--muted) 70%, var(--bg));
+
+      --accent-blue: var(--accent);
+      --accent-cyan: var(--accent-2);
+      --accent-green: #3fb950;
+      --accent-amber: #d29922;
+      --accent-red: #f85149;
+      --accent-purple: #bc8cff;
+      --accent-null: var(--border);
+
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 20px;
+      background: linear-gradient(135deg, var(--surface) 0%, var(--bg) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-muted);
+    }
+
+    .badge.blue { color: var(--accent-blue); border-color: rgba(59,130,246,.35); background: rgba(59,130,246,.08); }
+    .badge.amber { color: var(--accent-amber); border-color: rgba(210,153,34,.35); background: rgba(210,153,34,.08); }
+    .badge.red { color: var(--accent-red); border-color: rgba(248,81,73,.35); background: rgba(248,81,73,.08); }
+    .badge.green { color: var(--accent-green); border-color: rgba(63,185,80,.35); background: rgba(63,185,80,.08); }
+
+    /* Stats bar */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: border-color 0.25s ease, transform 0.2s ease;
+    }
+
+    .stat-card.flash {
+      border-color: var(--accent-amber);
+      box-shadow: 0 0 0 2px rgba(210,153,34,.2);
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-hint {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+
+    /* Controls */
+    .panel {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 140px;
+      flex: 1 1 160px;
+      max-width: 240px;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    input[type="text"] {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      transition: transform 0.08s ease, border-color 0.2s, background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover { border-color: var(--border-strong); background: var(--surface-2); }
+    button:active { transform: translateY(1px); }
+
+    button.primary {
+      background: rgba(59, 130, 246, 0.16);
+      border-color: rgba(59, 130, 246, 0.5);
+      color: #a5d0ff;
+    }
+    button.primary:hover { background: rgba(59, 130, 246, 0.24); }
+
+    button.success {
+      background: rgba(63, 185, 80, 0.14);
+      border-color: rgba(63, 185, 80, 0.45);
+      color: #7ee787;
+    }
+    button.success:hover { background: rgba(63, 185, 80, 0.22); }
+
+    button.danger {
+      background: rgba(248, 81, 73, 0.12);
+      border-color: rgba(248, 81, 73, 0.42);
+      color: #ffa198;
+    }
+    button.danger:hover { background: rgba(248, 81, 73, 0.22); }
+
+    button.amber {
+      background: rgba(210, 153, 34, 0.12);
+      border-color: rgba(210, 153, 34, 0.45);
+      color: #e3b341;
+    }
+    button.amber:hover { background: rgba(210, 153, 34, 0.2); }
+
+    button.purple {
+      background: rgba(188, 140, 255, 0.12);
+      border-color: rgba(188, 140, 255, 0.45);
+      color: #d2a8ff;
+    }
+    button.purple:hover { background: rgba(188, 140, 255, 0.2); }
+
+    .scenarios-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .scenarios-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    /* Pipeline Inspector */
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 980px) {
+      .inspector-grid { grid-template-columns: 1fr; }
+    }
+
+    .pipeline-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    .pipeline-title {
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent-cyan);
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .step-line {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(36, 45, 61, 0.7);
+    }
+    .step-line:last-child { border-bottom: none; }
+    .step-k { color: var(--text-muted); }
+    .step-v { color: var(--text); word-break: break-all; text-align: right; }
+    .step-v.hi-blue { color: var(--accent-blue); font-weight: 700; }
+    .step-v.hi-green { color: var(--accent-green); font-weight: 700; }
+    .step-v.hi-amber { color: var(--accent-amber); font-weight: 700; }
+
+    .log-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      max-height: 185px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .log-entry {
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(36, 45, 61, 0.45);
+      color: var(--text-muted);
+    }
+    .log-entry:first-child { color: var(--text); }
+    .log-entry .tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .tag-put { background: rgba(59,130,246,.18); color: var(--accent-blue); }
+    .tag-get { background: rgba(63,185,80,.18); color: var(--accent-green); }
+    .tag-rm { background: rgba(248,81,73,.18); color: var(--accent-red); }
+    .tag-resize { background: rgba(210,153,34,.22); color: var(--accent-amber); }
+    .tag-tree { background: rgba(188,140,255,.2); color: var(--accent-purple); }
+    .tag-info { background: rgba(148,163,184,.22); color: var(--text-muted); }
+
+    /* Visualizer Stage: Table (References) + Heap (Objects) + Dynamic SVG Arrows */
+    .stage-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .memory-stage-wrap {
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .memory-stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 64px;
+      min-width: 820px;
+      padding: 16px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(59,130,246,0.04), transparent 40%),
+        var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .memory-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .zone-title {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .zone-sub {
+      font-weight: 400;
+      text-transform: none;
+      color: var(--text-dim);
+      font-size: 0.72rem;
+    }
+
+    .table-col, .heap-col {
+      position: relative;
+      z-index: 2;
+    }
+
+    .bucket-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bucket-slot {
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+    }
+
+    .bucket-slot.has-data { border-color: rgba(59, 130, 246, 0.35); }
+    .bucket-slot.has-collision { border-color: rgba(210, 153, 34, 0.45); }
+    .bucket-slot.has-tree { border-color: rgba(188, 140, 255, 0.55); }
+    .bucket-slot.active {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+    }
+
+    .b-idx { color: var(--text-dim); font-weight: 700; }
+    .b-ptr { color: var(--accent-null); }
+    .b-ptr.non-null { color: var(--accent-cyan); font-weight: 700; }
+    .b-meta { font-size: 0.68rem; color: var(--text-dim); padding: 1px 6px; border-radius: 4px; background: var(--bg-input); }
+    .b-meta.list { color: var(--accent-amber); }
+    .b-meta.tree { color: var(--accent-purple); }
+
+    .heap-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .heap-empty-hint {
+      padding: 28px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.9rem;
+    }
+
+    .heap-bucket-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: rgba(17, 22, 31, 0.85);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      min-height: 54px;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .heap-bucket-row.active {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    .heap-row-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      writing-mode: horizontal-tb;
+      min-width: 62px;
+      flex-shrink: 0;
+      padding-top: 4px;
+    }
+
+    .node-chain {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .node-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      min-width: 148px;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .node-card.collision { border-color: rgba(210, 153, 34, 0.55); }
+    .node-card.active {
+      border-color: var(--accent-green);
+      box-shadow: 0 0 0 2px rgba(63, 185, 80, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .node-addr {
+      font-size: 0.65rem;
+      color: var(--accent-cyan);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 2px;
+    }
+
+    .node-fields {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 1px 8px;
+      color: var(--text-muted);
+    }
+    .node-fields .v { color: var(--text); font-weight: 600; word-break: break-all; }
+    .node-fields .v.next { color: var(--accent-amber); font-weight: 400; }
+    .node-fields .v.null { color: var(--accent-null); font-weight: 400; }
+
+    .chain-arrow {
+      color: var(--accent-amber);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 1rem;
+      user-select: none;
+    }
+
+    /* Red-Black Tree visualization */
+    .rbtree-wrap {
+      flex: 1;
+      overflow-x: auto;
+    }
+
+    .rbtree-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(188, 140, 255, 0.15);
+      border: 1px solid rgba(188, 140, 255, 0.45);
+      color: var(--accent-purple);
+      margin-bottom: 6px;
+    }
+
+    /* Theory & Code sections */
+    .section-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin: 26px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .theory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+
+    .theory-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .theory-card h3 {
+      margin: 0 0 8px;
+      font-size: 0.98rem;
+      color: var(--accent-blue);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theory-card p, .theory-card li {
+      font-size: 0.87rem;
+      color: var(--text-muted);
+      margin: 0 0 8px;
+    }
+
+    .theory-card ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    code.inline {
+      font-family: var(--font-mono);
+      font-size: 0.82em;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--accent-cyan);
+    }
+
+    /* Code Blocks with local Java syntax highlighting */
+    .code-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .code-grid { grid-template-columns: 1fr; }
+    }
+
+    .code-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .copy-btn {
+      font-size: 0.74rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    pre.java-code {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg-input);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: #d6dde6;
+    }
+
+    /* Custom Java syntax colors */
+    .tok-kw { color: #ff7b72; font-weight: 600; }
+    .tok-type { color: #79c0ff; }
+    .tok-str { color: #a5d6ff; }
+    .tok-num { color: #f2cc60; }
+    .tok-cmt { color: #64748b; font-style: italic; }
+    .tok-ann { color: #d2a8ff; }
+    .tok-fn { color: #d2a8ff; }
+  </style>
+</head>
+<body>
+  <a class="site-back" href="index.html" aria-label="Вернуться в каталог">← Каталог</a>
+
+  <div class="container">
+    <header>
+      <div class="title-wrap">
+        <div class="logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="3" width="6" height="4" rx="1" stroke="#3b82f6" stroke-width="1.8"/>
+            <rect x="2" y="10" width="6" height="4" rx="1" stroke="#d29922" stroke-width="1.8"/>
+            <rect x="2" y="17" width="6" height="4" rx="1" stroke="#bc8cff" stroke-width="1.8"/>
+            <path d="M8 5H13M8 12H13M8 19H13" stroke="#38bdf8" stroke-width="1.6"/>
+            <rect x="13" y="3" width="9" height="4" rx="1" fill="#161c28" stroke="#3b82f6" stroke-width="1.6"/>
+            <rect x="13" y="10" width="9" height="4" rx="1" fill="#161c28" stroke="#d29922" stroke-width="1.6"/>
+            <circle cx="17.5" cy="19" r="2.2" fill="#f85149"/>
+          </svg>
+        </div>
+        <div>
+          <h1>java.util.HashMap&lt;K, V&gt; — Java 8+ / 25 / 26</h1>
+          <p class="subtitle">Бакеты <code class="inline">table[]</code> как массив ссылок на объекты <code class="inline">Node</code> / <code class="inline">TreeNode</code> в куче (Heap)</p>
+        </div>
+      </div>
+      <div class="badge-row">
+        <span class="badge blue">DEFAULT_CAPACITY = 16</span>
+        <span class="badge amber">TREEIFY_THRESHOLD = 8</span>
+        <span class="badge red">UNTREEIFY_THRESHOLD = 6</span>
+        <span class="badge green">LOAD_FACTOR = 0.75</span>
+      </div>
+    </header>
+
+    <!-- Основные поля класса HashMap -->
+    <section class="stats-grid" aria-label="Поля класса HashMap">
+      <div class="stat-card" id="card-capacity">
+        <span class="stat-label">table.length (capacity)</span>
+        <span class="stat-value" id="stat-capacity">16</span>
+        <span class="stat-hint" id="stat-capacity-hint">степень двойки (0 до 1-го put)</span>
+      </div>
+      <div class="stat-card" id="card-size">
+        <span class="stat-label">size</span>
+        <span class="stat-value" id="stat-size">0</span>
+        <span class="stat-hint">кол-во пар ключ-значение</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">loadFactor</span>
+        <span class="stat-value">0.75</span>
+        <span class="stat-hint">порог заполнения</span>
+      </div>
+      <div class="stat-card" id="card-threshold">
+        <span class="stat-label">threshold</span>
+        <span class="stat-value" id="stat-threshold">12</span>
+        <span class="stat-hint">0 до аллокации, далее capacity * loadFactor</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">TREEIFY_THRESHOLD</span>
+        <span class="stat-value">8</span>
+        <span class="stat-hint">переход в TreeNode</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">MIN_TREEIFY_CAPACITY</span>
+        <span class="stat-value">64</span>
+        <span class="stat-hint">иначе сначала resize()</span>
+      </div>
+    </section>
+
+    <!-- Панель управления -->
+    <section class="panel">
+      <div class="controls-row">
+        <div class="field">
+          <label for="keyInput">Ключ (String или null)</label>
+          <input id="keyInput" type="text" placeholder="например: Java или null" value="Java">
+        </div>
+        <div class="field">
+          <label for="valInput">Значение (String)</label>
+          <input id="valInput" type="text" placeholder="например: 21" value="21">
+        </div>
+        <div class="btn-group">
+          <button class="primary" id="btnPut">put(key, value)</button>
+          <button class="success" id="btnGet">get(key)</button>
+          <button class="danger" id="btnRemove">remove(key)</button>
+          <button id="btnPutNull">put(null, val)</button>
+          <button id="btnClear">clear()</button>
+          <button id="btnNewEmpty">Создать пустой HashMap</button>
+        </div>
+      </div>
+
+      <div class="scenarios-row">
+        <span class="scenarios-label">Быстрые сценарии:</span>
+        <button class="amber" id="btnDemoCollision">Демо коллизии (LinkedList)</button>
+        <button class="purple" id="btnDemoTree">Демо дерева (TreeNode &ge; 8)</button>
+        <button class="danger" id="btnDemoUntreeify">Демо untreeify (&le; 6)</button>
+        <button class="primary" id="btnDemoResize">Демо resize()</button>
+      </div>
+    </section>
+
+    <!-- Инспектор хэша + Журнал операций -->
+    <section class="panel inspector-grid">
+      <div class="pipeline-box">
+        <div class="pipeline-title">
+          <span>Инспектор вычисления индекса бакета</span>
+          <span id="inspector-op" style="color:var(--text-dim); font-weight:400;">ожидание операции</span>
+        </div>
+        <div class="step-line">
+          <span class="step-k">1. key.hashCode()</span>
+          <span class="step-v" id="ins-hashcode">—</span>
+        </div>
+        <div class="step-line">
+          <span class="step-k">2. hash = h ^ (h &gt;&gt;&gt; 16)</span>
+          <span class="step-v hi-blue" id="ins-hash">—</span>
+        </div>
+        <div class="step-line">
+          <span class="step-k">3. (table.length - 1) в двоичном</span>
+          <span class="step-v" id="ins-mask">—</span>
+        </div>
+        <div class="step-line">
+          <span class="step-k">4. hash (младшие биты)</span>
+          <span class="step-v" id="ins-hash-bin">—</span>
+        </div>
+        <div class="step-line">
+          <span class="step-k">5. index = (n - 1) &amp; hash</span>
+          <span class="step-v hi-green" id="ins-index">—</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="pipeline-title" style="margin-bottom:8px;">
+          <span>Журнал операций</span>
+          <span style="font-size:0.74rem; color:var(--text-dim); font-weight:400;">последние сверху</span>
+        </div>
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </section>
+
+    <!-- Визуализация памяти: table[] -> Heap -->
+    <section class="panel">
+      <div class="stage-header">
+        <div>
+          <strong style="font-size:1rem;">Визуализация памяти JVM: массив ссылок <code class="inline">table</code> &rarr; объекты в <code class="inline">Heap</code></strong>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
+            Бакеты — это лишь ячейки массива, хранящие <em>указатель</em> (<code class="inline">@0x...</code> или <code class="inline">null</code>), а не сами данные.
+          </div>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:var(--accent-blue)"></span>Node (одиночный)</span>
+          <span class="legend-item"><span class="dot" style="background:var(--accent-amber)"></span>LinkedList (коллизия)</span>
+          <span class="legend-item"><span class="dot" style="background:var(--accent-purple)"></span>TreeNode (RB-Tree)</span>
+          <span class="legend-item"><span class="dot" style="background:var(--accent-null)"></span>null</span>
+        </div>
+      </div>
+
+      <div class="memory-stage-wrap">
+        <div class="memory-stage" id="memoryStage">
+          <svg class="memory-svg" id="memorySvg" aria-hidden="true"></svg>
+
+          <div class="table-col">
+            <div class="zone-title">
+              <span>Node&lt;K,V&gt;[] table</span>
+              <span class="zone-sub">массив ссылок</span>
+            </div>
+            <div class="bucket-list" id="bucketList"></div>
+          </div>
+
+          <div class="heap-col">
+            <div class="zone-title">
+              <span>Heap Memory (Куча)</span>
+              <span class="zone-sub">реальные объекты Node / TreeNode</span>
+            </div>
+            <div class="heap-rows" id="heapRows"></div>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:0.78rem; color:var(--text-muted); margin-top:8px;">
+        Примечание: при <code class="inline">remove()</code> (и даже <code class="inline">clear()</code>) массив <code class="inline">table</code> не уменьшает свою емкость (<code class="inline">capacity</code>) автоматически.
+      </div>
+    </section>
+
+    <!-- Теория -->
+    <h2 class="section-title">Как устроен HashMap внутри</h2>
+    <section class="theory-grid">
+      <article class="theory-card">
+        <h3>1. Ленивая инициализация и массив ссылок</h3>
+        <p>При вызове <code class="inline">new HashMap&lt;&gt;()</code> массив <code class="inline">Node&lt;K,V&gt;[] table</code> равен <code class="inline">null</code> (<code class="inline">capacity = 0</code>, <code class="inline">threshold = 0</code>).</p>
+        <p>Аллокация массива на 16 ячеек и расчет <code class="inline">threshold = 12</code> происходят только при первом <code class="inline">put()</code>. Каждая ячейка хранит ссылку на <code class="inline">Node</code> или <code class="inline">TreeNode</code> в куче.</p>
+      </article>
+
+      <article class="theory-card">
+        <h3>2. Вычисление хэша и null-ключ</h3>
+        <p>Для <code class="inline">key == null</code> метод <code class="inline">hash(key)</code> всегда возвращает <code class="inline">0</code>, поэтому запись попадает в бакет <code class="inline">[0]</code>.</p>
+        <p>Для остальных ключей выполняется <code class="inline">h ^ (h &gt;&gt;&gt; 16)</code> и побитовое «И»: <code class="inline">(table.length - 1) &amp; hash</code>.</p>
+      </article>
+
+      <article class="theory-card">
+        <h3>3. Коллизии, treeifyBin() и untreeify()</h3>
+        <ul>
+          <li>При совпадении индексов узлы связываются в односвязный список через <code class="inline">next</code>.</li>
+          <li>При достижении <strong>TREEIFY_THRESHOLD = 8</strong>: если <code class="inline">table.length &lt; 64</code>, выполняется <code class="inline">resize()</code>; если <code class="inline">table.length &ge; 64</code> — список перестраивается в красно-черное дерево (<code class="inline">TreeNode</code>, <code class="inline">O(log n)</code>).</li>
+          <li>При <code class="inline">remove()</code>, если узлов в дереве становится <strong>&le; 6</strong> (<code class="inline">UNTREEIFY_THRESHOLD</code>), выполняется <code class="inline">untreeify()</code> обратно в связный список.</li>
+        </ul>
+      </article>
+
+      <article class="theory-card">
+        <h3>4. Расширение resize() и отсутствие сжатия</h3>
+        <p>Когда <code class="inline">size &gt; threshold</code>, создается новый массив вдвое больше (<code class="inline">capacity &lt;&lt; 1</code>), а узлы перераспределяются между индексом <code class="inline">i</code> и <code class="inline">i + oldCapacity</code>.</p>
+        <p>Автоматического сжатия массива <code class="inline">table</code> при удалении элементов в <code class="inline">HashMap</code> нет.</p>
+      </article>
+
+      <article class="theory-card">
+        <h3>5. Контракт Javadoc vs детали OpenJDK</h3>
+        <ul>
+          <li><strong>Контракт (Javadoc):</strong> допуск <code class="inline">null</code>-ключа и <code class="inline">null</code>-значений; отсутствие синхронизации; fail-fast итераторы; амортизированная сложность <code class="inline">O(1)</code> при хорошем распределении хэшей.</li>
+          <li><strong>Детали OpenJDK:</strong> константы <code class="inline">TREEIFY_THRESHOLD = 8</code>, <code class="inline">UNTREEIFY_THRESHOLD = 6</code>, <code class="inline">MIN_TREEIFY_CAPACITY = 64</code> и конкретный вид узла <code class="inline">TreeNode</code> не являются гарантией спецификации <code class="inline">Map</code>/<code class="inline">HashMap</code> и могут отличаться в других реализациях JVM.</li>
+        </ul>
+      </article>
+    </section>
+
+    <!-- Примеры кода с локальной подсветкой -->
+    <h2 class="section-title">Примеры использования на Java</h2>
+    <section class="code-grid" id="codeGrid"></section>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const LOAD_FACTOR = 0.75;
+      const TREEIFY_THRESHOLD = 8;
+      const UNTREEIFY_THRESHOLD = 6;
+      const MIN_TREEIFY_CAPACITY = 64;
+
+      // Эмуляция String.hashCode() в Java (32-битный signed int)
+      function javaStringHashCode(str) {
+        let h = 0;
+        for (let i = 0; i < str.length; i++) {
+          h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;
+        }
+        return h;
+      }
+
+      // Перемешивание битов HashMap.hash(Object key)
+      function hashSpread(h) {
+        return (h ^ (h >>> 16)) | 0;
+      }
+
+      function toBin(num, bits) {
+        return (num >>> 0).toString(2).padStart(bits, '0').slice(-bits);
+      }
+
+      function hexAddr(counter) {
+        return '@0x' + (0x100 + counter * 13).toString(16).toUpperCase();
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      // Простое красно-черное дерево (вставка по ключу с балансировкой для визуализации)
+      function buildRBTreeFromNodes(nodes) {
+        const RED = true, BLACK = false;
+        let root = null;
+
+        function isRed(n) { return n !== null && n.color === RED; }
+        function rotateLeft(h) {
+          const x = h.right;
+          h.right = x.left;
+          x.left = h;
+          x.color = h.color;
+          h.color = RED;
+          return x;
+        }
+        function rotateRight(h) {
+          const x = h.left;
+          h.left = x.right;
+          x.right = h;
+          x.color = h.color;
+          h.color = RED;
+          return x;
+        }
+        function flipColors(h) {
+          h.color = RED;
+          if (h.left) h.left.color = BLACK;
+          if (h.right) h.right.color = BLACK;
+        }
+        function insert(h, data) {
+          if (h === null) {
+            return { data, color: RED, left: null, right: null };
+          }
+          if (data.key < h.data.key) h.left = insert(h.left, data);
+          else if (data.key > h.data.key) h.right = insert(h.right, data);
+          else h.data = data;
+
+          if (isRed(h.right) && !isRed(h.left)) h = rotateLeft(h);
+          if (isRed(h.left) && isRed(h.left.left)) h = rotateRight(h);
+          if (isRed(h.left) && isRed(h.right)) flipColors(h);
+          return h;
+        }
+
+        for (const n of nodes) {
+          root = insert(root, n);
+          root.color = BLACK;
+        }
+        return root;
+      }
+
+      // Состояние HashMap
+      const state = {
+        initialized: false,
+        capacity: 0,
+        threshold: 0,
+        size: 0,
+        addrCounter: 1,
+        table: [],
+        activeBucket: -1,
+        activeKey: null,
+        logs: []
+      };
+
+      function getThreshold() {
+        return state.initialized ? state.threshold : 0;
+      }
+
+      function addLog(tag, cls, message) {
+        const time = new Date().toLocaleTimeString('ru-RU', { hour12: false });
+        state.logs.unshift({ time, tag, cls, message });
+        if (state.logs.length > 40) state.logs.pop();
+        renderLogs();
+      }
+
+      function updateInspector(opName, key, customHashCode = null) {
+        const isNullKey = key === null;
+        if (isNullKey) {
+          document.getElementById('inspector-op').textContent = `${opName}(null)`;
+          document.getElementById('ins-hashcode').textContent = `— (null не имеет hashCode())`;
+          document.getElementById('ins-hash').textContent = `0`;
+          if (!state.initialized) {
+            document.getElementById('ins-mask').textContent = `table == null (будет выделено 16 при put)`;
+            document.getElementById('ins-hash-bin').textContent = `0000`;
+            document.getElementById('ins-index').textContent = `bucket[0]`;
+          } else {
+            const mask = state.capacity - 1;
+            const bits = Math.max(4, Math.min(8, Math.log2(state.capacity)));
+            document.getElementById('ins-mask').textContent = `${mask}  →  ${toBin(mask, bits)}`;
+            document.getElementById('ins-hash-bin').textContent = `${toBin(0, bits)}`;
+            document.getElementById('ins-index').textContent = `bucket[0]`;
+          }
+          return { h0: 0, h: 0, idx: 0 };
+        }
+
+        const h0 = customHashCode !== null ? customHashCode : javaStringHashCode(key);
+        const h = hashSpread(h0);
+        if (!state.initialized) {
+          document.getElementById('inspector-op').textContent = `${opName}("${key}")`;
+          document.getElementById('ins-hashcode').textContent = `${h0}`;
+          document.getElementById('ins-hash').textContent = `${h} (0x${(h >>> 0).toString(16).toUpperCase()})`;
+          document.getElementById('ins-mask').textContent = `table == null (capacity = 0)`;
+          document.getElementById('ins-hash-bin').textContent = `—`;
+          document.getElementById('ins-index').textContent = `аллокация при put()`;
+          return { h0, h, idx: -1 };
+        }
+
+        const mask = state.capacity - 1;
+        const idx = h & mask;
+        const bits = Math.max(4, Math.min(8, Math.log2(state.capacity)));
+
+        document.getElementById('inspector-op').textContent = `${opName}("${key}")`;
+        document.getElementById('ins-hashcode').textContent = `${h0}`;
+        document.getElementById('ins-hash').textContent = `${h} (0x${(h >>> 0).toString(16).toUpperCase()})`;
+        document.getElementById('ins-mask').textContent = `${mask}  →  ${toBin(mask, bits)}`;
+        document.getElementById('ins-hash-bin').textContent = `${toBin(h, bits)}`;
+        document.getElementById('ins-index').textContent = `bucket[${idx}]`;
+        return { h0, h, idx };
+      }
+
+      function normalizeInputKey(raw) {
+        const trimmed = String(raw).trim();
+        if (trimmed === 'null') return null;
+        return trimmed;
+      }
+
+      function formatKeyLabel(k) {
+        return k === null ? 'null' : `"${k}"`;
+      }
+
+      function ensureInitialized() {
+        if (!state.initialized) {
+          state.initialized = true;
+          state.capacity = 16;
+          state.threshold = Math.floor(16 * LOAD_FACTOR);
+          state.table = new Array(16).fill(null).map(() => []);
+          flashCard('card-capacity');
+          flashCard('card-threshold');
+          addLog('INIT', 'tag-resize', 'Ленивая инициализация при первом put(): выделен массив table[16], threshold = 12.');
+        }
+      }
+
+      function flashCard(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('flash');
+        setTimeout(() => el.classList.remove('flash'), 700);
+      }
+
+      function performResize(reason) {
+        const oldCap = state.capacity;
+        const newCap = oldCap * 2;
+        if (newCap > 64) {
+          addLog('RESIZE', 'tag-resize', `Достигнут лимит наглядной визуализации (${oldCap}).`);
+          return;
+        }
+        const newTable = new Array(newCap).fill(null).map(() => []);
+        for (const bucket of state.table) {
+          for (const node of bucket) {
+            const newIdx = node.hash & (newCap - 1);
+            newTable[newIdx].push(node);
+          }
+        }
+        state.capacity = newCap;
+        state.threshold = Math.floor(newCap * LOAD_FACTOR);
+        state.table = newTable;
+        flashCard('card-capacity');
+        flashCard('card-threshold');
+        addLog('RESIZE', 'tag-resize', `${reason}: capacity ${oldCap} → ${newCap}, threshold → ${state.threshold}. Узлы перераспределены.`);
+      }
+
+      function putEntry(rawKey, value, opts = {}) {
+        const k = rawKey === null ? null : normalizeInputKey(rawKey);
+        if (k === '') return;
+        const v = String(value);
+
+        ensureInitialized();
+
+        const isNullKey = k === null;
+        const h0 = isNullKey ? 0 : (opts.forceHashCode !== undefined ? opts.forceHashCode : javaStringHashCode(k));
+        const h = isNullKey ? 0 : hashSpread(h0);
+        const idx = isNullKey ? 0 : (opts.forceBucket !== undefined ? (opts.forceBucket % state.capacity) : (h & (state.capacity - 1)));
+
+        updateInspector('put', k, isNullKey ? null : h0);
+        const bucket = state.table[idx];
+        const existing = bucket.find(n => n.key === k);
+        const kLabel = formatKeyLabel(k);
+
+        if (existing) {
+          const oldVal = existing.value;
+          existing.value = v;
+          state.activeBucket = idx;
+          state.activeKey = k;
+          addLog('PUT', 'tag-put', `Обновлен ключ ${kLabel} в bucket[${idx}]: "${oldVal}" → "${v}".`);
+        } else {
+          const node = {
+            addr: hexAddr(state.addrCounter++),
+            hash: h,
+            key: k,
+            value: v
+          };
+          bucket.push(node);
+          state.size++;
+          state.activeBucket = idx;
+          state.activeKey = k;
+          flashCard('card-size');
+          addLog('PUT', 'tag-put', `Добавлен ${node.addr} (${kLabel}: "${v}") в bucket[${idx}] (размер бакета: ${bucket.length}).`);
+
+          // Проверка treeifyBin: TREEIFY_THRESHOLD = 8 и MIN_TREEIFY_CAPACITY = 64
+          if (bucket.length >= TREEIFY_THRESHOLD) {
+            if (state.capacity < MIN_TREEIFY_CAPACITY) {
+              performResize(`bucket[${idx}] достиг ${TREEIFY_THRESHOLD}, но table.length (${state.capacity}) < 64`);
+            } else if (bucket.length === TREEIFY_THRESHOLD) {
+              addLog('TREE', 'tag-tree', `bucket[${idx}] достиг ${TREEIFY_THRESHOLD} при capacity=${state.capacity} (>= 64) → перестроен в TreeNode (RB-Tree).`);
+            }
+          }
+
+          // Проверка resize по threshold
+          if (state.size > getThreshold()) {
+            performResize(`size (${state.size}) > threshold (${getThreshold()})`);
+          }
+        }
+        render();
+      }
+
+      function getEntry(rawKey) {
+        const k = rawKey === null ? null : normalizeInputKey(rawKey);
+        if (k === '') return;
+        const { idx } = updateInspector('get', k);
+        const kLabel = formatKeyLabel(k);
+
+        if (!state.initialized) {
+          addLog('GET', 'tag-get', `table == null: поиск ${kLabel} сразу возвращает null.`);
+          render();
+          return;
+        }
+
+        const bucket = state.table[idx];
+        const found = bucket.find(n => n.key === k);
+        state.activeBucket = idx;
+        state.activeKey = found ? k : null;
+
+        if (found) {
+          addLog('GET', 'tag-get', `Найден ${kLabel} = "${found.value}" в bucket[${idx}] (${found.addr}).`);
+        } else {
+          addLog('GET', 'tag-get', `Ключ ${kLabel} не найден в bucket[${idx}] → возвращён null.`);
+        }
+        render();
+      }
+
+      function removeEntry(rawKey) {
+        const k = rawKey === null ? null : normalizeInputKey(rawKey);
+        if (k === '') return;
+        const { idx } = updateInspector('remove', k);
+        const kLabel = formatKeyLabel(k);
+
+        if (!state.initialized) {
+          addLog('REMOVE', 'tag-rm', `table == null: ключ ${kLabel} отсутствует.`);
+          render();
+          return;
+        }
+
+        const bucket = state.table[idx];
+        const wasTree = bucket.length >= TREEIFY_THRESHOLD && state.capacity >= MIN_TREEIFY_CAPACITY;
+        const pos = bucket.findIndex(n => n.key === k);
+        state.activeBucket = idx;
+        state.activeKey = null;
+
+        if (pos !== -1) {
+          const [removed] = bucket.splice(pos, 1);
+          state.size--;
+          flashCard('card-size');
+          addLog('REMOVE', 'tag-rm', `Удален ${removed.addr} (${kLabel}) из bucket[${idx}]. Емкость table остаётся ${state.capacity}.`);
+          if (wasTree && bucket.length <= UNTREEIFY_THRESHOLD) {
+            addLog('TREE', 'tag-tree', `В bucket[${idx}] осталось ${bucket.length} узлов (<= UNTREEIFY_THRESHOLD=6) → untreeify() в LinkedList.`);
+          }
+        } else {
+          addLog('REMOVE', 'tag-rm', `Ключ ${kLabel} отсутствует в bucket[${idx}].`);
+        }
+        render();
+      }
+
+      function clearMap(silent = false) {
+        if (state.initialized) {
+          state.table = new Array(state.capacity).fill(null).map(() => []);
+        }
+        state.size = 0;
+        state.activeBucket = -1;
+        state.activeKey = null;
+        if (!silent) {
+          addLog('CLEAR', 'tag-info', `HashMap.clear(): все ссылки в table обнулены, но capacity (${state.capacity}) НЕ уменьшается.`);
+        }
+        render();
+      }
+
+      function newEmptyMap(silent = false) {
+        state.initialized = false;
+        state.capacity = 0;
+        state.threshold = 0;
+        state.size = 0;
+        state.addrCounter = 1;
+        state.table = [];
+        state.activeBucket = -1;
+        state.activeKey = null;
+        document.getElementById('inspector-op').textContent = 'new HashMap<>()';
+        document.getElementById('ins-hashcode').textContent = '—';
+        document.getElementById('ins-hash').textContent = '—';
+        document.getElementById('ins-mask').textContent = 'table == null (capacity = 0)';
+        document.getElementById('ins-hash-bin').textContent = '—';
+        document.getElementById('ins-index').textContent = '—';
+        if (!silent) {
+          addLog('INIT', 'tag-info', 'Создан пустой HashMap<>(): table = null, capacity = 0, threshold = 0 (ленивая инициализация).');
+        }
+        render();
+      }
+
+      function renderLogs() {
+        const box = document.getElementById('logBox');
+        if (!state.logs.length) {
+          box.innerHTML = '<div class="log-entry">Нажмите put(), get() или выберите быстрый сценарий.</div>';
+          return;
+        }
+        box.innerHTML = state.logs.map(l =>
+          `<div class="log-entry"><span style="color:var(--text-dim)">[${l.time}]</span> <span class="tag ${l.cls}">${l.tag}</span>${escapeHtml(l.message)}</div>`
+        ).join('');
+      }
+
+      function renderRBTreeSVG(nodes, activeKey) {
+        const root = buildRBTreeFromNodes(nodes);
+        const width = 560;
+        const levelH = 62;
+        const coords = [];
+        const edges = [];
+
+        function getDepth(n) {
+          if (!n) return 0;
+          return 1 + Math.max(getDepth(n.left), getDepth(n.right));
+        }
+        const depth = Math.max(1, getDepth(root));
+        const height = depth * levelH + 30;
+
+        function layout(n, x, y, spread) {
+          if (!n) return;
+          coords.push({ n, x, y });
+          if (n.left) {
+            edges.push({ x1: x, y1: y, x2: x - spread, y2: y + levelH });
+            layout(n.left, x - spread, y + levelH, spread * 0.52);
+          }
+          if (n.right) {
+            edges.push({ x1: x, y1: y, x2: x + spread, y2: y + levelH });
+            layout(n.right, x + spread, y + levelH, spread * 0.52);
+          }
+        }
+        layout(root, width / 2, 28, width * 0.24);
+
+        const edgesHtml = edges.map(e =>
+          `<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" stroke="#475569" stroke-width="1.6"/>`
+        ).join('');
+
+        const nodesHtml = coords.map(({ n, x, y }) => {
+          const fill = n.color ? '#b62324' : '#11161f';
+          const stroke = n.data.key === activeKey ? '#3fb950' : (n.color ? '#f85149' : '#64748b');
+          const sw = n.data.key === activeKey ? 2.6 : 1.8;
+          const label = n.data.key === null ? 'null' : n.data.key;
+          return `
+            <g>
+              <circle cx="${x}" cy="${y}" r="18" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+              <text x="${x}" y="${y + 4}" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">${escapeHtml(label)}</text>
+            </g>
+          `;
+        }).join('');
+
+        return `
+          <div class="rbtree-wrap">
+            <span class="rbtree-badge">TreeNode — Красно-черное дерево (${nodes.length} узлов, поиск O(log n))</span>
+            <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="display:block; max-width:100%;">
+              ${edgesHtml}
+              ${nodesHtml}
+            </svg>
+          </div>
+        `;
+      }
+
+      function render() {
+        document.getElementById('stat-capacity').textContent = state.capacity;
+        document.getElementById('stat-size').textContent = state.size;
+        document.getElementById('stat-threshold').textContent = getThreshold();
+        document.getElementById('stat-capacity-hint').textContent = state.initialized
+          ? 'степень двойки (не сжимается)'
+          : 'table == null (до 1-го put)';
+
+        const bucketList = document.getElementById('bucketList');
+        const heapRows = document.getElementById('heapRows');
+
+        if (!state.initialized) {
+          bucketList.innerHTML = `<div class="bucket-slot"><span class="b-idx">ref</span><span class="b-ptr">table = null</span><span class="b-meta">len=0</span></div>`;
+          heapRows.innerHTML = `<div class="heap-empty-hint">Экземпляр <code>new HashMap&lt;&gt;()</code> создан, но массив <code>table</code> ещё не выделен (<code>null</code>).<br>Нажмите <strong>put(key, value)</strong>, чтобы увидеть ленивую инициализацию на 16 бакетов.</div>`;
+          requestAnimationFrame(() => {
+            document.getElementById('memorySvg').innerHTML = '';
+          });
+          return;
+        }
+
+        // Рендер ячеек массива ссылок table[]
+        let tableHtml = '';
+        let heapHtml = '';
+        let nonEmptyCount = 0;
+
+        for (let i = 0; i < state.capacity; i++) {
+          const bucket = state.table[i];
+          const isTree = bucket.length >= TREEIFY_THRESHOLD && state.capacity >= MIN_TREEIFY_CAPACITY;
+          const isCollision = bucket.length > 1 && !isTree;
+          const isActive = i === state.activeBucket;
+
+          const ptrText = bucket.length > 0 ? bucket[0].addr : 'null';
+          const cls = [
+            'bucket-slot',
+            bucket.length === 1 ? 'has-data' : '',
+            isCollision ? 'has-collision' : '',
+            isTree ? 'has-tree' : '',
+            isActive ? 'active' : ''
+          ].filter(Boolean).join(' ');
+
+          const meta = isTree
+            ? `<span class="b-meta tree">Tree(${bucket.length})</span>`
+            : isCollision
+              ? `<span class="b-meta list">List(${bucket.length})</span>`
+              : bucket.length === 1
+                ? `<span class="b-meta">Node</span>`
+                : `<span class="b-meta">—</span>`;
+
+          tableHtml += `
+            <div class="${cls}" id="bucket-slot-${i}" data-bucket="${i}">
+              <span class="b-idx">[${i}]</span>
+              <span class="b-ptr ${bucket.length ? 'non-null' : ''}">${ptrText}</span>
+              ${meta}
+            </div>
+          `;
+
+          if (bucket.length > 0) {
+            nonEmptyCount++;
+            if (isTree) {
+              heapHtml += `
+                <div class="heap-bucket-row ${isActive ? 'active' : ''}" id="heap-row-${i}" data-bucket="${i}">
+                  <div class="heap-row-label">table[${i}]<br><span style="color:var(--accent-purple)">${bucket[0].addr}</span></div>
+                  ${renderRBTreeSVG(bucket, state.activeKey)}
+                </div>
+              `;
+            } else {
+              const chainHtml = bucket.map((node, ni) => {
+                const nextPtr = bucket[ni + 1] ? bucket[ni + 1].addr : 'null';
+                const nodeCls = [
+                  'node-card',
+                  isCollision ? 'collision' : '',
+                  node.key === state.activeKey ? 'active' : ''
+                ].filter(Boolean).join(' ');
+                return `
+                  <div class="${nodeCls}">
+                    <div class="node-addr">
+                      <span>${node.addr}</span>
+                      <span style="color:var(--text-dim)">Node</span>
+                    </div>
+                    <div class="node-fields">
+                      <span>hash:</span><span class="v">${node.hash}</span>
+                      <span>key:</span><span class="v">${escapeHtml(formatKeyLabel(node.key))}</span>
+                      <span>val:</span><span class="v">"${escapeHtml(node.value)}"</span>
+                      <span>next:</span><span class="v ${nextPtr === 'null' ? 'null' : 'next'}">${nextPtr}</span>
+                    </div>
+                  </div>
+                  ${ni < bucket.length - 1 ? '<span class="chain-arrow">&rarr;</span>' : ''}
+                `;
+              }).join('');
+
+              heapHtml += `
+                <div class="heap-bucket-row ${isActive ? 'active' : ''}" id="heap-row-${i}" data-bucket="${i}">
+                  <div class="heap-row-label">table[${i}]<br><span style="color:var(--accent-cyan)">${bucket[0].addr}</span></div>
+                  <div class="node-chain">${chainHtml}</div>
+                </div>
+              `;
+            }
+          }
+        }
+
+        bucketList.innerHTML = tableHtml;
+        heapRows.innerHTML = nonEmptyCount
+          ? heapHtml
+          : '<div class="heap-empty-hint">В куче пока нет объектов <code>Node</code> — все ссылки в <code>table[]</code> равны <code>null</code>.</div>';
+
+        requestAnimationFrame(drawArrows);
+      }
+
+      // Динамические SVG-стрелки от ссылок table[i] к реальным объектам в Heap
+      function drawArrows() {
+        const stage = document.getElementById('memoryStage');
+        const svg = document.getElementById('memorySvg');
+        const stageRect = stage.getBoundingClientRect();
+
+        svg.setAttribute('viewBox', `0 0 ${stage.scrollWidth} ${stage.scrollHeight}`);
+        let paths = `
+          <defs>
+            <marker id="arrBlue" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0, 7 3.5, 0 7" fill="#38bdf8"/>
+            </marker>
+            <marker id="arrAmber" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0, 7 3.5, 0 7" fill="#d29922"/>
+            </marker>
+            <marker id="arrPurple" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0, 7 3.5, 0 7" fill="#bc8cff"/>
+            </marker>
+          </defs>
+        `;
+
+        for (let i = 0; i < state.capacity; i++) {
+          const bucket = state.table[i];
+          if (!bucket.length) continue;
+
+          const fromEl = document.getElementById(`bucket-slot-${i}`);
+          const toEl = document.getElementById(`heap-row-${i}`);
+          if (!fromEl || !toEl) continue;
+
+          const r1 = fromEl.getBoundingClientRect();
+          const r2 = toEl.getBoundingClientRect();
+
+          const x1 = r1.right - stageRect.left;
+          const y1 = r1.top + r1.height / 2 - stageRect.top;
+          const x2 = r2.left - stageRect.left - 2;
+          const y2 = r2.top + Math.min(28, r2.height / 2) - stageRect.top;
+
+          const dx = Math.max(24, (x2 - x1) * 0.5);
+          const isTree = bucket.length >= TREEIFY_THRESHOLD && state.capacity >= MIN_TREEIFY_CAPACITY;
+          const isCol = bucket.length > 1 && !isTree;
+          const color = isTree ? '#bc8cff' : isCol ? '#d29922' : '#38bdf8';
+          const marker = isTree ? 'url(#arrPurple)' : isCol ? 'url(#arrAmber)' : 'url(#arrBlue)';
+          const width = i === state.activeBucket ? 2.4 : 1.5;
+
+          paths += `<path d="M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}" fill="none" stroke="${color}" stroke-width="${width}" marker-end="${marker}" opacity="0.9"/>`;
+        }
+
+        svg.innerHTML = paths;
+      }
+
+      // Примеры Java-кода и локальная подсветка синтаксиса
+      const CODE_EXAMPLES = [
+        {
+          title: '1. Создание, ленивая аллокация и базовые операции',
+          code: `import java.util.HashMap;
+import java.util.Map;
+
+public class BasicExample {
+    public static void main(String[] args) {
+        Map<String, Integer> scores = new HashMap<>(); // table == null до 1-го put
+
+        scores.put("Alice", 95); // здесь выделяется table[16], threshold = 12
+        scores.put("Bob", 82);
+        scores.put(null, 0);     // null-ключ всегда получает hash = 0 (бакет [0])
+        scores.put("Alice", 99); // перезапишет значение по ключу "Alice"
+
+        Integer bob = scores.get("Bob"); // 82
+        scores.remove("Bob");            // capacity таблицы не уменьшается
+        System.out.println(bob + ", size=" + scores.size());
+    }
+}`
+        },
+        {
+          title: '2. Предварительный расчёт ёмкости: HashMap.newHashMap (Java 19+)',
+          code: `// В Java 19+ есть фабричный метод под ожидаемое число элементов
+// Он сам рассчитывает capacity так, чтобы избежать лишних resize()
+Map<String, Integer> users = HashMap.newHashMap(100);
+
+// Эффективный обход без лишних вызовов get(key)
+for (Map.Entry<String, Integer> entry : users.entrySet()) {
+    System.out.println(entry.getKey() + " -> " + entry.getValue());
+}
+
+// Методы Java 8+
+int val = users.getOrDefault("Charlie", 0);
+users.putIfAbsent("Charlie", 70);
+users.computeIfAbsent("Dave", k -> k.length() * 10);
+users.merge("Alice", 5, Integer::sum);`
+        },
+        {
+          title: '3. Корректный класс-ключ (hashCode + equals)',
+          code: `import java.util.Objects;
+
+public final class UserKey {
+    private final long id;
+    private final String role;
+
+    public UserKey(long id, String role) {
+        this.id = id;
+        this.role = role;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof UserKey other)) return false;
+        return id == other.id && Objects.equals(role, other.role);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id, role);
+    }
+}`
+        },
+        {
+          title: '4. Искусственная коллизия (все ключи в одном бакете)',
+          code: `public class BadKey {
+    private final String name;
+
+    public BadKey(String name) {
+        this.name = name;
+    }
+
+    @Override
+    public int hashCode() {
+        return 42; // ВСЕГДА один и тот же бакет! (O(n) -> O(log n) в TreeNode)
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof BadKey other && this.name.equals(other.name);
+    }
+}`
+        }
+      ];
+
+      function highlightJava(code) {
+        const keywords = /\b(public|private|protected|static|final|class|interface|return|if|else|for|new|import|void|instanceof|true|false|null|int|long|boolean)\b/g;
+        const types = /\b(String|Integer|Object|Map|HashMap|Entry|Objects|UserKey|BadKey|BasicExample)\b/g;
+        const tokens = [];
+
+        let out = escapeHtml(code);
+        out = out.replace(/(\/\/[^\n]*)/g, m => { tokens.push(`<span class="tok-cmt">${m}</span>`); return `\u0000${tokens.length - 1}\u0000`; });
+        out = out.replace(/(&quot;[^&]*&quot;|"[^"]*")/g, m => { tokens.push(`<span class="tok-str">${m}</span>`); return `\u0000${tokens.length - 1}\u0000`; });
+        out = out.replace(/(@[A-Za-z_][A-Za-z0-9_]*)/g, '<span class="tok-ann">$1</span>');
+        out = out.replace(keywords, '<span class="tok-kw">$1</span>');
+        out = out.replace(types, '<span class="tok-type">$1</span>');
+        out = out.replace(/\b(\d+)\b/g, '<span class="tok-num">$1</span>');
+        out = out.replace(/\u0000(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
+        return out;
+      }
+
+      function renderCodeExamples() {
+        const grid = document.getElementById('codeGrid');
+        grid.innerHTML = CODE_EXAMPLES.map((ex, i) => `
+          <div class="code-card">
+            <div class="code-head">
+              <span>${escapeHtml(ex.title)}</span>
+              <button class="copy-btn" data-copy-idx="${i}">Копировать</button>
+            </div>
+            <pre class="java-code">${highlightJava(ex.code)}</pre>
+          </div>
+        `).join('');
+
+        grid.querySelectorAll('.copy-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-copy-idx'));
+            const text = CODE_EXAMPLES[idx].code;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              document.execCommand('copy');
+              const orig = btn.textContent;
+              btn.textContent = 'Скопировано!';
+              setTimeout(() => btn.textContent = orig, 1400);
+            } finally {
+              document.body.removeChild(ta);
+            }
+          });
+        });
+      }
+
+      // Привязка кнопок
+      document.getElementById('btnPut').addEventListener('click', () => {
+        putEntry(document.getElementById('keyInput').value, document.getElementById('valInput').value);
+      });
+      document.getElementById('btnGet').addEventListener('click', () => {
+        getEntry(document.getElementById('keyInput').value);
+      });
+      document.getElementById('btnRemove').addEventListener('click', () => {
+        removeEntry(document.getElementById('keyInput').value);
+      });
+      document.getElementById('btnPutNull').addEventListener('click', () => {
+        putEntry(null, document.getElementById('valInput').value || 'nullVal');
+      });
+      document.getElementById('btnClear').addEventListener('click', () => clearMap(false));
+      document.getElementById('btnNewEmpty').addEventListener('click', () => newEmptyMap(false));
+
+      document.getElementById('btnDemoCollision').addEventListener('click', () => {
+        newEmptyMap(true);
+        addLog('DEMO', 'tag-info', 'Сценарий: 3 ключа с одинаковым индексом бакета → связный список (LinkedList).');
+        ['Ea', 'FB', 'Col1'].forEach((k, i) => putEntry(k, `v${i + 1}`, { forceHashCode: 2236, forceBucket: 3 }));
+      });
+
+      document.getElementById('btnDemoTree').addEventListener('click', () => {
+        newEmptyMap(true);
+        state.initialized = true;
+        state.capacity = 64;
+        state.threshold = Math.floor(64 * LOAD_FACTOR);
+        state.table = new Array(64).fill(null).map(() => []);
+        addLog('DEMO', 'tag-tree', 'Сценарий: table.length = 64, добавляем 8 ключей в bucket[2] → мутация в TreeNode (RB-Tree).');
+        ['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8'].forEach((k, i) => {
+          putEntry(k, `val${i + 1}`, { forceHashCode: 2, forceBucket: 2 });
+        });
+      });
+
+      document.getElementById('btnDemoUntreeify').addEventListener('click', () => {
+        newEmptyMap(true);
+        state.initialized = true;
+        state.capacity = 64;
+        state.threshold = Math.floor(64 * LOAD_FACTOR);
+        state.table = new Array(64).fill(null).map(() => []);
+        addLog('DEMO', 'tag-tree', 'Сценарий untreeify(): строим дерево из 8 узлов в bucket[2], затем удаляем 2 узла до порога 6.');
+        ['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8'].forEach((k, i) => {
+          putEntry(k, `val${i + 1}`, { forceHashCode: 2, forceBucket: 2 });
+        });
+        removeEntry('K8');
+        removeEntry('K7');
+      });
+
+      document.getElementById('btnDemoResize').addEventListener('click', () => {
+        newEmptyMap(true);
+        addLog('DEMO', 'tag-resize', 'Сценарий: добавляем 13 элементов при capacity=16 (threshold=12) → вызов resize().');
+        for (let i = 1; i <= 13; i++) {
+          putEntry(`key${i}`, `v${i}`);
+        }
+      });
+
+      window.addEventListener('resize', () => requestAnimationFrame(drawArrows));
+
+      // Инициализация
+      renderCodeExamples();
+      newEmptyMap(false);
+    })();
+  </script>
+</body>
+</html>
