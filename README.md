@@ -48,7 +48,7 @@ xdg-open index.html
 
 | Тема | Что внутри |
 | --- | --- |
-| [java.util.HashMap (Java 8+ / 25 / 26)](hashmap-java-8-25-26.html) | Устройство HashMap: бакеты, коллизии, treeify/untreeify, resize, null-ключ, визуализация памяти JVM и Java-примеры |
+| [java.util.HashMap (Java 8+ / 25 / 26)](hashmap-java-8-25-26.html) | Сюжет по шагам и песочница: контракт Map, table[], hash, коллизии, treeify/untreeify, resize, null-ключ и Java-примеры |
 
 ### Рекурсия
 

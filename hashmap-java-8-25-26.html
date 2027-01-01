@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>java.util.HashMap (Java 8+ / 25 / 26) — Интерактивная визуализация</title>
-  <meta name="description" content="Интерактивная визуализация java.util.HashMap: бакеты table[], коллизии, treeify/untreeify, resize, null-ключ и Java-код.">
-  <meta property="og:title" content="java.util.HashMap (Java 8+ / 25 / 26) — Интерактивная визуализация">
-  <meta property="og:description" content="Интерактивная визуализация java.util.HashMap: бакеты table[], коллизии, treeify/untreeify, resize, null-ключ и Java-код.">
+  <title>java.util.HashMap (Java 8+ / 25 / 26) — сюжет и интерактивная песочница</title>
+  <meta name="description" content="Сюжет и интерактивная песочница java.util.HashMap: контракт Map, table[], hash, коллизии, treeify/untreeify, resize и Java-код.">
+  <meta property="og:title" content="java.util.HashMap (Java 8+ / 25 / 26) — сюжет и интерактивная песочница">
+  <meta property="og:description" content="Сюжет и интерактивная песочница java.util.HashMap: контракт Map, table[], hash, коллизии, treeify/untreeify, resize и Java-код.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
   <meta name="theme-color" content="#0b0e14">
@@ -710,6 +710,181 @@
     .tok-cmt { color: #64748b; font-style: italic; }
     .tok-ann { color: #d2a8ff; }
     .tok-fn { color: #d2a8ff; }
+
+    /* Story layer */
+    .story {
+      margin-bottom: 18px;
+      padding: 18px;
+      background: linear-gradient(135deg, var(--bg-elev) 0%, var(--bg-card) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .story-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .story-kicker {
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .story h2 {
+      margin: 4px 0 6px;
+      font-size: clamp(1.3rem, 2.2vw, 1.8rem);
+      letter-spacing: -0.02em;
+    }
+    .story-lead {
+      max-width: 820px;
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      line-height: 1.65;
+    }
+    .story-progress {
+      flex-shrink: 0;
+      padding: 4px 9px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      white-space: nowrap;
+    }
+    .story-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .story-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    .story-chip:hover { border-color: var(--accent-cyan); color: var(--text); }
+    .story-chip.is-active {
+      border-color: var(--accent-blue);
+      background: rgba(59, 130, 246, 0.16);
+      color: var(--accent-blue);
+      font-weight: 700;
+    }
+    .story-card {
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+    }
+    .story-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .story-step-label {
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .story-card h3 {
+      margin: 0;
+      font-size: 1.04rem;
+    }
+    .story-body {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      line-height: 1.65;
+    }
+    .story-body p { margin: 0 0 8px; }
+    .story-body p:last-child { margin-bottom: 0; }
+    .story-body ul { margin: 6px 0 8px; padding-left: 20px; }
+    .story-body li { margin-bottom: 4px; }
+    .story-note {
+      margin: 8px 0;
+      padding: 8px 10px;
+      border-left: 3px solid var(--accent-amber);
+      border-radius: 0 6px 6px 0;
+      background: rgba(210, 153, 34, 0.08);
+      color: var(--text);
+      font-size: 0.84rem;
+    }
+    .story-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .story-action {
+      border-color: var(--accent-blue);
+      background: var(--accent-blue);
+      color: #fff;
+      font-weight: 600;
+    }
+    .story-action:hover { background: var(--accent-cyan); border-color: var(--accent-cyan); color: var(--bg); }
+    .story-nav-btn { background: var(--bg-card); }
+    .story-nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .story-spacer { flex: 1 1 auto; }
+
+    .sandbox-head {
+      margin: 22px 0 14px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .sandbox-head h2 { margin: 4px 0 6px; font-size: clamp(1.25rem, 2vw, 1.6rem); }
+    .sandbox-head p { max-width: 900px; margin: 0; color: var(--text-muted); font-size: 0.9rem; line-height: 1.65; }
+    .lab-section-title {
+      margin: 16px 0 8px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .sandbox-head,
+    .stats-grid,
+    .panel,
+    .theory-grid,
+    .code-grid,
+    .sources { scroll-margin-top: 78px; }
+    .is-story-focus {
+      outline: 2px solid rgba(56, 189, 248, 0.55);
+      outline-offset: 4px;
+      border-radius: var(--radius-sm);
+    }
+    .sources {
+      margin-top: 18px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-elev);
+    }
+    .sources h2 { margin: 0 0 10px; }
+    .sources ul { margin: 0; padding-left: 20px; }
+    .sources li { margin-bottom: 8px; color: var(--text-muted); font-size: 0.82rem; line-height: 1.55; }
+    .sources code.inline { white-space: normal; word-break: break-all; }
+
+    @media (max-width: 640px) {
+      .story { padding: 14px; }
+      .story-head { flex-direction: column; gap: 8px; }
+      .story-card { padding: 13px; }
+      .story-spacer { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -742,8 +917,43 @@
       </div>
     </header>
 
+    <section class="story" id="story" aria-labelledby="story-title">
+      <div class="story-head">
+        <div>
+          <div class="story-kicker">Сюжет</div>
+          <h2 id="story-title">HashMap по шагам</h2>
+          <p class="story-lead">
+            Сначала — контракт и общая картина, затем — шаги по внутренностям OpenJDK,
+            в конце — версии Java и примеры. Кнопки в карточке запускают нужный сценарий
+            в песочнице ниже (некоторые сценарии сбрасывают её состояние).
+            Пороги и поля — детали реализации, а не гарантии API.
+          </p>
+        </div>
+        <span class="story-progress" id="storyProgress">1 / 10</span>
+      </div>
+      <nav class="story-nav" id="storyNav" aria-label="Шаги сюжета"></nav>
+      <article class="story-card" id="storyCard" aria-live="polite">
+        <div class="story-card-head">
+          <span class="story-step-label" id="storyStepLabel">Шаг 1</span>
+          <h3 id="storyTitle">Контракт: что обещает HashMap</h3>
+        </div>
+        <div class="story-body" id="storyBody"></div>
+        <div class="story-actions" id="storyActions"></div>
+      </article>
+    </section>
+
+    <div class="sandbox-head" id="sandbox">
+      <div class="story-kicker">Песочница</div>
+      <h2>Живая песочница</h2>
+      <p>
+        Здесь можно менять ключи, выполнять put/get/remove и смотреть, как меняются
+        table[], инспектор, журнал и память. Сюжетные кнопки выше запускают готовые сценарии.
+      </p>
+    </div>
+
     <!-- Основные поля класса HashMap -->
-    <section class="stats-grid" aria-label="Поля класса HashMap">
+    <h3 class="lab-section-title">Состояние</h3>
+    <section class="stats-grid" id="sandbox-stats" aria-label="Поля класса HashMap">
       <div class="stat-card" id="card-capacity">
         <span class="stat-label">table.length (capacity)</span>
         <span class="stat-value" id="stat-capacity">16</span>
@@ -767,7 +977,7 @@
       <div class="stat-card">
         <span class="stat-label">TREEIFY_THRESHOLD</span>
         <span class="stat-value">8</span>
-        <span class="stat-hint">переход в TreeNode</span>
+        <span class="stat-hint">8 узлов; дерево — при 9-м</span>
       </div>
       <div class="stat-card">
         <span class="stat-label">MIN_TREEIFY_CAPACITY</span>
@@ -777,7 +987,8 @@
     </section>
 
     <!-- Панель управления -->
-    <section class="panel">
+    <h3 class="lab-section-title">Операции</h3>
+    <section class="panel" id="sandbox-controls">
       <div class="controls-row">
         <div class="field">
           <label for="keyInput">Ключ (String или null)</label>
@@ -800,14 +1011,15 @@
       <div class="scenarios-row">
         <span class="scenarios-label">Быстрые сценарии:</span>
         <button class="amber" id="btnDemoCollision">Демо коллизии (LinkedList)</button>
-        <button class="purple" id="btnDemoTree">Демо дерева (TreeNode &ge; 8)</button>
-        <button class="danger" id="btnDemoUntreeify">Демо untreeify (&le; 6)</button>
+        <button class="purple" id="btnDemoTree">Демо treeify (9-й узел)</button>
+        <button class="danger" id="btnDemoUntreeify">Демо untreeify (упрощённо)</button>
         <button class="primary" id="btnDemoResize">Демо resize()</button>
       </div>
     </section>
 
     <!-- Инспектор хэша + Журнал операций -->
-    <section class="panel inspector-grid">
+    <h3 class="lab-section-title">Инспектор и журнал</h3>
+    <section class="panel inspector-grid" id="sandbox-inspector">
       <div class="pipeline-box">
         <div class="pipeline-title">
           <span>Инспектор вычисления индекса бакета</span>
@@ -845,7 +1057,8 @@
     </section>
 
     <!-- Визуализация памяти: table[] -> Heap -->
-    <section class="panel">
+    <h3 class="lab-section-title">Память JVM</h3>
+    <section class="panel" id="sandbox-memory">
       <div class="stage-header">
         <div>
           <strong style="font-size:1rem;">Визуализация памяти JVM: массив ссылок <code class="inline">table</code> &rarr; объекты в <code class="inline">Heap</code></strong>
@@ -888,8 +1101,8 @@
     </section>
 
     <!-- Теория -->
-    <h2 class="section-title">Как устроен HashMap внутри</h2>
-    <section class="theory-grid">
+    <h2 class="section-title" id="reference-title">Справочник: детали OpenJDK</h2>
+    <section class="theory-grid" id="reference">
       <article class="theory-card">
         <h3>1. Ленивая инициализация и массив ссылок</h3>
         <p>При вызове <code class="inline">new HashMap&lt;&gt;()</code> массив <code class="inline">Node&lt;K,V&gt;[] table</code> равен <code class="inline">null</code> (<code class="inline">capacity = 0</code>, <code class="inline">threshold = 0</code>).</p>
@@ -906,8 +1119,8 @@
         <h3>3. Коллизии, treeifyBin() и untreeify()</h3>
         <ul>
           <li>При совпадении индексов узлы связываются в односвязный список через <code class="inline">next</code>.</li>
-          <li>При достижении <strong>TREEIFY_THRESHOLD = 8</strong>: если <code class="inline">table.length &lt; 64</code>, выполняется <code class="inline">resize()</code>; если <code class="inline">table.length &ge; 64</code> — список перестраивается в красно-черное дерево (<code class="inline">TreeNode</code>, <code class="inline">O(log n)</code>).</li>
-          <li>При <code class="inline">remove()</code>, если узлов в дереве становится <strong>&le; 6</strong> (<code class="inline">UNTREEIFY_THRESHOLD</code>), выполняется <code class="inline">untreeify()</code> обратно в связный список.</li>
+          <li><strong>TREEIFY_THRESHOLD = 8</strong>: в OpenJDK дерево появляется, когда в бин с 8 узлами добавляется следующий, 9-й узел. Если <code class="inline">table.length &lt; 64</code>, сначала выполняется <code class="inline">resize()</code>; если <code class="inline">table.length &ge; 64</code> — бин перестраивается в красно-чёрное дерево (<code class="inline">TreeNode</code>, <code class="inline">O(log n)</code>).</li>
+          <li><strong>UNTREEIFY_THRESHOLD = 6</strong> используется при split дерева во время <code class="inline">resize()</code>. При <code class="inline">remove()</code> OpenJDK может выполнить untreeify по форме дерева — в диапазоне 2–6 узлов; это не строгое проверяемое на каждом удалении условие «&le; 6».</li>
         </ul>
       </article>
 
@@ -920,8 +1133,9 @@
       <article class="theory-card">
         <h3>5. Контракт Javadoc vs детали OpenJDK</h3>
         <ul>
-          <li><strong>Контракт (Javadoc):</strong> допуск <code class="inline">null</code>-ключа и <code class="inline">null</code>-значений; отсутствие синхронизации; fail-fast итераторы; амортизированная сложность <code class="inline">O(1)</code> при хорошем распределении хэшей.</li>
-          <li><strong>Детали OpenJDK:</strong> константы <code class="inline">TREEIFY_THRESHOLD = 8</code>, <code class="inline">UNTREEIFY_THRESHOLD = 6</code>, <code class="inline">MIN_TREEIFY_CAPACITY = 64</code> и конкретный вид узла <code class="inline">TreeNode</code> не являются гарантией спецификации <code class="inline">Map</code>/<code class="inline">HashMap</code> и могут отличаться в других реализациях JVM.</li>
+          <li><strong>Контракт (Javadoc Java SE 8/25/26):</strong> допускаются <code class="inline">null</code>-ключ и <code class="inline">null</code>-значения; нет синхронизации; нет гарантий порядка; <code class="inline">get</code>/<code class="inline">put</code> — expected <code class="inline">O(1)</code> при хорошем распределении хэшей; обход — <code class="inline">O(capacity + size)</code>; итераторы fail-fast (best-effort); при сравнимых ключах <code class="inline">Comparable</code> может использоваться для разрешения коллизий.</li>
+          <li><strong>Детали OpenJDK:</strong> поля <code class="inline">table[]</code>, узлы <code class="inline">Node</code>/<code class="inline">TreeNode</code>, константы <code class="inline">TREEIFY_THRESHOLD = 8</code>, <code class="inline">UNTREEIFY_THRESHOLD = 6</code>, <code class="inline">MIN_TREEIFY_CAPACITY = 64</code> и конкретный алгоритм дерева не являются гарантией <code class="inline">Map</code>/<code class="inline">HashMap</code> и могут отличаться в других реализациях JVM.</li>
+          <li><strong>Версии:</strong> контракт API для Java 8, 25 и 26 согласован; <code class="inline">HashMap.newHashMap(int)</code> появился в Java 19 (<code class="inline">@since 19</code>).</li>
         </ul>
       </article>
     </section>
@@ -929,6 +1143,23 @@
     <!-- Примеры кода с локальной подсветкой -->
     <h2 class="section-title">Примеры использования на Java</h2>
     <section class="code-grid" id="codeGrid"></section>
+
+    <section class="sources" id="sources" aria-labelledby="sources-title">
+      <h2 class="section-title" id="sources-title">Первоисточники и оговорки</h2>
+      <ul>
+        <li>Java SE 8, HashMap Javadoc: <code class="inline">docs.oracle.com/javase/8/docs/api/java/util/HashMap.html</code></li>
+        <li>Java SE 25, HashMap Javadoc: <code class="inline">docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/HashMap.html</code></li>
+        <li>Java SE 26, HashMap Javadoc: <code class="inline">docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/HashMap.html</code></li>
+        <li>OpenJDK, HashMap.java: <code class="inline">github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/HashMap.java</code></li>
+      </ul>
+      <p>
+        Контракт (null-ключ и null-значения, отсутствие синхронизации, отсутствие
+        гарантий порядка, fail-fast итераторы, expected O(1) для get/put) описан в Javadoc.
+        Поля <code class="inline">table[]</code>, узлы <code class="inline">Node</code>/<code class="inline">TreeNode</code>,
+        пороги 8/6/64 и конкретный алгоритм дерева — детали реализации OpenJDK, а не
+        часть API-контракта. Визуализация на этой странице — упрощённая учебная модель.
+      </p>
+    </section>
   </div>
 
   <script>
@@ -1024,6 +1255,7 @@
         table: [],
         activeBucket: -1,
         activeKey: null,
+        treeBuckets: new Set(),
         logs: []
       };
 
@@ -1129,6 +1361,8 @@
         state.capacity = newCap;
         state.threshold = Math.floor(newCap * LOAD_FACTOR);
         state.table = newTable;
+        // В упрощённой модели после resize не переносим флаги деревьев между индексами.
+        state.treeBuckets.clear();
         flashCard('card-capacity');
         flashCard('card-threshold');
         addLog('RESIZE', 'tag-resize', `${reason}: capacity ${oldCap} → ${newCap}, threshold → ${state.threshold}. Узлы перераспределены.`);
@@ -1171,12 +1405,16 @@
           flashCard('card-size');
           addLog('PUT', 'tag-put', `Добавлен ${node.addr} (${kLabel}: "${v}") в bucket[${idx}] (размер бакета: ${bucket.length}).`);
 
-          // Проверка treeifyBin: TREEIFY_THRESHOLD = 8 и MIN_TREEIFY_CAPACITY = 64
-          if (bucket.length >= TREEIFY_THRESHOLD) {
+          // Проверка treeifyBin: в OpenJDK бин с 8 узлами превращается в дерево
+          // при добавлении следующего, 9-го узла (TREEIFY_THRESHOLD = 8).
+          if (bucket.length > TREEIFY_THRESHOLD) {
             if (state.capacity < MIN_TREEIFY_CAPACITY) {
-              performResize(`bucket[${idx}] достиг ${TREEIFY_THRESHOLD}, но table.length (${state.capacity}) < 64`);
-            } else if (bucket.length === TREEIFY_THRESHOLD) {
-              addLog('TREE', 'tag-tree', `bucket[${idx}] достиг ${TREEIFY_THRESHOLD} при capacity=${state.capacity} (>= 64) → перестроен в TreeNode (RB-Tree).`);
+              performResize(`bucket[${idx}] достиг ${TREEIFY_THRESHOLD + 1} узлов, но table.length (${state.capacity}) < 64`);
+            } else {
+              state.treeBuckets.add(idx);
+              if (bucket.length === TREEIFY_THRESHOLD + 1) {
+                addLog('TREE', 'tag-tree', `В bucket[${idx}] добавлен ${TREEIFY_THRESHOLD + 1}-й узел при capacity=${state.capacity} (>= 64) → перестроен в TreeNode (RB-Tree).`);
+              }
             }
           }
 
@@ -1213,10 +1451,11 @@
         render();
       }
 
-      function removeEntry(rawKey) {
+      function removeEntry(rawKey, opts = {}) {
         const k = rawKey === null ? null : normalizeInputKey(rawKey);
         if (k === '') return;
         const { idx } = updateInspector('remove', k);
+        const targetIdx = opts.forceBucket !== undefined ? (opts.forceBucket % state.capacity) : idx;
         const kLabel = formatKeyLabel(k);
 
         if (!state.initialized) {
@@ -1225,27 +1464,29 @@
           return;
         }
 
-        const bucket = state.table[idx];
-        const wasTree = bucket.length >= TREEIFY_THRESHOLD && state.capacity >= MIN_TREEIFY_CAPACITY;
+        const bucket = state.table[targetIdx];
+        const wasTree = state.treeBuckets.has(targetIdx);
         const pos = bucket.findIndex(n => n.key === k);
-        state.activeBucket = idx;
+        state.activeBucket = targetIdx;
         state.activeKey = null;
 
         if (pos !== -1) {
           const [removed] = bucket.splice(pos, 1);
           state.size--;
           flashCard('card-size');
-          addLog('REMOVE', 'tag-rm', `Удален ${removed.addr} (${kLabel}) из bucket[${idx}]. Емкость table остаётся ${state.capacity}.`);
+          addLog('REMOVE', 'tag-rm', `Удален ${removed.addr} (${kLabel}) из bucket[${targetIdx}]. Емкость table остаётся ${state.capacity}.`);
           if (wasTree && bucket.length <= UNTREEIFY_THRESHOLD) {
-            addLog('TREE', 'tag-tree', `В bucket[${idx}] осталось ${bucket.length} узлов (<= UNTREEIFY_THRESHOLD=6) → untreeify() в LinkedList.`);
+            state.treeBuckets.delete(targetIdx);
+            addLog('TREE', 'tag-tree', `Упрощённая модель: в bucket[${targetIdx}] осталось ${bucket.length} узлов. В OpenJDK removeTreeNode может untreeify при 2–6 узлах в зависимости от формы дерева; порог 6 также используется при split во время resize.`);
           }
         } else {
-          addLog('REMOVE', 'tag-rm', `Ключ ${kLabel} отсутствует в bucket[${idx}].`);
+          addLog('REMOVE', 'tag-rm', `Ключ ${kLabel} отсутствует в bucket[${targetIdx}].`);
         }
         render();
       }
 
       function clearMap(silent = false) {
+        state.treeBuckets.clear();
         if (state.initialized) {
           state.table = new Array(state.capacity).fill(null).map(() => []);
         }
@@ -1259,6 +1500,7 @@
       }
 
       function newEmptyMap(silent = false) {
+        state.treeBuckets.clear();
         state.initialized = false;
         state.capacity = 0;
         state.threshold = 0;
@@ -1373,7 +1615,7 @@
 
         for (let i = 0; i < state.capacity; i++) {
           const bucket = state.table[i];
-          const isTree = bucket.length >= TREEIFY_THRESHOLD && state.capacity >= MIN_TREEIFY_CAPACITY;
+          const isTree = state.treeBuckets.has(i);
           const isCollision = bucket.length > 1 && !isTree;
           const isActive = i === state.activeBucket;
 
@@ -1492,7 +1734,7 @@
           const y2 = r2.top + Math.min(28, r2.height / 2) - stageRect.top;
 
           const dx = Math.max(24, (x2 - x1) * 0.5);
-          const isTree = bucket.length >= TREEIFY_THRESHOLD && state.capacity >= MIN_TREEIFY_CAPACITY;
+          const isTree = state.treeBuckets.has(i);
           const isCol = bucket.length > 1 && !isTree;
           const color = isTree ? '#bc8cff' : isCol ? '#d29922' : '#38bdf8';
           const marker = isTree ? 'url(#arrPurple)' : isCol ? 'url(#arrAmber)' : 'url(#arrBlue)';
@@ -1669,8 +1911,8 @@ public final class UserKey {
         state.capacity = 64;
         state.threshold = Math.floor(64 * LOAD_FACTOR);
         state.table = new Array(64).fill(null).map(() => []);
-        addLog('DEMO', 'tag-tree', 'Сценарий: table.length = 64, добавляем 8 ключей в bucket[2] → мутация в TreeNode (RB-Tree).');
-        ['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8'].forEach((k, i) => {
+        addLog('DEMO', 'tag-tree', 'Сценарий: table.length = 64, добавляем 9-й ключ в bucket[2] → treeifyBin() и TreeNode (RB-Tree).');
+        ['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K9'].forEach((k, i) => {
           putEntry(k, `val${i + 1}`, { forceHashCode: 2, forceBucket: 2 });
         });
       });
@@ -1681,12 +1923,13 @@ public final class UserKey {
         state.capacity = 64;
         state.threshold = Math.floor(64 * LOAD_FACTOR);
         state.table = new Array(64).fill(null).map(() => []);
-        addLog('DEMO', 'tag-tree', 'Сценарий untreeify(): строим дерево из 8 узлов в bucket[2], затем удаляем 2 узла до порога 6.');
-        ['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8'].forEach((k, i) => {
+        addLog('DEMO', 'tag-tree', 'Упрощённый сценарий untreeify(): строим дерево из 9 узлов в bucket[2], затем удаляем 3 узла до 6. В OpenJDK removeTreeNode может untreeify при 2–6 узлах в зависимости от формы дерева.');
+        ['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K9'].forEach((k, i) => {
           putEntry(k, `val${i + 1}`, { forceHashCode: 2, forceBucket: 2 });
         });
-        removeEntry('K8');
-        removeEntry('K7');
+        removeEntry('K9', { forceBucket: 2 });
+        removeEntry('K8', { forceBucket: 2 });
+        removeEntry('K7', { forceBucket: 2 });
       });
 
       document.getElementById('btnDemoResize').addEventListener('click', () => {
@@ -1702,6 +1945,204 @@ public final class UserKey {
       // Инициализация
       renderCodeExamples();
       newEmptyMap(false);
+
+      // Сюжет: пошаговое введение в HashMap
+      const STORY_POINTS = [
+        {
+          nav: 'Контракт',
+          title: 'Контракт: что обещает HashMap',
+          body: `
+            <p><code class="inline">HashMap</code> — реализация <code class="inline">Map</code>. Javadoc Java SE 8/25/26 гарантирует: допускаются <code class="inline">null</code>-ключ и <code class="inline">null</code>-значения; синхронизации нет; порядок не гарантируется; <code class="inline">get</code>/<code class="inline">put</code> — expected <code class="inline">O(1)</code> при хорошем распределении хэшей; обход — <code class="inline">O(capacity + size)</code>; итераторы fail-fast.</p>
+            <p>Конструкторы по умолчанию используют initial capacity 16 и load factor 0.75. Когда число записей превышает <code class="inline">capacity * loadFactor</code>, выполняется rehash.</p>
+            <div class="story-note">Всё, что ниже про <code class="inline">table[]</code>, <code class="inline">Node</code>/<code class="inline">TreeNode</code>, пороги 8/6/64 и красно-чёрное дерево, — детали реализации OpenJDK. Это не часть Javadoc-контракта.</div>
+          `,
+          action: { label: 'К песочнице', focus: '#sandbox' }
+        },
+        {
+          nav: 'Ленивый старт',
+          title: 'Ленивая инициализация',
+          body: `
+            <p>Javadoc задаёт initial capacity 16 (по умолчанию) и load factor 0.75, но OpenJDK не выделяет массив в конструкторе. После <code class="inline">new HashMap&lt;&gt;()</code> поле <code class="inline">table</code> равно <code class="inline">null</code>, <code class="inline">threshold = 0</code>; аллокация на 16 ячеек и <code class="inline">threshold = 12</code> происходят при первом <code class="inline">put</code>.</p>
+            <p>Посмотрите карточки состояния: capacity, size и threshold.</p>
+          `,
+          action: {
+            label: 'Создать пустой HashMap',
+            run: () => newEmptyMap(false),
+            focus: '#sandbox-stats'
+          }
+        },
+        {
+          nav: 'put',
+          title: 'put: ключ → hash → bucket',
+          body: `
+            <p>Ключ проходит <code class="inline">hashCode()</code>; для <code class="inline">null</code> хэш равен 0. OpenJDK дополнительно перемешивает биты: <code class="inline">h ^ (h &gt;&gt;&gt; 16)</code>, затем берёт индекс <code class="inline">(n - 1) &amp; hash</code>. При совпадении хэша и <code class="inline">equals</code> значение обновляется.</p>
+            <p>Сценарий добавит <code class="inline">"Java" → "21"</code> и покажет шаги в инспекторе и журнале.</p>
+          `,
+          action: {
+            label: 'Выполнить put',
+            run: () => {
+              newEmptyMap(true);
+              document.getElementById('keyInput').value = 'Java';
+              document.getElementById('valInput').value = '21';
+              document.getElementById('btnPut').click();
+            },
+            focus: '#sandbox-inspector'
+          }
+        },
+        {
+          nav: 'Коллизии',
+          title: 'Коллизии: несколько ключей в одном бине',
+          body: `
+            <p>Разные ключи могут получить один индекс — это коллизия. Внутри бина OpenJDK хранит связный список <code class="inline">Node</code>; поиск идёт по хэшу и <code class="inline">equals</code>. При большом числе коллизий список может стать деревом.</p>
+            <p>Сценарий добавит три ключа с одинаковым индексом.</p>
+          `,
+          action: {
+            label: 'Демо коллизии',
+            run: () => document.getElementById('btnDemoCollision').click(),
+            focus: '#sandbox-memory'
+          }
+        },
+        {
+          nav: 'Treeify',
+          title: 'Treeify: список → красно-чёрное дерево',
+          body: `
+            <p>Порог <code class="inline">TREEIFY_THRESHOLD = 8</code> означает: когда в бине уже 8 узлов и добавляется следующий, 9-й, OpenJDK вызывает <code class="inline">treeifyBin</code>. Если <code class="inline">table.length &lt; 64</code> (<code class="inline">MIN_TREEIFY_CAPACITY</code>), сначала выполняется resize; если capacity ≥ 64, бин становится красно-чёрным деревом <code class="inline">TreeNode</code>.</p>
+            <p>Это деталь OpenJDK, а не гарантия <code class="inline">Map</code>.</p>
+          `,
+          action: {
+            label: 'Демо treeify',
+            run: () => document.getElementById('btnDemoTree').click(),
+            focus: '#sandbox-memory'
+          }
+        },
+        {
+          nav: 'Untreeify',
+          title: 'Untreeify: важная оговорка',
+          body: `
+            <p>Порог <code class="inline">UNTREEIFY_THRESHOLD = 6</code> часто объясняют как «удалить до 6 → снова список». В OpenJDK это не так буквально: при удалении <code class="inline">removeTreeNode</code> может выполнить untreeify по форме дерева, обычно когда узлов остаётся 2–6. Порог 6 используется при split дерева во время resize.</p>
+            <div class="story-note">Демо на странице — упрощённая модель: оно показывает сам переход при 6 узлах, но не воспроизводит красно-чёрное дерево и точные условия JDK.</div>
+          `,
+          action: {
+            label: 'Демо untreeify',
+            run: () => document.getElementById('btnDemoUntreeify').click(),
+            focus: '#sandbox-memory'
+          }
+        },
+        {
+          nav: 'Resize',
+          title: 'Resize: capacity, threshold и rehash',
+          body: `
+            <p>Javadoc: когда количество записей превышает <code class="inline">capacity * loadFactor</code>, таблица перестраивается примерно с удвоением capacity. В OpenJDK <code class="inline">capacity &lt;&lt;= 1</code>, <code class="inline">threshold = capacity * 0.75</code>, узлы перераспределяются. Автоматического сжатия при удалении нет.</p>
+            <p>Метод <code class="inline">HashMap.newHashMap(int)</code> (Java 19+) помогает заранее рассчитать ёмкость.</p>
+          `,
+          action: {
+            label: 'Демо resize',
+            run: () => document.getElementById('btnDemoResize').click(),
+            focus: '#sandbox-stats'
+          }
+        },
+        {
+          nav: 'Память',
+          title: 'Память JVM: table[] и heap',
+          body: `
+            <p><code class="inline">table</code> — массив ссылок. Сами объекты <code class="inline">Node</code> / <code class="inline">TreeNode</code> лежат в heap; <code class="inline">Node</code> хранит <code class="inline">hash</code>, <code class="inline">key</code>, <code class="inline">value</code>, <code class="inline">next</code>. В таблице нет копий ключей и значений — только ссылки.</p>
+            <p>Смотрите стрелки из table[] в heap и список/дерево в выбранном бине.</p>
+          `,
+          action: { label: 'Показать память', focus: '#sandbox-memory' }
+        },
+        {
+          nav: 'Java 8/25/26',
+          title: 'Java 8 / 25 / 26: контракт и реализация',
+          body: `
+            <p>API-контракт <code class="inline">HashMap</code> в Java SE 8, 25 и 26 согласован. <code class="inline">HashMap.newHashMap(int)</code> появился в Java 19; в Java 8 его нет.</p>
+            <p>Поля, пороги и <code class="inline">TreeNode</code> — OpenJDK-реализация; она может меняться. Визуализация показывает её общую модель. Первоисточники и оговорки перечислены ниже.</p>
+          `,
+          action: { label: 'К первоисточникам', focus: '#sources' }
+        },
+        {
+          nav: 'Java-код',
+          title: 'Java-примеры',
+          body: `
+            <p>В конце — четыре Java-примера: базовые операции и ленивая аллокация, <code class="inline">newHashMap</code> (Java 19+), корректный ключ с <code class="inline">equals/hashCode</code> и искусственная коллизия.</p>
+            <p>Код можно копировать; подсветка локальная.</p>
+          `,
+          action: { label: 'Открыть Java-примеры', focus: '#codeGrid' }
+        }
+      ];
+
+      let storyIndex = 0;
+
+      function focusStoryTarget(selector) {
+        const target = document.querySelector(selector);
+        if (!target) return;
+        document.querySelectorAll('.is-story-focus').forEach(el => el.classList.remove('is-story-focus'));
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        target.classList.add('is-story-focus');
+        window.setTimeout(() => target.classList.remove('is-story-focus'), 2200);
+      }
+
+      function runStoryAction(action) {
+        if (!action) return;
+        if (action.run) action.run();
+        if (action.focus) window.setTimeout(() => focusStoryTarget(action.focus), 40);
+      }
+
+      function renderStory(index) {
+        storyIndex = Math.max(0, Math.min(STORY_POINTS.length - 1, index));
+        const point = STORY_POINTS[storyIndex];
+        document.getElementById('storyStepLabel').textContent = `Шаг ${storyIndex + 1}`;
+        document.getElementById('storyTitle').textContent = point.title;
+        document.getElementById('storyBody').innerHTML = point.body;
+        document.getElementById('storyProgress').textContent = `${storyIndex + 1} / ${STORY_POINTS.length}`;
+
+        document.querySelectorAll('#storyNav .story-chip').forEach((chip, i) => {
+          const active = i === storyIndex;
+          chip.classList.toggle('is-active', active);
+          if (active) chip.setAttribute('aria-current', 'step');
+          else chip.removeAttribute('aria-current');
+        });
+
+        const actions = document.getElementById('storyActions');
+        actions.innerHTML = '';
+        if (point.action) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'story-action';
+          button.textContent = point.action.label;
+          button.addEventListener('click', () => runStoryAction(point.action));
+          actions.appendChild(button);
+        }
+        const spacer = document.createElement('span');
+        spacer.className = 'story-spacer';
+        actions.appendChild(spacer);
+
+        const prev = document.createElement('button');
+        prev.type = 'button';
+        prev.className = 'story-nav-btn';
+        prev.id = 'storyPrev';
+        prev.textContent = '← Назад';
+        prev.disabled = storyIndex === 0;
+        prev.addEventListener('click', () => renderStory(storyIndex - 1));
+        actions.appendChild(prev);
+
+        const next = document.createElement('button');
+        next.type = 'button';
+        next.className = 'story-nav-btn';
+        next.id = 'storyNext';
+        next.textContent = 'Далее →';
+        next.disabled = storyIndex === STORY_POINTS.length - 1;
+        next.addEventListener('click', () => renderStory(storyIndex + 1));
+        actions.appendChild(next);
+      }
+
+      const storyNav = document.getElementById('storyNav');
+      storyNav.innerHTML = STORY_POINTS.map((point, i) =>
+        `<button class="story-chip" type="button" data-story-step="${i}">${point.nav}</button>`
+      ).join('');
+      storyNav.querySelectorAll('.story-chip').forEach((chip, i) => {
+        chip.addEventListener('click', () => renderStory(i));
+      });
+      renderStory(0);
     })();
   </script>
 </body>
